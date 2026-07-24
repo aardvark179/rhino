@@ -1600,7 +1600,7 @@ public abstract class ScriptableObject extends SlotMapOwner<Scriptable>
             markIndexedProperty();
         }
 
-        if (BuiltInSlot.isBuiltIn(aSlot)) {
+        if (BuiltInDescriptor.isBuiltIn(aSlot)) {
             // 10.4.2.4 ArrayLengthSet requires we check that any new
             // value is valid and throw a range error if not before
             // checking attrributes. It also specifies subtly
@@ -1613,8 +1613,10 @@ public abstract class ScriptableObject extends SlotMapOwner<Scriptable>
             // performed as part of applying the descriptor.
 
             @SuppressWarnings("unchecked")
-            var bis = (BuiltInSlot<ScriptableObject>) aSlot;
-            return BuiltInSlot.applyNewDescriptor(bis, id, desc, checkValid, key, index);
+            var bis =
+                    (CompactSlot<BuiltInDescriptor<ScriptableObject>, Scriptable, ScriptableObject>)
+                            aSlot;
+            return BuiltInDescriptor.applyNewDescriptor(bis, id, desc, checkValid, key, index);
         } else {
             try (var map = startCompoundOp(true)) {
                 return defineOrdinaryProperty(
@@ -1725,11 +1727,16 @@ public abstract class ScriptableObject extends SlotMapOwner<Scriptable>
             }
             fslot.value = Undefined.instance;
             booleanResult.set(true);
-        } else if (BuiltInSlot.isBuiltIn(slot)) {
+        } else if (BuiltInDescriptor.isBuiltIn(slot)) {
             if (info.value != NOT_FOUND) {
                 @SuppressWarnings("unchecked")
-                var bis = (BuiltInSlot<ScriptableObject>) slot;
-                booleanResult.set(BuiltInSlot.setValueFromDescriptor(bis, info.value, owner, owner, true));
+                var bis =
+                        (CompactSlot<
+                                        BuiltInDescriptor<ScriptableObject>,
+                                        Scriptable,
+                                        ScriptableObject>)
+                                slot;
+                booleanResult.set(BuiltInDescriptor.setValueFromDescriptor(bis, info.value, owner, owner, true));
             } else {
                 booleanResult.set(true);
             }
@@ -1936,7 +1943,7 @@ public abstract class ScriptableObject extends SlotMapOwner<Scriptable>
                     throw ScriptRuntime.typeErrorById(
                             "msg.change.enumerable.with.configurable.false", id);
                 boolean isData = info.isDataDescriptor();
-                boolean isBuiltIn = BuiltInSlot.isBuiltIn(current);
+                boolean isBuiltIn = BuiltInDescriptor.isBuiltIn(current);
                 boolean isAccessor = info.accessorDescriptor;
                 if (!isData && !isAccessor) {
                     // no further validation required for generic descriptor
@@ -1946,10 +1953,7 @@ public abstract class ScriptableObject extends SlotMapOwner<Scriptable>
                             throw ScriptRuntime.typeErrorById(
                                     "msg.change.writable.false.to.true.with.configurable.false",
                                     id);
-                        var currentValue =
-                                isBuiltIn
-                                        ? ((BuiltInSlot<?>) current).getValue(null)
-                                        : current.value;
+                        var currentValue = isBuiltIn ? current.getValue(null) : current.value;
                         if (!sameValue(info.value, currentValue))
                             throw ScriptRuntime.typeErrorById(
                                     "msg.change.value.with.writable.false", id);
@@ -3149,7 +3153,7 @@ public abstract class ScriptableObject extends SlotMapOwner<Scriptable>
     }
 
     public static <T extends ScriptableObject> void defineBuiltInProperty(
-            T owner, int attributes, BuiltInSlot.Descriptor<T> descriptor) {
+            T owner, int attributes, BuiltInDescriptor<T> descriptor) {
         owner.getMap().add(owner, descriptor.createSlot(owner, attributes));
     }
 
