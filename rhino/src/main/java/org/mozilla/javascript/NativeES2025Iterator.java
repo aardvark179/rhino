@@ -34,10 +34,10 @@ public final class NativeES2025Iterator extends ScriptableObject {
 
     private static final Object DONE = new Object();
 
-    private static final ClassDescriptor DESCRIPTOR;
-    private static final ClassDescriptor HIDDEN_PROTO_DESCRIPTOR;
-    private static final ClassDescriptor HELPER_DESCRIPTOR;
-    private static final ClassDescriptor WRAP_DESCRIPTOR;
+    private static final ClassDescriptor<NativeES2025Iterator> DESCRIPTOR;
+    private static final ClassDescriptor<NativeES2025Iterator> HIDDEN_PROTO_DESCRIPTOR;
+    private static final ClassDescriptor<NativeES2025Iterator> HELPER_DESCRIPTOR;
+    private static final ClassDescriptor<NativeES2025Iterator> WRAP_DESCRIPTOR;
 
     static {
         DESCRIPTOR =
