@@ -512,6 +512,6 @@ class LazyBuiltinsTest {
     }
 
     private static Object rawGlobalValue(TopLevel scope, String name) {
-        return scope.getGlobalThis().getMap().query(name, 0).value;
+        return scope.getGlobalThis().getMap().query(name, 0).getRawValue();
     }
 }

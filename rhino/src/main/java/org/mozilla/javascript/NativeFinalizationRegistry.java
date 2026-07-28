@@ -51,7 +51,7 @@ public class NativeFinalizationRegistry extends ScriptableObject {
 
     static {
         DESCRIPTOR =
-                new ClassDescriptor.Builder(
+                new ClassDescriptor.Builder<NativeFinalizationRegistry>(
                                 CLASS_NAME, 1, NativeFinalizationRegistry::jsConstructor)
                         .withMethod(PROTO, "register", 2, NativeFinalizationRegistry::register)
                         .withMethod(PROTO, "unregister", 1, NativeFinalizationRegistry::unregister)

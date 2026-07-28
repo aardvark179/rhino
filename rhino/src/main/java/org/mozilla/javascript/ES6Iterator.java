@@ -22,7 +22,7 @@ public abstract class ES6Iterator extends ScriptableObject {
     public static final String RETURN_METHOD = "return";
 
     public static ClassDescriptor makeDescriptor(String tag) {
-        return new ClassDescriptor.Builder(tag)
+        return new ClassDescriptor.Builder<ES6Iterator>(tag)
                 .withMethod(CTOR, "next", 0, ES6Iterator::js_next)
                 .withProp(CTOR, SymbolKey.TO_STRING_TAG, value(tag, DONTENUM | READONLY))
                 .build();

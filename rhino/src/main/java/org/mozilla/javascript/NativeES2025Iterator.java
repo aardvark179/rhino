@@ -41,7 +41,7 @@ public final class NativeES2025Iterator extends ScriptableObject {
 
     static {
         DESCRIPTOR =
-                new ClassDescriptor.Builder(
+                new ClassDescriptor.Builder<NativeES2025Iterator>(
                                 CLASS_NAME,
                                 0,
                                 ClassDescriptor.typeError(),
@@ -62,11 +62,11 @@ public final class NativeES2025Iterator extends ScriptableObject {
                         .withMethod(PROTO, "find", 1, NativeES2025Iterator::js_find)
                         .build();
         HIDDEN_PROTO_DESCRIPTOR =
-                new ClassDescriptor.Builder("IteratorPrototype")
+                new ClassDescriptor.Builder<NativeES2025Iterator>("IteratorPrototype")
                         .withMethod(CTOR, SymbolKey.ITERATOR, 0, NativeES2025Iterator::js_iterator)
                         .build();
         HELPER_DESCRIPTOR =
-                new ClassDescriptor.Builder("IteratorHelperPrototype")
+                new ClassDescriptor.Builder<NativeES2025Iterator>("IteratorHelperPrototype")
                         .withMethod(CTOR, "next", 0, NativeES2025Iterator::js_helperNext)
                         .withMethod(CTOR, "return", 0, NativeES2025Iterator::js_helperReturn)
                         .withProp(
@@ -75,7 +75,7 @@ public final class NativeES2025Iterator extends ScriptableObject {
                                 value(HELPER_TAG, DONTENUM | READONLY))
                         .build();
         WRAP_DESCRIPTOR =
-                new ClassDescriptor.Builder("WrapForValidIteratorPrototype")
+                new ClassDescriptor.Builder<NativeES2025Iterator>("WrapForValidIteratorPrototype")
                         .withMethod(CTOR, "next", 0, NativeES2025Iterator::js_wrapNext)
                         .withMethod(CTOR, "return", 0, NativeES2025Iterator::js_wrapReturn)
                         .build();

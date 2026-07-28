@@ -23,7 +23,7 @@ public final class NativeGenerator extends ScriptableObject {
 
     static {
         DESCRIPTOR =
-                new ClassDescriptor.Builder("LegacyGeneratorPrototype")
+                new ClassDescriptor.Builder<NativeGenerator>("LegacyGeneratorPrototype")
                         .withMethod(CTOR, "close", 1, NativeGenerator::js_close)
                         .withMethod(CTOR, "next", 1, NativeGenerator::js_next)
                         .withMethod(CTOR, "send", 0, NativeGenerator::js_send)

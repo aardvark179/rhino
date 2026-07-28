@@ -61,7 +61,7 @@ public abstract class NativeTypedArrayView<T> extends NativeArrayBufferView
 
     static {
         DESCRIPTOR =
-                new ClassDescriptor.Builder(
+                new ClassDescriptor.Builder<NativeTypedArrayView<?>>(
                                 "TypedArray",
                                 0,
                                 NativeTypedArrayView::typeError,
