@@ -60,7 +60,8 @@ public class NativeGlobal implements Serializable {
         EVAL_DESCRIPTOR = DESCRIPTOR.findCtorDesc("eval");
 
         var errorDescs =
-                new EnumMap<TopLevel.NativeErrors, ClassDescriptor<NativeError>>(TopLevel.NativeErrors.class);
+                new EnumMap<TopLevel.NativeErrors, ClassDescriptor<NativeError>>(
+                        TopLevel.NativeErrors.class);
         for (var e : TopLevel.NativeErrors.values()) {
             if (e == TopLevel.NativeErrors.Error) continue;
             ClassDescriptor.Builder<NativeError> builder;
