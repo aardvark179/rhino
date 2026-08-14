@@ -427,7 +427,7 @@ class NativeProxy extends ScriptableObject {
                 continue;
             }
             if (!getNonEnumerable) {
-                DescriptorInfo desc = getOwnPropertyDescriptor(cx, id);
+                PropertyDescriptor desc = getOwnPropertyDescriptor(cx, id);
                 if (desc == null || !desc.isEnumerable()) {
                     continue;
                 }
@@ -645,7 +645,7 @@ class NativeProxy extends ScriptableObject {
                     ScriptRuntime.toBoolean(
                             callTrap(trap, new Object[] {target, name, value, start}));
             if (!booleanTrapResult) {
-				return false;
+                return false;
             }
 
             PropertyDescriptor targetDesc =
@@ -663,7 +663,7 @@ class NativeProxy extends ScriptableObject {
                     throw ScriptRuntime.typeError("proxy set has to be available");
                 }
             }
-			return false;
+            return false;
         }
 
         if (start == this) {
@@ -710,7 +710,7 @@ class NativeProxy extends ScriptableObject {
                                         target, ScriptRuntime.toString(index), value, start
                                     }));
             if (!booleanTrapResult) {
-				return false;
+                return false;
             }
 
             PropertyDescriptor targetDesc =
@@ -728,7 +728,7 @@ class NativeProxy extends ScriptableObject {
                     throw ScriptRuntime.typeError("proxy set has to be available");
                 }
             }
-			return true;
+            return true;
         }
 
         if (start == this) {
@@ -771,7 +771,7 @@ class NativeProxy extends ScriptableObject {
                     ScriptRuntime.toBoolean(
                             callTrap(trap, new Object[] {target, key, value, start}));
             if (!booleanTrapResult) {
-				return false;
+                return false;
             }
 
             PropertyDescriptor targetDesc =
@@ -789,7 +789,7 @@ class NativeProxy extends ScriptableObject {
                     throw ScriptRuntime.typeError("proxy set has to be available");
                 }
             }
-			return true;
+            return true;
         }
 
         if (start == this) {
@@ -1081,17 +1081,17 @@ class NativeProxy extends ScriptableObject {
     }
 
     /**
-     * Like {@link #defineOwnProperty(Context, Object, DescriptorInfo)}, but when there is no trap
-     * and the target can't define the property, returns false instead of throwing.
+     * Like {@link #defineOwnProperty(Context, Object, PropertyDescriptor)}, but when there is no
+     * trap and the target can't define the property, returns false instead of throwing.
      *
      * @see AbstractEcmaObjectOperations#defineOwnPropertyOrFalse
      */
-    boolean defineOwnPropertyOrFalse(Context cx, Object id, DescriptorInfo desc) {
+    boolean defineOwnPropertyOrFalse(Context cx, Object id, PropertyDescriptor desc) {
         return defineOwnPropertyImpl(cx, id, desc, true);
     }
 
     private boolean defineOwnPropertyImpl(
-            Context cx, Object id, DescriptorInfo desc, boolean failureAsFalse) {
+            Context cx, Object id, PropertyDescriptor desc, boolean failureAsFalse) {
         ScriptableObject target = getTargetThrowIfRevoked();
 
         Function trap = getTrap(TRAP_DEFINE_PROPERTY);

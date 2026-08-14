@@ -163,7 +163,7 @@ public final class NativeES2025Iterator extends ScriptableObject {
                     .defineOwnProperty(
                             Context.getCurrentContext(),
                             key,
-                            new DescriptorInfo(true, true, true, value));
+                            new PropertyDescriptor(true, true, true, value));
         } else if (key instanceof Symbol) {
             ScriptableObject.putProperty(thisObj, (Symbol) key, value);
         } else {

@@ -414,7 +414,7 @@ public class AbstractEcmaObjectOperations {
      * failure become false.
      */
     static boolean defineOwnPropertyOrFalse(
-            Context cx, ScriptableObject o, Object key, DescriptorInfo desc) {
+            Context cx, ScriptableObject o, Object key, PropertyDescriptor desc) {
         if (o instanceof NativeProxy) {
             return ((NativeProxy) o).defineOwnPropertyOrFalse(cx, key, desc);
         }

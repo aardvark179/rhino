@@ -307,7 +307,7 @@ public class NativeObject extends ScriptableObject implements Map {
         // 3. Let desc be PropertyDescriptor { [[Get]]: getter, [[Enumerable]]: true,
         //    [[Configurable]]: true }.
         var desc =
-                new DescriptorInfo(
+                new PropertyDescriptor(
                         Boolean.TRUE,
                         NOT_FOUND,
                         Boolean.TRUE,
@@ -380,7 +380,7 @@ public class NativeObject extends ScriptableObject implements Map {
         // 3. Repeat,
         while (o instanceof ScriptableObject) {
             // a. Let desc be ? O.[[GetOwnProperty]](key).
-            DescriptorInfo desc = ((ScriptableObject) o).getOwnPropertyDescriptor(cx, key);
+            PropertyDescriptor desc = ((ScriptableObject) o).getOwnPropertyDescriptor(cx, key);
 
             // b. If desc is not undefined, then
             if (desc != null) {
@@ -620,11 +620,11 @@ public class NativeObject extends ScriptableObject implements Map {
     private static Object js_getOwnPropDesc(
             Context cx, JSFunction f, Object nt, VarScope s, Object thisObj, Object[] args) {
         Object arg = args.length < 1 ? Undefined.instance : args[0];
-        // TODO(norris): There's a deeper issue here if
-        // arg instanceof Scriptable. Should we create a new
-        // interface to admit the new ECMAScript 5 operations?
         Scriptable s2 = getCompatibleObject(cx, s, arg);
-        ScriptableObject obj = ensureScriptableObject(s2);
+        Scriptable obj = s2;
+        if (s2 instanceof Delegator) {
+            obj = ((Delegator) s2).getDelegee();
+        }
         Object nameArg =
                 ScriptRuntime.toPropertyKey(args.length < 2 ? Undefined.instance : args[1]);
         var desc = obj.getOwnPropertyDescriptor(cx, nameArg);
@@ -635,12 +635,20 @@ public class NativeObject extends ScriptableObject implements Map {
             Context cx, JSFunction f, Object nt, VarScope s, Object thisObj, Object[] args) {
         Object arg = args.length < 1 ? Undefined.instance : args[0];
         Scriptable s2 = getCompatibleObject(cx, s, arg);
-        ScriptableObject obj = ensureScriptableObject(s2);
+        Scriptable obj = s2;
+        if (s2 instanceof Delegator) {
+            obj = ((Delegator) s2).getDelegee();
+        }
 
         ScriptableObject descs = (ScriptableObject) cx.newObject(f.getDeclarationScope());
         Object[] ids;
-        try (var map = obj.startCompoundOp(false)) {
-            ids = obj.getIds(map, true, true);
+        if (obj instanceof ScriptableObject) {
+            ScriptableObject soObj = (ScriptableObject) obj;
+            try (var map = soObj.startCompoundOp(false)) {
+                ids = soObj.getIds(map, true, true);
+            }
+        } else {
+            ids = obj.getIds();
         }
         for (Object key : ids) {
             var desc = obj.getOwnPropertyDescriptor(cx, key);
@@ -660,7 +668,11 @@ public class NativeObject extends ScriptableObject implements Map {
     private static Object js_defineProperty(
             Context cx, JSFunction f, Object nt, VarScope s, Object thisObj, Object[] args) {
         Object arg = args.length < 1 ? Undefined.instance : args[0];
-        ScriptableObject obj = ensureScriptableObject(arg);
+        Scriptable s2 = ensureScriptable(arg);
+        Scriptable obj = s2;
+        if (s2 instanceof Delegator) {
+            obj = ((Delegator) s2).getDelegee();
+        }
         Object name = ScriptRuntime.toPropertyKey(args.length < 2 ? Undefined.instance : args[1]);
         Object descArg = args.length < 3 ? Undefined.instance : args[2];
         var desc = new PropertyDescriptor(ensureScriptableObject(descArg));
@@ -668,7 +680,7 @@ public class NativeObject extends ScriptableObject implements Map {
         if (!obj.defineOwnProperty(cx, name, desc)) {
             throw ScriptRuntime.typeErrorById("msg.prop.redefinition.failed", name);
         }
-        return obj;
+        return s2;
     }
 
     private static Object js_isExtensible(
@@ -699,11 +711,13 @@ public class NativeObject extends ScriptableObject implements Map {
     private static Object js_defineProperties(
             Context cx, JSFunction f, Object nt, VarScope s, Object thisObj, Object[] args) {
         Object arg = args.length < 1 ? Undefined.instance : args[0];
-        ScriptableObject obj = ensureScriptableObject(arg);
+        Scriptable obj = ensureScriptable(arg);
         Object propsObj = args.length < 2 ? Undefined.instance : args[1];
         Scriptable props = Context.toObject(propsObj, s);
-        if (!obj.defineOwnProperties(cx, ensureScriptableObject(props))) {
-            throw ScriptRuntime.typeErrorById("msg.props.redefinition.failed");
+        if (obj instanceof ScriptableObject) {
+            if (!((ScriptableObject) obj).defineOwnProperties(cx, ensureScriptableObject(props))) {
+                throw ScriptRuntime.typeErrorById("msg.props.redefinition.failed");
+            }
         }
         return obj;
     }
