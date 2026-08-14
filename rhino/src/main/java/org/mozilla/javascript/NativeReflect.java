@@ -167,7 +167,7 @@ final class NativeReflect extends ScriptableObject {
 
         ScriptableObject target = checkTarget(args);
         Object key = ScriptRuntime.toPropertyKey(args[1]);
-        DescriptorInfo desc = new DescriptorInfo(ScriptableObject.ensureScriptableObject(args[2]));
+        PropertyDescriptor desc = new PropertyDescriptor(ScriptableObject.ensureScriptableObject(args[2]));
         // ToPropertyDescriptor throws for a non-callable getter or setter
         // and for a descriptor that is both a data and an accessor descriptor
         ScriptableObject.checkPropertyDefinition(desc);
