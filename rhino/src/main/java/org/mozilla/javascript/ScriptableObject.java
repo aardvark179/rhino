@@ -1658,15 +1658,16 @@ public abstract class ScriptableObject extends SlotMapOwner<Scriptable>
                     int attributes;
 
                     if (existing == null) {
-                        slot =
-                                new SimpleDescriptor<Scriptable, ScriptableObject>(k, ix)
-                                        .createSlot(null, owner, 0);
                         attributes =
                                 applyDescriptorToAttributeBitset(
                                         DONTENUM | READONLY | PERMANENT,
                                         info.enumerable,
                                         info.writable,
                                         info.configurable);
+                        slot =
+                                new SimpleDescriptor<Scriptable, ScriptableObject>(
+                                                k, ix, (short) attributes)
+                                        .createSlot(null, owner, attributes);
                     } else {
                         slot = existing;
                         attributes =
@@ -1869,7 +1870,7 @@ public abstract class ScriptableObject extends SlotMapOwner<Scriptable>
             LambdaSetterFunction setter,
             int attributes,
             VarScope scope) {
-        var desc = new LambdaAccessorDescriptor<>(name, index, getter, setter);
+        var desc = new LambdaAccessorDescriptor<>(name, index, getter, setter, (short) attributes);
         return desc.createSlot(scope, getThis(), attributes);
     }
 
