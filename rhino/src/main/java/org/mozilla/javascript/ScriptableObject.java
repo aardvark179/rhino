@@ -456,16 +456,11 @@ public abstract class ScriptableObject extends SlotMapOwner<Scriptable>
         checkNotSealed(name, index);
 
         AccessorSlot aSlot;
-        if (isExtensible()) {
+        if (isExtensible() || isAccessorSlot(getMap().query(name, index))) {
             // Create a new AccessorSlot, or cast it if it's already set
             aSlot = getMap().compute(this, name, index, ScriptableObject::ensureAccessorSlot);
         } else {
-            var slot = getMap().query(name, index);
-            if (slot instanceof AccessorSlot) {
-                aSlot = (AccessorSlot) slot;
-            } else {
-                return;
-            }
+            return;
         }
 
         int attributes = aSlot.getAttributes();
@@ -1716,6 +1711,8 @@ public abstract class ScriptableObject extends SlotMapOwner<Scriptable>
                 if ((slot instanceof LambdaAccessorSlot)
                         && NativeObject.PROTO_PROPERTY.equals(key)) {
                     fslot = ((LambdaAccessorSlot) slot).asAccessorSlot();
+                } else if (AccessorDescriptor.isCompactAccessor(slot)) {
+                    fslot = AccessorDescriptor.toAccessorSlot(slot);
                 } else {
                     fslot = new AccessorSlot(slot);
                 }
@@ -1936,13 +1933,12 @@ public abstract class ScriptableObject extends SlotMapOwner<Scriptable>
                             throw ScriptRuntime.typeErrorById(
                                     "msg.change.value.with.writable.false", id);
                     }
-                } else if (isAccessor && current instanceof AccessorSlot) {
-                    AccessorSlot accessor = (AccessorSlot) current;
-                    if (!accessor.isSameSetterFunction(info.setter))
+                } else if (isAccessor && isAccessorSlot(current)) {
+                    if (!current.isSameSetterFunction(info.setter))
                         throw ScriptRuntime.typeErrorById(
                                 "msg.change.setter.with.configurable.false", id);
 
-                    if (!accessor.isSameGetterFunction(info.getter))
+                    if (!current.isSameGetterFunction(info.getter))
                         throw ScriptRuntime.typeErrorById(
                                 "msg.change.getter.with.configurable.false", id);
                 } else {
@@ -2833,8 +2829,7 @@ public abstract class ScriptableObject extends SlotMapOwner<Scriptable>
             slot = getMap().query(key, index);
             if (!isExtensible
                     && (slot == null
-                            || (!(slot instanceof AccessorSlot)
-                                    && (slot.getAttributes() & READONLY) != 0))
+                            || (!isAccessorSlot(slot) && (slot.getAttributes() & READONLY) != 0))
                     && isThrow) {
                 throw ScriptRuntime.typeErrorById("msg.not.extensible");
             }
@@ -2843,9 +2838,7 @@ public abstract class ScriptableObject extends SlotMapOwner<Scriptable>
             }
         } else if (!isExtensible) {
             slot = getMap().query(key, index);
-            if ((slot == null
-                            || (!(slot instanceof AccessorSlot)
-                                    && (slot.getAttributes() & READONLY) != 0))
+            if ((slot == null || (!isAccessorSlot(slot) && (slot.getAttributes() & READONLY) != 0))
                     && isThrow) {
                 throw ScriptRuntime.typeErrorById("msg.not.extensible");
             }
@@ -2974,6 +2967,10 @@ public abstract class ScriptableObject extends SlotMapOwner<Scriptable>
     /*
      * These are handy for changing slot types in one "compute" operation.
      */
+    private static boolean isAccessorSlot(Slot<?> slot) {
+        return slot instanceof AccessorSlot || AccessorDescriptor.isCompactAccessor(slot);
+    }
+
     private static AccessorSlot ensureAccessorSlot(
             Object name,
             int index,
@@ -2984,6 +2981,8 @@ public abstract class ScriptableObject extends SlotMapOwner<Scriptable>
             return new AccessorSlot(name, index);
         } else if (existing instanceof AccessorSlot) {
             return (AccessorSlot) existing;
+        } else if (AccessorDescriptor.isCompactAccessor(existing)) {
+            return AccessorDescriptor.toAccessorSlot(existing);
         } else {
             return new AccessorSlot(existing);
         }
