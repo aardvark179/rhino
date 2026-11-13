@@ -13,6 +13,7 @@ import java.util.List;
 import java.util.Map;
 import org.mozilla.classfile.ByteCode;
 import org.mozilla.classfile.ClassFileWriter;
+import org.mozilla.javascript.CodeGenUtils;
 import org.mozilla.javascript.CompilerEnvirons;
 import org.mozilla.javascript.Context;
 import org.mozilla.javascript.Kit;
@@ -175,6 +176,7 @@ class BodyCodegen {
 
     private void initBodyGeneration() {
         varRegisters = null;
+        activationLayout = CodeGenUtils.activationLayout(scriptOrFn);
         if (scriptOrFn.getType() == Token.FUNCTION) {
             fnCurrent = OptFunctionNode.get(scriptOrFn);
             hasVarsInRegs = !fnCurrent.fnode.requiresActivation();
@@ -1056,9 +1058,14 @@ class BodyCodegen {
 
             case Token.NAME:
                 {
-                    cfw.addALoad(variableObjectLocal);
-                    cfw.addALoad(contextLocal);
-                    addDynamicInvoke("NAME:GET:" + node.getString(), Signatures.NAME_GET);
+                    int offset = activationOffset(node.getString());
+                    if (offset >= 0) {
+                        addActivationNameGet(offset, node.getString());
+                    } else {
+                        cfw.addALoad(variableObjectLocal);
+                        cfw.addALoad(contextLocal);
+                        addDynamicInvoke("NAME:GET:" + node.getString(), Signatures.NAME_GET);
+                    }
                 }
                 break;
 
@@ -3314,6 +3321,21 @@ class BodyCodegen {
             case Token.NAME:
                 {
                     String name = node.getString();
+                    int offset = activationOffset(name);
+                    if (offset >= 0 && !isOptionalChainingCall) {
+                        cfw.addALoad(contextLocal);
+                        cfw.addALoad(variableObjectLocal);
+                        cfw.addPush(offset);
+                        cfw.addPush(name);
+                        addScriptRuntimeInvoke(
+                                "activationNameAndThis",
+                                "(Lorg/mozilla/javascript/Context;"
+                                        + "Lorg/mozilla/javascript/VarScope;"
+                                        + "I"
+                                        + "Ljava/lang/String;"
+                                        + ")Lorg/mozilla/javascript/ScriptRuntime$LookupResult;");
+                        break;
+                    }
                     cfw.addALoad(variableObjectLocal);
                     cfw.addALoad(contextLocal);
                     String propAccessType =
@@ -3926,6 +3948,12 @@ class BodyCodegen {
     }
 
     private void visitTypeofname(Node node) {
+        int offset = activationOffset(node.getString());
+        if (offset >= 0) {
+            addActivationNameGet(offset, node.getString());
+            addScriptRuntimeInvoke("typeof", "(Ljava/lang/Object;" + ")Ljava/lang/String;");
+            return;
+        }
         if (hasVarsInRegs) {
             int varIndex = fnCurrent.fnode.getIndexForNameNode(node);
             if (varIndex >= 0) {
@@ -4112,6 +4140,24 @@ class BodyCodegen {
                 }
                 break;
             case Token.NAME:
+                {
+                    int offset = writableActivationOffset(child.getString());
+                    if (offset >= 0) {
+                        cfw.addALoad(contextLocal);
+                        cfw.addALoad(variableObjectLocal);
+                        cfw.addPush(offset);
+                        cfw.addPush(child.getString());
+                        cfw.addPush(incrDecrMask);
+                        addScriptRuntimeInvoke(
+                                "activationIncrDecr",
+                                "(Lorg/mozilla/javascript/Context;"
+                                        + "Lorg/mozilla/javascript/VarScope;"
+                                        + "I"
+                                        + "Ljava/lang/String;"
+                                        + "I)Ljava/lang/Object;");
+                        break;
+                    }
+                }
                 cfw.addALoad(variableObjectLocal);
                 cfw.addPush(child.getString()); // push name
                 cfw.addALoad(contextLocal);
@@ -4669,6 +4715,9 @@ class BodyCodegen {
 
     private void visitSetName(Node node, Node child) {
         String name = node.getFirstChild().getString();
+        if (visitActivationSetName(node, child, name)) {
+            return;
+        }
         while (child != null) {
             generateExpression(child, node);
             child = child.getNext();
@@ -4680,6 +4729,9 @@ class BodyCodegen {
 
     private void visitStrictSetName(Node node, Node child) {
         String name = node.getFirstChild().getString();
+        if (visitActivationSetName(node, child, name)) {
+            return;
+        }
         while (child != null) {
             generateExpression(child, node);
             child = child.getNext();
@@ -4704,6 +4756,61 @@ class BodyCodegen {
                         + "Lorg/mozilla/javascript/Context;"
                         + "Ljava/lang/String;"
                         + ")Ljava/lang/Object;");
+    }
+
+    private int activationOffset(String name) {
+        return activationLayout == null ? -1 : activationLayout.offsetOf(name);
+    }
+
+    private int writableActivationOffset(String name) {
+        return activationLayout == null ? -1 : activationLayout.writableOffsetOf(name);
+    }
+
+    private void addActivationNameGet(int offset, String name) {
+        cfw.addALoad(contextLocal);
+        cfw.addALoad(variableObjectLocal);
+        cfw.addPush(offset);
+        cfw.addPush(name);
+        addScriptRuntimeInvoke(
+                "activationName",
+                "(Lorg/mozilla/javascript/Context;"
+                        + "Lorg/mozilla/javascript/VarScope;"
+                        + "I"
+                        + "Ljava/lang/String;"
+                        + ")Ljava/lang/Object;");
+    }
+
+    /** Generate an assignment to a property of the activation, if the name is one. */
+    private boolean visitActivationSetName(Node node, Node child, String name) {
+        int offset = writableActivationOffset(name);
+        if (offset < 0) {
+            return false;
+        }
+        // child is the BINDNAME, which is replaced by binding against the activation.
+        cfw.addALoad(contextLocal);
+        cfw.addALoad(variableObjectLocal);
+        cfw.addPush(name);
+        addScriptRuntimeInvoke(
+                "activationBind",
+                "(Lorg/mozilla/javascript/Context;"
+                        + "Lorg/mozilla/javascript/VarScope;"
+                        + "Ljava/lang/String;"
+                        + ")Lorg/mozilla/javascript/VarScope;");
+        generateExpression(child.getNext(), node);
+        cfw.addALoad(contextLocal);
+        cfw.addALoad(variableObjectLocal);
+        cfw.addPush(offset);
+        cfw.addPush(name);
+        addScriptRuntimeInvoke(
+                "activationSetName",
+                "(Lorg/mozilla/javascript/VarScope;"
+                        + "Ljava/lang/Object;"
+                        + "Lorg/mozilla/javascript/Context;"
+                        + "Lorg/mozilla/javascript/VarScope;"
+                        + "I"
+                        + "Ljava/lang/String;"
+                        + ")Ljava/lang/Object;");
+        return true;
     }
 
     private void visitSetConst(Node node, Node child) {
@@ -5218,6 +5325,7 @@ class BodyCodegen {
     private int savedCodeOffset;
 
     private OptFunctionNode fnCurrent;
+    private CodeGenUtils.ActivationLayout activationLayout;
 
     private static final int MAX_LOCALS = 1024;
     private int[] locals;
