@@ -374,10 +374,10 @@ public abstract class ScriptableObject extends SlotMapOwner<Scriptable>
         return null == getMap().compute(this, key, 0, ScriptableObject::checkSlotRemoval);
     }
 
-    protected static <T extends PropHolder<T>> Slot<T> checkSlotRemoval(
+    protected static <T extends PropHolder<T>> Slot<?, T, ?> checkSlotRemoval(
             Object key,
             int index,
-            Slot<T> slot,
+            Slot<?, T, ?> slot,
             CompoundOperationMap<T> compoundOp,
             SlotMapOwner<T> owner) {
         if ((slot != null) && ((slot.getAttributes() & ScriptableObject.PERMANENT) != 0)) {
@@ -1669,7 +1669,7 @@ public abstract class ScriptableObject extends SlotMapOwner<Scriptable>
                         owner.checkPropertyChangeForSlot(id, existing, info);
                     }
 
-                    Slot<Scriptable> slot;
+                    Slot<?, Scriptable, ?> slot;
                     int attributes;
 
                     if (existing == null) {
@@ -1705,24 +1705,24 @@ public abstract class ScriptableObject extends SlotMapOwner<Scriptable>
     }
 
     interface PropDescValueSetter {
-        Slot<Scriptable> execute(
+        Slot<?, Scriptable, ?> execute(
                 ScriptableObject owner,
                 PropertyDescriptor info,
                 Object key,
-                Slot<Scriptable> existing,
+                Slot<?, Scriptable, ?> existing,
                 CompoundOperationMap<Scriptable> map,
-                Slot<Scriptable> slot,
+                Slot<?, Scriptable, ?> slot,
                 AtomicBoolean booleanResult);
     }
 
-    static Slot<Scriptable> setSlotValue(
+    static Slot<?, Scriptable, ?> setSlotValue(
             ScriptableObject owner,
             PropertyDescriptor info,
             Object key,
-            Slot<Scriptable> existing,
+            Slot<?, Scriptable, ?> existing,
             CompoundOperationMap<Scriptable> map,
-            Slot<Scriptable> slot,
-            AtomicBoolean booleanResult) {
+            Slot<?, Scriptable, ?> slot,
+                AtomicBoolean booleanResult) {
         if (info.accessorDescriptor) {
             CompactSlot<AccessorDescriptor<ScriptableObject>, Scriptable, ScriptableObject> fslot;
             if (AccessorDescriptor.isAccessor(slot)) {
@@ -1872,12 +1872,12 @@ public abstract class ScriptableObject extends SlotMapOwner<Scriptable>
         if (getter == null && setter == null)
             throw ScriptRuntime.typeError("at least one of {getter, setter} is required");
 
-        Slot<Scriptable> newSlot =
+        Slot<?, Scriptable, ?> newSlot =
                 createLambdaAccessorSlot(key, 0, getter, setter, attributes, scope);
         replaceLambdaAccessorSlot(cx, key, newSlot);
     }
 
-    private void replaceLambdaAccessorSlot(Context cx, Object key, Slot<Scriptable> newSlot) {
+    private void replaceLambdaAccessorSlot(Context cx, Object key, Slot<?, Scriptable, ?> newSlot) {
         var newDesc = newSlot.getPropertyDescriptor(cx, null);
         checkPropertyDefinition(newDesc);
         getMap().compute(
@@ -1890,7 +1890,7 @@ public abstract class ScriptableObject extends SlotMapOwner<Scriptable>
                         });
     }
 
-    private Slot<Scriptable> createLambdaAccessorSlot(
+    private Slot<?, Scriptable, ?> createLambdaAccessorSlot(
             Object name,
             int index,
             LambdaGetterFunction getter,
@@ -1930,12 +1930,12 @@ public abstract class ScriptableObject extends SlotMapOwner<Scriptable>
     }
 
     protected final void checkPropertyChangeForSlot(
-            Object id, Slot<?> current, ScriptableObject desc) {
+            Object id, Slot<?, ?, ?> current, ScriptableObject desc) {
         checkPropertyChangeForSlot(id, current, new PropertyDescriptor(desc));
     }
 
     protected final void checkPropertyChangeForSlot(
-            Object id, Slot<?> current, PropertyDescriptor info) {
+            Object id, Slot<?, ?, ?> current, PropertyDescriptor info) {
 
         if (current == null) { // new property
             if (!isExtensible()) throw ScriptRuntime.typeErrorById("msg.not.extensible");
@@ -2254,7 +2254,7 @@ public abstract class ScriptableObject extends SlotMapOwner<Scriptable>
         // to try to acquire a write lock while holding the read lock... and deadlock.
         // We do this in a loop because an initialization could add _other_ stuff to initialize.
 
-        List<Slot<Scriptable>> toInitialize = new ArrayList<>();
+        List<Slot<?, Scriptable, ?>> toInitialize = new ArrayList<>();
         while (!isSealed) {
             for (var slot : toInitialize) {
                 // Need to check the type again, because initializing one slot _could_ have
@@ -2854,7 +2854,7 @@ public abstract class ScriptableObject extends SlotMapOwner<Scriptable>
             Object key, int index, Scriptable start, Object value, boolean isThrow) {
         // This method is very hot (basically called on each assignment),
         // so we inline the extensible/sealed checks below.
-        Slot<Scriptable> slot;
+        Slot<?, Scriptable, ?> slot;
         if (this != start) {
             slot = getMap().query(key, index);
             if (!isExtensible
@@ -2901,7 +2901,7 @@ public abstract class ScriptableObject extends SlotMapOwner<Scriptable>
                 throw ScriptRuntime.typeErrorById("msg.not.extensible");
             }
         }
-        Slot<Scriptable> slot;
+        Slot<?, Scriptable, ?> slot;
         if (this != start) {
             slot = getMap().query(name, index);
             if (slot == null) {
@@ -2923,8 +2923,9 @@ public abstract class ScriptableObject extends SlotMapOwner<Scriptable>
                                     (n, i, e, c, o) -> {
                                         if (e == null) {
                                             var newSlot =
-                                                    new StandardSlot<Scriptable>(
-                                                            n, i, LEGACY_CONST);
+                                                new SimpleDescriptor<Scriptable, SlotMapOwner<Scriptable>>(
+                                                    n, i, (short) LEGACY_CONST)
+                                                    .createSlot(null, o, LEGACY_CONST);
                                             newSlot.setRawValue(value);
                                             return newSlot;
                                         } else {
@@ -2997,7 +2998,7 @@ public abstract class ScriptableObject extends SlotMapOwner<Scriptable>
     /*
      * These are handy for changing slot types in one "compute" operation.
      */
-    private static boolean isAccessor(Slot<?> slot) {
+    private static boolean isAccessor(Slot<?, ?, ?> slot) {
         return AccessorDescriptor.isAccessor(slot);
     }
 
@@ -3005,7 +3006,7 @@ public abstract class ScriptableObject extends SlotMapOwner<Scriptable>
             CompactSlot<AccessorDescriptor<T>, Scriptable, T> ensureAccessorSlot(
                     Object name,
                     int index,
-                    Slot<Scriptable> existing,
+                    Slot<?, Scriptable, ?> existing,
                     SlotMap<Scriptable> compoundOp,
                     T owner) {
         if (AccessorDescriptor.isAccessor(existing)) {
@@ -3023,7 +3024,7 @@ public abstract class ScriptableObject extends SlotMapOwner<Scriptable>
             CompactSlot<LazySlotDescriptor<T, SlotMapOwner<T>>, T, SlotMapOwner<T>> ensureLazySlot(
                     Object name,
                     int index,
-                    Slot<T> existing,
+                    Slot<?, T, ?> existing,
                     SlotMap<T> compoundOp,
                     SlotMapOwner<T> owner) {
         if (existing == null) {
@@ -3069,7 +3070,7 @@ public abstract class ScriptableObject extends SlotMapOwner<Scriptable>
         return slot.getPropertyDescriptor(cx, this);
     }
 
-    protected final Slot<Scriptable> querySlot(Context cx, Object id) {
+    protected final Slot<?, Scriptable, ?> querySlot(Context cx, Object id) {
         if (id instanceof SymbolKey) {
             return getMap().query(id, 0);
         }

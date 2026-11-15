@@ -954,7 +954,7 @@ public abstract class IdScriptableObject extends ScriptableObject implements IdF
         return desc;
     }
 
-    private Slot<?> queryOrFakeSlot(Context cx, Object id) {
+    private Slot<?, ?, ?> queryOrFakeSlot(Context cx, Object id) {
         var slot = querySlot(cx, id);
         if (slot == null) {
             if (id instanceof String) {
@@ -975,7 +975,7 @@ public abstract class IdScriptableObject extends ScriptableObject implements IdF
                 : new PropertyDescriptor(slot.getRawValue(), slot.getAttributes(), true);
     }
 
-    private Slot<Scriptable> getBuiltInSlot(String name) {
+    private Slot<?, Scriptable, ?> getBuiltInSlot(String name) {
         int info = findInstanceIdInfo(name);
         if (info != 0) {
             int id = (info & 0xFFFF);
@@ -1009,7 +1009,7 @@ public abstract class IdScriptableObject extends ScriptableObject implements IdF
                 : new PropertyDescriptor(slot.getRawValue(), slot.getAttributes(), true);
     }
 
-    private Slot<Scriptable> getBuiltInSlot(SymbolKey key) {
+    private Slot<?, Scriptable, ?> getBuiltInSlot(SymbolKey key) {
         if (prototypeValues != null) {
             int id = prototypeValues.findId(key);
             if (id != 0) {
