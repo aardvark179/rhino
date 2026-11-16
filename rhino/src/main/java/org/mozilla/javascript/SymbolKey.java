@@ -102,6 +102,8 @@ public final class SymbolKey implements Serializable {
                     return key;
                 }
             }
+        } else if (kind == Symbol.Kind.REGISTERED) {
+            return NativeSymbol.registeredSymbol(name);
         }
         return this;
     }
