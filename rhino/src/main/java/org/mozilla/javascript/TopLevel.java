@@ -432,13 +432,13 @@ public class TopLevel extends ScopeObject {
      * found is still lazily loaded.
      */
     private Object findBuiltin(String name) {
-        Slot<?> slot = getMap().query(name, 0);
+        Slot<?, ?, ?> slot = getMap().query(name, 0);
         Scriptable obj = globalThis;
         while (slot == null && obj instanceof ScriptableObject && !(obj instanceof NativeProxy)) {
             slot = ((ScriptableObject) obj).getMap().query(name, 0);
             obj = obj.getPrototype();
         }
-        if (slot instanceof LazyLoadSlot && slot.getRawValue() instanceof LazilyLoadedCtor) {
+        if (slot.getDescriptor() instanceof LazySlotDescriptor && slot.getRawValue() instanceof LazilyLoadedCtor) {
             return slot.getRawValue();
         }
         return ScriptableObject.getProperty(this, name);

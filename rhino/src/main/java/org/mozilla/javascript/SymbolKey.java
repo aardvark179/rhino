@@ -37,6 +37,22 @@ public final class SymbolKey implements Serializable {
     public static final SymbolKey SPLIT = new SymbolKey("Symbol.split", Kind.BUILT_IN);
     public static final SymbolKey UNSCOPABLES = new SymbolKey("Symbol.unscopables", Kind.BUILT_IN);
 
+    private static final SymbolKey[] WELL_KNOWN = {
+        ITERATOR,
+        TO_STRING_TAG,
+        SPECIES,
+        HAS_INSTANCE,
+        IS_CONCAT_SPREADABLE,
+        IS_REGEXP,
+        TO_PRIMITIVE,
+        MATCH,
+        MATCH_ALL,
+        REPLACE,
+        SEARCH,
+        SPLIT,
+        UNSCOPABLES
+    };
+
     // If passed a javascript undefined, this will be a (java) null
     private final String name;
     private final Kind kind;
@@ -76,6 +92,18 @@ public final class SymbolKey implements Serializable {
     public boolean equals(Object o) {
         // Symbols are compared by identity: a symbol is always the same instance.
         return o == this;
+    }
+
+    @Serial
+    private Object readResolve() {
+        if (kind == BUILT_IN) {
+            for (SymbolKey key : WELL_KNOWN) {
+                if (key.name.equals(name)) {
+                    return key;
+                }
+            }
+        }
+        return this;
     }
 
     @Override
