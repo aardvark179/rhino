@@ -1724,7 +1724,7 @@ public abstract class ScriptableObject extends SlotMapOwner<Scriptable>
             Slot<?, Scriptable, ?> slot,
                 AtomicBoolean booleanResult) {
         if (info.accessorDescriptor) {
-            CompactSlot<AccessorDescriptor<ScriptableObject>, Scriptable, ScriptableObject> fslot;
+            Slot<AccessorDescriptor<ScriptableObject>, Scriptable, ScriptableObject> fslot;
             if (AccessorDescriptor.isAccessor(slot)) {
                 fslot = AccessorDescriptor.asAccessor(slot);
             } else if ((LambdaAccessorDescriptor.isAccessor(slot))
@@ -3003,7 +3003,7 @@ public abstract class ScriptableObject extends SlotMapOwner<Scriptable>
     }
 
     private static <T extends SlotMapOwner<Scriptable>>
-            CompactSlot<AccessorDescriptor<T>, Scriptable, T> ensureAccessorSlot(
+            Slot<AccessorDescriptor<T>, Scriptable, T> ensureAccessorSlot(
                     Object name,
                     int index,
                     Slot<?, Scriptable, ?> existing,
