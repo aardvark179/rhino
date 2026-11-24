@@ -326,7 +326,7 @@ public class AbstractEcmaObjectOperations {
 
                 Object[] args = {o, i};
                 Object key =
-                        ((Callable) callback).call(cx, scope, Undefined.SCRIPTABLE_UNDEFINED, args);
+                        ((Callable) callback).call(cx, scope, Undefined.instance, args);
                 if (keyCoercion == KEY_COERCION.PROPERTY) {
                     key = ScriptRuntime.toPropertyKey(key);
                 } else {
@@ -566,8 +566,8 @@ public class AbstractEcmaObjectOperations {
             Context cx, boolean extensible, PropertyDescriptor desc, PropertyDescriptor current) {
         return validateAndApplyPropertyDescriptor(
                 cx,
-                Undefined.SCRIPTABLE_UNDEFINED,
-                Undefined.SCRIPTABLE_UNDEFINED,
+                Undefined.instance,
+                Undefined.instance,
                 extensible,
                 desc,
                 current);
@@ -582,8 +582,8 @@ public class AbstractEcmaObjectOperations {
      */
     static boolean validateAndApplyPropertyDescriptor(
             Context cx,
-            Scriptable o,
-            Scriptable p,
+            Object o,
+            Object p,
             boolean extensible,
             PropertyDescriptor desc,
             PropertyDescriptor current) {

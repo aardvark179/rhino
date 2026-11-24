@@ -147,7 +147,7 @@ public final class NativeES2025Iterator extends ScriptableObject {
     }
 
     private static void setterThatIgnoresPrototypeProperties(
-            Scriptable thisObj, Scriptable home, Object key, Object value) {
+            Object thisObj, Scriptable home, Object key, Object value) {
         if (!ScriptRuntime.isObject(thisObj)) {
             throw ScriptRuntime.typeErrorById("msg.arg.not.object", ScriptRuntime.typeof(thisObj));
         }
@@ -165,9 +165,9 @@ public final class NativeES2025Iterator extends ScriptableObject {
                             key,
                             new PropertyDescriptor(true, true, true, value));
         } else if (key instanceof SymbolKey symbol) {
-            ScriptableObject.putProperty(thisObj, symbol, value);
+            ScriptableObject.putProperty((Scriptable) thisObj, symbol, value);
         } else {
-            ScriptableObject.putProperty(thisObj, (String) key, value);
+            ScriptableObject.putProperty((Scriptable) thisObj, (String) key, value);
         }
     }
 
@@ -558,7 +558,7 @@ public final class NativeES2025Iterator extends ScriptableObject {
     private static Object callAndCloseOnError(
             Context cx, VarScope s, IteratorRecord iterated, Callable fn, Object... args) {
         try {
-            return fn.call(cx, s, Undefined.SCRIPTABLE_UNDEFINED, args);
+            return fn.call(cx, s, Undefined.instance, args);
         } catch (RhinoException e) {
             throw closeOnError(cx, s, iterated.iterator, e);
         }
