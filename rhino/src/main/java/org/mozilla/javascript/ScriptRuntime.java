@@ -2470,7 +2470,7 @@ public class ScriptRuntime {
      */
     public static Object activationName(Context cx, VarScope scope, int offset, String name) {
         if (scope instanceof NativeCall) {
-            return scope.getAtOffset(offset, name, scope);
+            return checkInitialized(cx, scope.getAtOffset(offset, name, scope), name);
         }
         return name(cx, scope, name);
     }
@@ -2489,7 +2489,8 @@ public class ScriptRuntime {
      */
     public static Object activationSetName(
             VarScope bound, Object value, Context cx, VarScope scope, int offset, String name) {
-        if (bound instanceof NativeCall) {
+        if (bound instanceof NativeCall
+                && bound.getAtOffset(offset, name, bound) != VarScope.UNINITIALIZED) {
             bound.putAtOffset(offset, name, bound, value);
             return value;
         }
@@ -2499,8 +2500,9 @@ public class ScriptRuntime {
     /** Increment or decrement a writable property of the current function's activation. */
     public static Object activationIncrDecr(
             Context cx, VarScope scope, int offset, String name, int incrDecrMask) {
-        if (scope instanceof NativeCall) {
-            Object value = scope.getAtOffset(offset, name, scope);
+        Object value;
+        if (scope instanceof NativeCall
+                && (value = scope.getAtOffset(offset, name, scope)) != VarScope.UNINITIALIZED) {
             Number number = value instanceof Number ? (Number) value : toNumeric(value);
             Number result = incrDecrNumber(number, incrDecrMask);
             scope.putAtOffset(offset, name, scope, result);
@@ -2514,7 +2516,9 @@ public class ScriptRuntime {
             Context cx, VarScope scope, int offset, String name) {
         if (scope instanceof NativeCall) {
             return new LookupResult(
-                    scope.getAtOffset(offset, name, scope), Undefined.instance, name);
+                    checkInitialized(cx, scope.getAtOffset(offset, name, scope), name),
+                    Undefined.instance,
+                    name);
         }
         return getNameAndThis(name, cx, scope);
     }
