@@ -1629,8 +1629,7 @@ public abstract class ScriptableObject extends SlotMapOwner<Scriptable>
 
             @SuppressWarnings("unchecked")
             var bis =
-                    (CompactSlot<BuiltInDescriptor<ScriptableObject>, Scriptable, ScriptableObject>)
-                            aSlot;
+                    (Slot<BuiltInDescriptor<ScriptableObject>, Scriptable, ScriptableObject>) aSlot;
             return BuiltInDescriptor.applyNewDescriptor(bis, id, desc, checkValid, key, index);
         } else {
             try (var map = startCompoundOp(true)) {
@@ -1750,10 +1749,7 @@ public abstract class ScriptableObject extends SlotMapOwner<Scriptable>
             if (info.value != NOT_FOUND) {
                 @SuppressWarnings("unchecked")
                 var bis =
-                        (CompactSlot<
-                                        BuiltInDescriptor<ScriptableObject>,
-                                        Scriptable,
-                                        ScriptableObject>)
+                        (Slot<BuiltInDescriptor<ScriptableObject>, Scriptable, ScriptableObject>)
                                 slot;
                 booleanResult.set(
                         BuiltInDescriptor.setValueFromDescriptor(
@@ -3034,7 +3030,7 @@ public abstract class ScriptableObject extends SlotMapOwner<Scriptable>
     }
 
     static <T extends PropHolder<T>>
-            CompactSlot<LazySlotDescriptor<T, SlotMapOwner<T>>, T, SlotMapOwner<T>> ensureLazySlot(
+            Slot<LazySlotDescriptor<T, SlotMapOwner<T>>, T, SlotMapOwner<T>> ensureLazySlot(
                     Object name,
                     int index,
                     Slot<?, T, ?> existing,
