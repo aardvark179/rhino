@@ -7,6 +7,7 @@ import static org.mozilla.classfile.ClassFileWriter.ACC_STATIC;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.IdentityHashMap;
 import java.util.Iterator;
 import java.util.List;
@@ -2160,10 +2161,47 @@ class BodyCodegen {
         }
     }
 
+    /**
+     * The bindings of a block scope encoded as described by {@link
+     * org.mozilla.javascript.BlockScopeShape}, or null if the scope declares anything but let and
+     * const bindings.
+     */
+    private String blockScopeBindings(Object[] properties, boolean[] consts, boolean[] lets) {
+        if (properties == null || properties.length == 0) {
+            return null;
+        }
+        boolean es6 = compilerEnv.getLanguageVersion() >= Context.VERSION_ES6;
+        StringBuilder sb = new StringBuilder();
+        for (int i = 0; i < properties.length; i++) {
+            char kind;
+            if (consts != null && consts[i]) {
+                kind = es6 ? 'C' : 'K';
+            } else if (lets != null && lets[i]) {
+                kind = 'L';
+            } else {
+                return null;
+            }
+            if (i > 0) {
+                sb.append(',');
+            }
+            sb.append(kind).append((String) properties[i]);
+        }
+        return sb.toString();
+    }
+
     private void visitEnterScope(Node node, Node child) {
         Object[] properties = (Object[]) node.getProp(Node.OBJECT_IDS_PROP);
         boolean[] consts = (boolean[]) node.getProp(Node.CONST_IDS_PROP);
         boolean[] lets = (boolean[]) node.getProp(Node.LET_IDS_PROP);
+
+        String bindings = blockScopeBindings(properties, consts, lets);
+        if (bindings != null) {
+            cfw.addALoad(variableObjectLocal);
+            addDynamicInvoke("NAME:ENTERSCOPE:" + bindings, Signatures.NAME_ENTER_SCOPE);
+            cfw.addAStore(variableObjectLocal);
+            incReferenceWordLocal(variableObjectLocal);
+            return;
+        }
 
         cfw.addALoad(variableObjectLocal);
         addScriptRuntimeInvoke(
@@ -2736,6 +2774,41 @@ class BodyCodegen {
         }
     }
 
+    /**
+     * The names of an object literal's properties as described by {@link
+     * org.mozilla.javascript.ObjectLiteralShape}, or null if the literal has anything but plain
+     * value properties with distinct cacheable names.
+     */
+    private static String objectLiteralNames(
+            Node node, Node child, Object[] properties, int count) {
+        if (count == 0 || node.getIntProp(Node.NUMBER_OF_SPREAD, 0) != 0) {
+            return null;
+        }
+        var seen = new HashSet<String>();
+        StringBuilder sb = new StringBuilder();
+        for (int i = 0; i < count; i++, child = child.getNext()) {
+            int type = child.getType();
+            if (type == Token.GET || type == Token.SET || type == Token.DOTDOTDOT) {
+                return null;
+            }
+            if (!(properties[i] instanceof String)) {
+                return null;
+            }
+            String name = (String) properties[i];
+            if (!isCacheablePropertyName(name)
+                    || name.equals("__proto__")
+                    || name.equals("__parent__")
+                    || !seen.add(name)) {
+                return null;
+            }
+            if (i > 0) {
+                sb.append(',');
+            }
+            sb.append(name);
+        }
+        return sb.toString();
+    }
+
     private void visitObjectLiteral(Node node, Node child, boolean topLevel) {
         Object[] properties = (Object[]) node.getProp(Node.OBJECT_IDS_PROP);
         int count = properties == null ? 0 : properties.length;
@@ -2786,7 +2859,21 @@ class BodyCodegen {
         cfw.addAStore(savedHomeObjectLocal);
         cfw.add(ByteCode.DUP);
 
+        String literalNames = objectLiteralNames(node, child, properties, count);
         addLoadProperties(node, child, properties, count);
+
+        if (literalNames != null) {
+            // stack: [obj, obj, store]
+            cfw.addInvoke(
+                    ByteCode.INVOKEVIRTUAL,
+                    "org/mozilla/javascript/NewLiteralStorage",
+                    "getValues",
+                    "()[Ljava/lang/Object;"); // stack: [obj, obj, values]
+            cfw.addALoad(contextLocal);
+            cfw.addALoad(variableObjectLocal);
+            addDynamicInvoke("PROP:FILLLITERAL:" + literalNames, Signatures.PROP_FILL_LITERAL);
+            return;
+        }
 
         // stack: [store]
         cfw.add(ByteCode.DUP); // stack: [store, store]
@@ -3303,17 +3390,12 @@ class BodyCodegen {
                         if (node.getIntProp(Node.ISNUMBER_PROP, -1) != -1) addDoubleWrap();
                         cfw.addALoad(contextLocal);
                         cfw.addALoad(variableObjectLocal);
-                        String name =
+                        String elemAccessType =
                                 isOptionalChainingCall
-                                        ? "getElemAndThisOptional"
-                                        : "getElemAndThis";
-                        addScriptRuntimeInvoke(
-                                name,
-                                "(Ljava/lang/Object;"
-                                        + "Ljava/lang/Object;"
-                                        + "Lorg/mozilla/javascript/Context;"
-                                        + "Lorg/mozilla/javascript/VarScope;"
-                                        + ")Lorg/mozilla/javascript/ScriptRuntime$LookupResult;");
+                                        ? "GETELEMENTWITHTHISOPTIONAL"
+                                        : "GETELEMENTWITHTHIS";
+                        addDynamicInvoke(
+                                "PROP:" + elemAccessType, Signatures.PROP_GET_ELEMENT_THIS);
                     }
                     break;
                 }
@@ -3981,15 +4063,9 @@ class BodyCodegen {
                 return;
             }
         }
-        cfw.addALoad(contextLocal);
         cfw.addALoad(variableObjectLocal);
-        cfw.addPush(node.getString());
-        addScriptRuntimeInvoke(
-                "typeofName",
-                "(Lorg/mozilla/javascript/Context;"
-                        + "Lorg/mozilla/javascript/VarScope;"
-                        + "Ljava/lang/String;"
-                        + ")Ljava/lang/String;");
+        cfw.addALoad(contextLocal);
+        addDynamicInvoke("NAME:TYPEOF:" + node.getString(), Signatures.NAME_TYPEOF);
     }
 
     /**
@@ -4158,34 +4234,41 @@ class BodyCodegen {
                         break;
                     }
                 }
-                cfw.addALoad(variableObjectLocal);
-                cfw.addPush(child.getString()); // push name
-                cfw.addALoad(contextLocal);
-                cfw.addPush(incrDecrMask);
-                addScriptRuntimeInvoke(
-                        "nameIncrDecr",
-                        "(Lorg/mozilla/javascript/VarScope;"
-                                + "Ljava/lang/String;"
-                                + "Lorg/mozilla/javascript/Context;"
-                                + "I)Ljava/lang/Object;");
+                {
+                    String name = child.getString();
+                    cfw.addALoad(variableObjectLocal);
+                    cfw.addALoad(contextLocal);
+                    addDynamicInvoke("NAME:BIND:" + name, Signatures.NAME_BIND);
+                    cfw.add(ByteCode.DUP);
+                    cfw.addALoad(contextLocal);
+                    addDynamicInvoke("NAME:GETBOUND:" + name, Signatures.NAME_GET_BOUND);
+                    addIncrDecrValue(incrDecrMask, ByteCode.DUP_X1);
+                    cfw.addALoad(contextLocal);
+                    cfw.addALoad(variableObjectLocal);
+                    addDynamicInvoke("NAME:SET:" + name, Signatures.NAME_SET);
+                    if ((incrDecrMask & Node.POST_FLAG) != 0) {
+                        cfw.add(ByteCode.POP);
+                    }
+                }
                 break;
             case Token.GETPROPNOWARN:
                 throw Kit.codeBug();
             case Token.GETPROP:
                 {
                     Node getPropChild = child.getFirstChild();
+                    String property = getPropChild.getNext().getString();
                     generateExpression(getPropChild, node);
-                    generateExpression(getPropChild.getNext(), node);
+                    cfw.add(ByteCode.DUP);
                     cfw.addALoad(contextLocal);
                     cfw.addALoad(variableObjectLocal);
-                    cfw.addPush(incrDecrMask);
-                    addScriptRuntimeInvoke(
-                            "propIncrDecr",
-                            "(Ljava/lang/Object;"
-                                    + "Ljava/lang/String;"
-                                    + "Lorg/mozilla/javascript/Context;"
-                                    + "Lorg/mozilla/javascript/VarScope;"
-                                    + "I)Ljava/lang/Object;");
+                    addDynamicInvoke("PROP:GETNOWARN:" + property, Signatures.PROP_GET_NOWARN);
+                    addIncrDecrValue(incrDecrMask, ByteCode.DUP_X1);
+                    cfw.addALoad(contextLocal);
+                    cfw.addALoad(variableObjectLocal);
+                    addDynamicInvoke("PROP:SET:" + property, Signatures.PROP_SET);
+                    if ((incrDecrMask & Node.POST_FLAG) != 0) {
+                        cfw.add(ByteCode.POP);
+                    }
                     break;
                 }
             case Token.GETELEM:
@@ -4270,16 +4353,8 @@ class BodyCodegen {
         }
 
         // stack: GETPROP [super, p], GETELEM [super, elem, p]
-        // ToNumeric the old value first: a postfix expression evaluates to the converted value
-        addScriptRuntimeInvoke("toNumeric", "(Ljava/lang/Object;)Ljava/lang/Number;");
-        if ((incrDecrMask & Node.POST_FLAG) != 0) {
-            // For postfix we want a copy of the old value below the target
-            cfw.add(child.getType() == Token.GETELEM ? ByteCode.DUP_X2 : ByteCode.DUP_X1);
-        }
-
-        // Increment or decrement the value, keeping a BigInt a BigInt
-        cfw.addPush(incrDecrMask);
-        addScriptRuntimeInvoke("incrDecrNumber", "(Ljava/lang/Number;I)Ljava/lang/Number;");
+        addIncrDecrValue(
+                incrDecrMask, child.getType() == Token.GETELEM ? ByteCode.DUP_X2 : ByteCode.DUP_X1);
 
         // Assign the new value to the property
         // Now stack is for prefix: [super, (elem,) p+-1] and for postfix: [p, super, (elem,) p+-1]
@@ -4306,6 +4381,21 @@ class BodyCodegen {
         if ((incrDecrMask & Node.POST_FLAG) != 0) {
             cfw.add(ByteCode.POP);
         }
+    }
+
+    /**
+     * Replaces the old value on top of the stack with the incremented or decremented one. For a
+     * postfix operation the converted old value is first copied below the target using {@code
+     * dupInsn}, as a postfix expression evaluates to it.
+     */
+    private void addIncrDecrValue(int incrDecrMask, int dupInsn) {
+        addScriptRuntimeInvoke("toNumeric", "(Ljava/lang/Object;)Ljava/lang/Number;");
+        if ((incrDecrMask & Node.POST_FLAG) != 0) {
+            cfw.add(dupInsn);
+        }
+        // Keep a BigInt a BigInt
+        cfw.addPush(incrDecrMask);
+        addScriptRuntimeInvoke("incrDecrNumber", "(Ljava/lang/Number;I)Ljava/lang/Number;");
     }
 
     private static boolean isArithmeticNode(Node node) {
@@ -4535,10 +4625,38 @@ class BodyCodegen {
         if (falseGOTO != -1) cfw.add(ByteCode.GOTO, falseGOTO);
     }
 
+    /**
+     * Whether a property name can be named by a dynamic operation and cached as a name: it must not
+     * be an array index, and must only hold characters which are allowed in the operation name.
+     */
+    private static boolean isCacheablePropertyName(String name) {
+        if (name.isEmpty() || Character.isDigit(name.charAt(0))) {
+            return false;
+        }
+        for (int i = 0; i < name.length(); i++) {
+            char c = name.charAt(i);
+            if (!Character.isLetterOrDigit(c) && c != '_' && c != '$') {
+                return false;
+            }
+        }
+        return true;
+    }
+
     private void visitIfJumpRelOp(Node node, Node child, int trueGOTO, int falseGOTO) {
         if (trueGOTO == -1 || falseGOTO == -1) throw Codegen.badTree();
         int type = node.getType();
         Node rChild = child.getNext();
+        if (type == Token.IN
+                && child.getType() == Token.STRING
+                && isCacheablePropertyName(child.getString())) {
+            // Evaluating the string literal has no effect, so only the object is evaluated
+            generateExpression(rChild, node);
+            cfw.addALoad(contextLocal);
+            addDynamicInvoke("PROP:HAS:" + child.getString(), Signatures.PROP_HAS);
+            cfw.add(ByteCode.IFNE, trueGOTO);
+            cfw.add(ByteCode.GOTO, falseGOTO);
+            return;
+        }
         if (type == Token.INSTANCEOF || type == Token.IN) {
             generateExpression(child, node);
             generateExpression(rChild, node);
@@ -4748,14 +4866,7 @@ class BodyCodegen {
             child = child.getNext();
         }
         cfw.addALoad(contextLocal);
-        cfw.addPush(name);
-        addScriptRuntimeInvoke(
-                "initLet",
-                "(Lorg/mozilla/javascript/VarScope;"
-                        + "Ljava/lang/Object;"
-                        + "Lorg/mozilla/javascript/Context;"
-                        + "Ljava/lang/String;"
-                        + ")Ljava/lang/Object;");
+        addDynamicInvoke("NAME:INITLET:" + name, Signatures.NAME_INIT_LET);
     }
 
     private int activationOffset(String name) {

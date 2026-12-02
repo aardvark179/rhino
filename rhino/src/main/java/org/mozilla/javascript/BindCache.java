@@ -157,6 +157,14 @@ public final class BindCache {
         return scope;
     }
 
+    /** The typeof a name which is not bound, from a scope which has passed {@link #test}. */
+    public static String typeOfUnbound(BindCache cache, VarScope scope, Context cx) {
+        if (cx.useDynamicScope) {
+            return ScriptRuntime.typeofName(cx, scope, cache.name);
+        }
+        return "undefined";
+    }
+
     /** Whether the name was bound when the cache was created. */
     public boolean isBound() {
         return bound;

@@ -129,6 +129,25 @@ public final class PropertySetCache {
                 name);
     }
 
+    /**
+     * Create a cache for assigning the element elem on obj, or return null if elem is not a string
+     * which is not an array index, or the assignment cannot be cached.
+     */
+    public static PropertySetCache createForElement(Object obj, Object elem) {
+        Object key = PropertyCache.elementKey(elem);
+        return key instanceof String ? create(obj, (String) key) : null;
+    }
+
+    /** Like {@link #testOwn}, but also checks the element key is the cached one. */
+    public static boolean testOwnElement(PropertySetCache cache, Object obj, Object elem) {
+        return cache.name.equals(elem) && testOwn(cache, obj);
+    }
+
+    /** Like {@link #testAdd}, but also checks the element key is the cached one. */
+    public static boolean testAddElement(PropertySetCache cache, Object obj, Object elem) {
+        return cache.name.equals(elem) && testAdd(cache, obj);
+    }
+
     /** The kind of assignment cached, one of {@link #OWN} or {@link #ADD}. */
     public int getKind() {
         return kind;

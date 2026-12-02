@@ -175,6 +175,27 @@ public final class NameCache {
         return value;
     }
 
+    /** The typeof the cached name, from a scope which has passed {@link #test}. */
+    public static String typeOf(NameCache cache, VarScope scope, Context cx) {
+        var value = cachedValue(cache, scope, cx);
+        if (value == Scriptable.NOT_FOUND) {
+            return ScriptRuntime.typeofName(cx, scope, cache.name);
+        }
+        return ScriptRuntime.typeof(value);
+    }
+
+    /**
+     * Read the cached name from the scope bound to it, which has passed {@link #test}. The name is
+     * held by the scope itself or by its global object.
+     */
+    public static Object getBound(NameCache cache, VarScope scope, Context cx) {
+        var value = cachedValue(cache, scope, cx);
+        if (value == Scriptable.NOT_FOUND) {
+            return ScriptRuntime.getBoundName(scope, cx, cache.name);
+        }
+        return value;
+    }
+
     /**
      * Read the cached name, and the "this" for calling it, from a scope which has passed {@link
      * #test}. The lookup never passes through a {@link WithScope}, so "this" is always undefined.

@@ -134,4 +134,16 @@ class NameSetCachingTest {
         global.put("x", global, 1);
         return new TopLevel(global);
     }
+
+    @Test
+    void assignmentDoesNotCallGetter() {
+        Utils.assertWithAllModes_ES6(
+                "set:2,set:3",
+                "var log = [];\n"
+                        + "Object.defineProperty(globalThis, 'acc', {get() { log.push('get'); },"
+                        + " set(x) { log.push('set:' + x); }});\n"
+                        + "var o = {}; Object.defineProperty(o, 'w', {get() { log.push('get'); },"
+                        + " set(x) { log.push('set:' + x); }});\n"
+                        + "acc = 2; with (o) { w = 3; } log.join()");
+    }
 }

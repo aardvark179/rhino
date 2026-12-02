@@ -26,27 +26,28 @@ public final class PropertyCache {
     private final WeakReference<?>[] protos;
     private final int offset;
     private final boolean lazy;
-    private final String name;
+    private final Object key;
 
     private PropertyCache(
             Class<?> objClass,
             CompactDescriptorMap<?, ?>[] shapes,
             WeakReference<?>[] protos,
             DescriptorHolder<?, ?> holder,
-            String name) {
+            Object key) {
         this.objClass = objClass;
         this.shapes = shapes;
         this.protos = protos;
         this.offset = holder.getOffset();
         this.lazy = !holder.getDescriptor().isPlainValue();
-        this.name = name;
+        this.key = key;
     }
 
     /**
-     * Create a cache for reading name from obj, or return null if the property is not found in
-     * objects whose lookup can be cached, or is not held as a plain or lazily loaded value.
+     * Create a cache for reading the property with key from obj, or return null if the property is
+     * not found in objects whose lookup can be cached, or is not held as a plain or lazily loaded
+     * value. The key is a string which is not an array index, or a symbol.
      */
-    public static PropertyCache create(Object obj, String name) {
+    public static PropertyCache create(Object obj, Object key) {
         if (!(obj instanceof ScriptableObject)) {
             return null;
         }
@@ -63,7 +64,7 @@ public final class PropertyCache {
                 return null;
             }
             shapes.add(shape);
-            var holder = shape.query(name, 0);
+            var holder = shape.query(key, 0);
             if (holder != null) {
                 return cacheable(holder)
                         ? new PropertyCache(
@@ -71,7 +72,7 @@ public final class PropertyCache {
                                 shapes.toArray(new CompactDescriptorMap<?, ?>[0]),
                                 protos.toArray(new WeakReference<?>[0]),
                                 holder,
-                                name)
+                                key)
                         : null;
             }
             o = o.getPrototype();
@@ -100,11 +101,45 @@ public final class PropertyCache {
         return true;
     }
 
+    /**
+     * Create a cache for reading the element elem from obj, or return null if elem is not a string
+     * which is not an array index, or a symbol, or the property cannot be cached.
+     */
+    public static PropertyCache createForElement(Object obj, Object elem) {
+        Object key = elementKey(elem);
+        return key == null ? null : create(obj, key);
+    }
+
+    /**
+     * The key elem is cached by, or null if element accesses with it are not cached. Element
+     * accesses are only cached for strings which are not array indexes, and symbols.
+     */
+    static Object elementKey(Object elem) {
+        if (elem instanceof String) {
+            var s = ScriptRuntime.toStringIdOrIndex(elem);
+            return s.stringId != null ? s.stringId : null;
+        }
+        return ScriptRuntime.isSymbol(elem) ? elem : null;
+    }
+
+    /** Whether elem is the element key the cache was created for. */
+    public static boolean testKey(PropertyCache cache, Object elem) {
+        return cache.key == elem || cache.key.equals(elem);
+    }
+
+    /** Whether elem is the cached key, and obj and its prototypes have the cached shapes. */
+    public static boolean testElement(PropertyCache cache, Object obj, Object elem) {
+        return testKey(cache, elem) && test(cache, obj);
+    }
+
     /** Read the cached property from an object which has passed {@link #test}. */
     public static Object get(PropertyCache cache, Object obj, Context cx, VarScope scope) {
         var value = cachedValue(cache, obj);
         if (value == Scriptable.NOT_FOUND) {
-            return ScriptRuntime.getObjectProp(obj, cache.name, cx, scope);
+            if (cache.key instanceof String) {
+                return ScriptRuntime.getObjectProp(obj, (String) cache.key, cx, scope);
+            }
+            return ScriptRuntime.getObjectElem(obj, cache.key, cx, scope);
         }
         return value;
     }
@@ -113,7 +148,10 @@ public final class PropertyCache {
     public static Object getNoWarn(PropertyCache cache, Object obj, Context cx, VarScope scope) {
         var value = cachedValue(cache, obj);
         if (value == Scriptable.NOT_FOUND) {
-            return ScriptRuntime.getObjectPropNoWarn(obj, cache.name, cx, scope);
+            if (cache.key instanceof String) {
+                return ScriptRuntime.getObjectPropNoWarn(obj, (String) cache.key, cx, scope);
+            }
+            return ScriptRuntime.getObjectElem(obj, cache.key, cx, scope);
         }
         return value;
     }
@@ -126,9 +164,12 @@ public final class PropertyCache {
             PropertyCache cache, Object obj, Context cx, VarScope scope) {
         var value = cachedValue(cache, obj);
         if (value == Scriptable.NOT_FOUND) {
-            return ScriptRuntime.getPropAndThis(obj, cache.name, cx, scope);
+            if (cache.key instanceof String) {
+                return ScriptRuntime.getPropAndThis(obj, (String) cache.key, cx, scope);
+            }
+            return ScriptRuntime.getElemAndThis(obj, cache.key, cx, scope);
         }
-        return new ScriptRuntime.LookupResult(value, (Scriptable) obj, cache.name);
+        return new ScriptRuntime.LookupResult(value, (Scriptable) obj, cache.key.toString());
     }
 
     /**
@@ -138,19 +179,22 @@ public final class PropertyCache {
             PropertyCache cache, Object obj, Context cx, VarScope scope) {
         var value = cachedValue(cache, obj);
         if (value == Scriptable.NOT_FOUND) {
-            return ScriptRuntime.getPropAndThisOptional(obj, cache.name, cx, scope);
+            if (cache.key instanceof String) {
+                return ScriptRuntime.getPropAndThisOptional(obj, (String) cache.key, cx, scope);
+            }
+            return ScriptRuntime.getElemAndThisOptional(obj, cache.key, cx, scope);
         }
         if (!(value instanceof Callable) && (value == null || Undefined.isUndefined(value))) {
             return null;
         }
-        return new ScriptRuntime.LookupResult(value, (Scriptable) obj, cache.name);
+        return new ScriptRuntime.LookupResult(value, (Scriptable) obj, cache.key.toString());
     }
 
     /**
      * The cached value, or {@link Scriptable#NOT_FOUND} if the full lookup must be done because the
      * value is lazily loaded.
      */
-    private static Object cachedValue(PropertyCache cache, Object obj) {
+    static Object cachedValue(PropertyCache cache, Object obj) {
         var o = (ScriptableObject) obj;
         for (int i = cache.shapes.length - 1; i > 0; i--) {
             o = (ScriptableObject) o.getPrototype();

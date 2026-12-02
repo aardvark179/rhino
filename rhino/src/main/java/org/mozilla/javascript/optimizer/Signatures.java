@@ -51,6 +51,35 @@ interface Signatures {
                     + ")Lorg/mozilla/javascript/ScriptRuntime$LookupResult;";
 
     /**
+     * PROP:GETELEMENTWITHTHIS: Looks up an element of an object and returns it along with the
+     * "this" for calling it. Falls back to ScriptRuntime.getElemAndThis, or
+     * ScriptRuntime.getElemAndThisOptional for PROP:GETELEMENTWITHTHISOPTIONAL.
+     */
+    String PROP_GET_ELEMENT_THIS =
+            "(Ljava/lang/Object;"
+                    + "Ljava/lang/Object;"
+                    + "Lorg/mozilla/javascript/Context;"
+                    + "Lorg/mozilla/javascript/VarScope;"
+                    + ")Lorg/mozilla/javascript/ScriptRuntime$LookupResult;";
+
+    /**
+     * PROP:FILLLITERAL:{names}: Fills a new object literal with the values of the properties named
+     * by the comma separated "names". Falls back to ScriptRuntime.fillObjectLiteral.
+     */
+    String PROP_FILL_LITERAL =
+            "(Ljava/lang/Object;"
+                    + "[Ljava/lang/Object;"
+                    + "Lorg/mozilla/javascript/Context;"
+                    + "Lorg/mozilla/javascript/VarScope;"
+                    + ")V";
+
+    /**
+     * PROP:HAS:{name}: Whether an object has the property named "name", as by the "in" operator.
+     * Falls back to ScriptRuntime.in.
+     */
+    String PROP_HAS = "(Ljava/lang/Object;Lorg/mozilla/javascript/Context;)Z";
+
+    /**
      * PROP:GETINDEX: Get a property from an object based on a numeric index. Falls back to
      * ScriptRuntime.getObjectIndex.
      */
@@ -171,6 +200,41 @@ interface Signatures {
                     + "Ljava/lang/Object;"
                     + "Lorg/mozilla/javascript/Context;"
                     + "Lorg/mozilla/javascript/VarScope;"
+                    + ")Ljava/lang/Object;";
+
+    /**
+     * NAME:ENTERSCOPE:{bindings}: Creates a block scope declaring the let and const bindings
+     * described by "bindings", as documented by BlockScopeShape.
+     */
+    String NAME_ENTER_SCOPE =
+            "(Lorg/mozilla/javascript/VarScope;" + ")Lorg/mozilla/javascript/VarScope;";
+
+    /**
+     * NAME:INITLET:{name}: Initializes the let or const binding "name" in the scope that NAME:BIND
+     * returned for it. Falls back to ScriptRuntime.initLet.
+     */
+    String NAME_INIT_LET =
+            "(Lorg/mozilla/javascript/VarScope;"
+                    + "Ljava/lang/Object;"
+                    + "Lorg/mozilla/javascript/Context;"
+                    + ")Ljava/lang/Object;";
+
+    /**
+     * NAME:TYPEOF:{name}: The typeof the variable "name", which is "undefined" if it is not bound.
+     * Falls back to ScriptRuntime.typeofName.
+     */
+    String NAME_TYPEOF =
+            "(Lorg/mozilla/javascript/VarScope;"
+                    + "Lorg/mozilla/javascript/Context;"
+                    + ")Ljava/lang/String;";
+
+    /**
+     * NAME:GETBOUND:{name}: Reads the variable "name" from the scope that NAME:BIND returned for
+     * it, throwing a ReferenceError if it is not bound. Falls back to ScriptRuntime.getBoundName.
+     */
+    String NAME_GET_BOUND =
+            "(Lorg/mozilla/javascript/VarScope;"
+                    + "Lorg/mozilla/javascript/Context;"
                     + ")Ljava/lang/Object;";
 
     /**

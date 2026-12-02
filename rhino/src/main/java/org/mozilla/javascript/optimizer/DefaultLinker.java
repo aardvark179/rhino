@@ -9,7 +9,9 @@ import jdk.dynalink.linker.GuardedInvocation;
 import jdk.dynalink.linker.GuardingDynamicLinker;
 import jdk.dynalink.linker.LinkRequest;
 import jdk.dynalink.linker.LinkerServices;
+import org.mozilla.javascript.BlockScopeShape;
 import org.mozilla.javascript.Context;
+import org.mozilla.javascript.ObjectLiteralShape;
 import org.mozilla.javascript.ScriptRuntime;
 import org.mozilla.javascript.Token;
 import org.mozilla.javascript.VarScope;
@@ -110,6 +112,27 @@ class DefaultLinker implements GuardingDynamicLinker {
             mh = lookup.findStatic(ScriptRuntime.class, "getObjectElem", mType);
         } else if (op.isOperation(RhinoOperation.GETELEMENTSUPER)) {
             mh = lookup.findStatic(ScriptRuntime.class, "getSuperElem", mType);
+        } else if (op.isOperation(RhinoOperation.GETELEMENTWITHTHIS)) {
+            mh = lookup.findStatic(ScriptRuntime.class, "getElemAndThis", mType);
+        } else if (op.isOperation(RhinoOperation.GETELEMENTWITHTHISOPTIONAL)) {
+            mh = lookup.findStatic(ScriptRuntime.class, "getElemAndThisOptional", mType);
+        } else if (op.isOperation(RhinoOperation.FILLLITERAL)) {
+            // Every call site has its own shape, which needs no guard.
+            MethodType tt =
+                    MethodType.methodType(
+                            void.class,
+                            ObjectLiteralShape.class,
+                            Object.class,
+                            Object[].class,
+                            Context.class,
+                            VarScope.class);
+            mh = lookup.findStatic(ObjectLiteralShape.class, "fill", tt);
+            mh = MethodHandles.insertArguments(mh, 0, new ObjectLiteralShape(op.getName()));
+        } else if (op.isOperation(RhinoOperation.HAS)) {
+            MethodType tt =
+                    MethodType.methodType(boolean.class, Object.class, Object.class, Context.class);
+            mh = lookup.findStatic(ScriptRuntime.class, "in", tt);
+            mh = MethodHandles.insertArguments(mh, 0, op.getName());
         } else if (op.isOperation(RhinoOperation.GETINDEX)) {
             mh = lookup.findStatic(ScriptRuntime.class, "getObjectIndex", mType);
         } else if (op.isOperation(RhinoOperation.SETELEMENT)) {
@@ -147,6 +170,20 @@ class DefaultLinker implements GuardingDynamicLinker {
             mh = lookup.findStatic(ScriptRuntime.class, "name", tt);
             mh = MethodHandles.insertArguments(mh, 2, name);
             mh = MethodHandles.permuteArguments(mh, mType, 1, 0);
+        } else if (op.isOperation(RhinoOperation.ENTERSCOPE)) {
+            // Every call site has its own shape, which needs no guard.
+            tt = MethodType.methodType(VarScope.class, BlockScopeShape.class, VarScope.class);
+            mh = lookup.findStatic(BlockScopeShape.class, "enter", tt);
+            mh = MethodHandles.insertArguments(mh, 0, new BlockScopeShape(name));
+        } else if (op.isOperation(RhinoOperation.INITLET)) {
+            mh = bindStringParameter(lookup, mType, ScriptRuntime.class, "initLet", 3, name);
+        } else if (op.isOperation(RhinoOperation.TYPEOF)) {
+            tt = MethodType.methodType(String.class, Context.class, VarScope.class, String.class);
+            mh = lookup.findStatic(ScriptRuntime.class, "typeofName", tt);
+            mh = MethodHandles.insertArguments(mh, 2, name);
+            mh = MethodHandles.permuteArguments(mh, mType, 1, 0);
+        } else if (op.isOperation(RhinoOperation.GETBOUND)) {
+            mh = bindStringParameter(lookup, mType, ScriptRuntime.class, "getBoundName", 2, name);
         } else if (op.isOperation(RhinoOperation.GETWITHTHIS)) {
             tt =
                     MethodType.methodType(

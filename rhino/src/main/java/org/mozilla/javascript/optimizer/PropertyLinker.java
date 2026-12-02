@@ -12,6 +12,7 @@ import jdk.dynalink.linker.TypeBasedGuardingDynamicLinker;
 import jdk.dynalink.linker.support.Guards;
 import org.mozilla.javascript.Context;
 import org.mozilla.javascript.PropertyCache;
+import org.mozilla.javascript.PropertyHasCache;
 import org.mozilla.javascript.PropertySetCache;
 import org.mozilla.javascript.ScriptRuntime;
 import org.mozilla.javascript.ScriptableObject;
@@ -34,6 +35,10 @@ class PropertyLinker implements TypeBasedGuardingDynamicLinker {
     private static final MethodHandle SET_OWN;
     private static final MethodHandle TEST_ADD;
     private static final MethodHandle ADD;
+    private static final MethodHandle TEST_ELEMENT;
+    private static final MethodHandle TEST_HAS;
+    private static final MethodHandle TEST_OWN_ELEMENT;
+    private static final MethodHandle TEST_ADD_ELEMENT;
 
     static {
         var lookup = MethodHandles.lookup();
@@ -71,6 +76,28 @@ class PropertyLinker implements TypeBasedGuardingDynamicLinker {
             SET_OWN = lookup.findStatic(PropertySetCache.class, "setOwn", set);
             TEST_ADD = lookup.findStatic(PropertySetCache.class, "testAdd", setTest);
             ADD = lookup.findStatic(PropertySetCache.class, "add", set);
+            TEST_ELEMENT =
+                    lookup.findStatic(
+                            PropertyCache.class,
+                            "testElement",
+                            MethodType.methodType(
+                                    boolean.class,
+                                    PropertyCache.class,
+                                    Object.class,
+                                    Object.class));
+            TEST_HAS =
+                    lookup.findStatic(
+                            PropertyHasCache.class,
+                            "test",
+                            MethodType.methodType(
+                                    boolean.class, PropertyHasCache.class, Object.class));
+            MethodType setElementTest =
+                    MethodType.methodType(
+                            boolean.class, PropertySetCache.class, Object.class, Object.class);
+            TEST_OWN_ELEMENT =
+                    lookup.findStatic(PropertySetCache.class, "testOwnElement", setElementTest);
+            TEST_ADD_ELEMENT =
+                    lookup.findStatic(PropertySetCache.class, "testAddElement", setElementTest);
         } catch (NoSuchMethodException | IllegalAccessException e) {
             throw new ExceptionInInitializerError(e);
         }
@@ -93,6 +120,21 @@ class PropertyLinker implements TypeBasedGuardingDynamicLinker {
         }
         if (op.isOperation(StandardOperation.SET)) {
             return getSetInvocation(req, op);
+        }
+        if (op.isOperation(RhinoOperation.HAS)) {
+            return getHasInvocation(req, op);
+        }
+        if (op.isOperation(RhinoOperation.GETELEMENT)) {
+            return getElementInvocation(req, op, GET_NOWARN);
+        }
+        if (op.isOperation(RhinoOperation.GETELEMENTWITHTHIS)) {
+            return getElementInvocation(req, op, GET_WITH_THIS);
+        }
+        if (op.isOperation(RhinoOperation.GETELEMENTWITHTHISOPTIONAL)) {
+            return getElementInvocation(req, op, GET_WITH_THIS_OPTIONAL);
+        }
+        if (op.isOperation(RhinoOperation.SETELEMENT)) {
+            return getSetElementInvocation(req, op);
         }
         MethodHandle read;
         if (op.isOperation(StandardOperation.GET)) {
@@ -118,6 +160,84 @@ class PropertyLinker implements TypeBasedGuardingDynamicLinker {
         if (DefaultLinker.DEBUG) {
             System.out.println(
                     op + ": cached property at prototype depth " + cache.getPrototypeDepth());
+        }
+        return new GuardedInvocation(mh, guard);
+    }
+
+    private static GuardedInvocation getHasInvocation(LinkRequest req, ParsedOperation op) {
+        PropertyHasCache cache = PropertyHasCache.create(req.getReceiver(), op.getName());
+        if (cache == null) {
+            return null;
+        }
+
+        MethodType mType = req.getCallSiteDescriptor().getMethodType();
+        MethodHandle guard =
+                Guards.asType(MethodHandles.insertArguments(TEST_HAS, 0, cache), mType);
+        MethodHandle mh =
+                MethodHandles.dropArguments(
+                        MethodHandles.constant(boolean.class, cache.isFound()),
+                        0,
+                        mType.parameterList());
+        if (DefaultLinker.DEBUG) {
+            System.out.println(
+                    op
+                            + ": cached "
+                            + (cache.isFound() ? "presence" : "absence")
+                            + " at prototype depth "
+                            + cache.getPrototypeDepth());
+        }
+        return new GuardedInvocation(mh, guard);
+    }
+
+    private static GuardedInvocation getElementInvocation(
+            LinkRequest req, ParsedOperation op, MethodHandle read) {
+        Object[] args = req.getArguments();
+        PropertyCache cache = PropertyCache.createForElement(args[0], args[1]);
+        if (cache == null) {
+            return null;
+        }
+
+        MethodType mType = req.getCallSiteDescriptor().getMethodType();
+        MethodHandle guard =
+                Guards.asType(MethodHandles.insertArguments(TEST_ELEMENT, 0, cache), mType);
+        MethodHandle mh =
+                MethodHandles.dropArguments(
+                                MethodHandles.insertArguments(read, 0, cache), 1, Object.class)
+                        .asType(mType);
+        if (DefaultLinker.DEBUG) {
+            System.out.println(
+                    op + ": cached element at prototype depth " + cache.getPrototypeDepth());
+        }
+        return new GuardedInvocation(mh, guard);
+    }
+
+    private static GuardedInvocation getSetElementInvocation(LinkRequest req, ParsedOperation op) {
+        Object[] args = req.getArguments();
+        PropertySetCache cache = PropertySetCache.createForElement(args[0], args[1]);
+        if (cache == null) {
+            return null;
+        }
+
+        boolean own = cache.getKind() == PropertySetCache.OWN;
+        MethodType mType = req.getCallSiteDescriptor().getMethodType();
+        MethodHandle guard =
+                Guards.asType(
+                        MethodHandles.insertArguments(
+                                own ? TEST_OWN_ELEMENT : TEST_ADD_ELEMENT, 0, cache),
+                        mType);
+        MethodHandle mh =
+                MethodHandles.dropArguments(
+                                MethodHandles.insertArguments(own ? SET_OWN : ADD, 0, cache),
+                                1,
+                                Object.class)
+                        .asType(mType);
+        if (DefaultLinker.DEBUG) {
+            System.out.println(
+                    op
+                            + ": cached element "
+                            + (own ? "assignment" : "addition")
+                            + " at prototype depth "
+                            + cache.getPrototypeDepth());
         }
         return new GuardedInvocation(mh, guard);
     }

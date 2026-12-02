@@ -160,6 +160,14 @@ public class Bootstrapper {
             RhinoOperation.GETELEMENT.withNamespace(StandardNamespace.PROPERTY);
     private static NamespaceOperation GETELEMENTSUPER_PROPERTY =
             RhinoOperation.GETELEMENTSUPER.withNamespace(StandardNamespace.PROPERTY);
+    private static NamespaceOperation GETELEMENTWITHTHIS_PROPERTY =
+            RhinoOperation.GETELEMENTWITHTHIS.withNamespace(StandardNamespace.PROPERTY);
+    private static NamespaceOperation GETELEMENTWITHTHISOPTIONAL_PROPERTY =
+            RhinoOperation.GETELEMENTWITHTHISOPTIONAL.withNamespace(StandardNamespace.PROPERTY);
+    private static NamespaceOperation FILLLITERAL_PROPERTY =
+            RhinoOperation.FILLLITERAL.withNamespace(StandardNamespace.PROPERTY);
+    private static NamespaceOperation HAS_PROPERTY =
+            RhinoOperation.HAS.withNamespace(StandardNamespace.PROPERTY);
     private static NamespaceOperation GETINDEX_PROPERTY =
             RhinoOperation.GETINDEX.withNamespace(StandardNamespace.PROPERTY);
     private static NamespaceOperation SET_PROPERTY =
@@ -177,6 +185,14 @@ public class Bootstrapper {
             RhinoOperation.BIND.withNamespace(RhinoNamespace.NAME);
     private static NamespaceOperation GET_NAME =
             StandardOperation.GET.withNamespace(RhinoNamespace.NAME);
+    private static NamespaceOperation ENTERSCOPE_NAME =
+            RhinoOperation.ENTERSCOPE.withNamespace(RhinoNamespace.NAME);
+    private static NamespaceOperation INITLET_NAME =
+            RhinoOperation.INITLET.withNamespace(RhinoNamespace.NAME);
+    private static NamespaceOperation TYPEOF_NAME =
+            RhinoOperation.TYPEOF.withNamespace(RhinoNamespace.NAME);
+    private static NamespaceOperation GETBOUND_NAME =
+            RhinoOperation.GETBOUND.withNamespace(RhinoNamespace.NAME);
     private static NamespaceOperation GETWITHTHIS_NAME =
             RhinoOperation.GETWITHTHIS.withNamespace(RhinoNamespace.NAME);
     private static NamespaceOperation GETWITHTHISOPTIONAL_NAME =
@@ -249,9 +265,21 @@ public class Bootstrapper {
                     // Get the value of an element from a property that is on the stack,\
                     // as if using "[]" notation. Could be a String, number, or Symbol
                     return GETELEMENTSUPER_PROPERTY;
+                case "GETELEMENTWITHTHIS":
+                    // Get an element and also return "this" for calling it
+                    return GETELEMENTWITHTHIS_PROPERTY;
+                case "GETELEMENTWITHTHISOPTIONAL":
+                    // Similar to the above, but returns null for a nullish element
+                    return GETELEMENTWITHTHISOPTIONAL_PROPERTY;
                 case "GETINDEX":
                     // Same but the value is definitely a numeric index
                     return GETINDEX_PROPERTY;
+                case "FILLLITERAL":
+                    // Fill a new object literal with the properties named in the name
+                    return FILLLITERAL_PROPERTY.named(getNameSegment(tokens, name, 2));
+                case "HAS":
+                    // Whether an object has a property with a constant name, as by "in"
+                    return HAS_PROPERTY.named(getNameSegment(tokens, name, 2));
                 case "SET":
                     // Set an object property with a constant name
                     return SET_PROPERTY.named(getNameSegment(tokens, name, 2));
@@ -279,6 +307,18 @@ public class Bootstrapper {
                 case "GETWITHTHIS":
                     // Same but also return "this" so that it is found by "lastStoredScriptable"
                     return GETWITHTHIS_NAME.named(getNameSegment(tokens, name, 2));
+                case "ENTERSCOPE":
+                    // Create a block scope declaring the bindings in the name
+                    return ENTERSCOPE_NAME.named(getNameSegment(tokens, name, 2));
+                case "INITLET":
+                    // Initialize a let or const binding in the scope "BIND" found for it
+                    return INITLET_NAME.named(getNameSegment(tokens, name, 2));
+                case "TYPEOF":
+                    // The typeof a variable, which is "undefined" if it is not bound
+                    return TYPEOF_NAME.named(getNameSegment(tokens, name, 2));
+                case "GETBOUND":
+                    // Get a variable from the scope that "BIND" found for it
+                    return GETBOUND_NAME.named(getNameSegment(tokens, name, 2));
                 case "GETWITHTHISOPTIONAL":
                     // Similar to the above, but won't complain if prop is not found
                     return GETWITHTHISOPTIONAL_NAME.named(getNameSegment(tokens, name, 2));

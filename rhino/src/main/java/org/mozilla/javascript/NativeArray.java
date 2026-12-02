@@ -796,6 +796,37 @@ public class NativeArray extends ScriptableObject implements List {
         return denseOnly;
     }
 
+    /**
+     * The element at index if this array holds it in dense storage, or {@link #NOT_FOUND} if it
+     * must be looked up generically.
+     */
+    Object getDenseElement(int index) {
+        var d = dense;
+        if (denseOnly && d != null && 0 <= index && index < d.length) {
+            return d[index];
+        }
+        return NOT_FOUND;
+    }
+
+    /**
+     * Replace the element at index if this array holds it as a writable value in dense storage,
+     * returning whether it did so.
+     */
+    boolean setDenseElement(int index, Object value) {
+        var d = dense;
+        if (denseOnly
+                && d != null
+                && 0 <= index
+                && index < length
+                && index < d.length
+                && d[index] != NOT_FOUND
+                && !isSealed()) {
+            d[index] = value;
+            return true;
+        }
+        return false;
+    }
+
     /** Returns true if the "length" property of this array is currently writable. */
     private boolean isLengthWritable() {
         return (lengthAttr & READONLY) == 0;

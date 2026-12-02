@@ -741,11 +741,14 @@ public class TopLevel extends ScopeObject {
 
     @Override
     public boolean setMutableBinding(String name, Object value, boolean strict) {
-        var current = get(name, this);
-        if ((strict && current == NOT_FOUND) || (current == UNINITIALIZED)) {
+        if (getMap().query(name, 0) != null) {
+            return super.setMutableBinding(name, value, strict);
+        }
+        // Like an object environment, check the global object has the binding without reading it
+        if (!ScriptableObject.hasProperty(globalThis, name) && strict) {
             String msg = ScriptRuntime.getMessageById("msg.is.not.defined", name);
             throw ScriptRuntime.referenceError(msg);
         }
-        return put(name, this, value);
+        return ScriptableObject.putProperty(globalThis, name, value);
     }
 }

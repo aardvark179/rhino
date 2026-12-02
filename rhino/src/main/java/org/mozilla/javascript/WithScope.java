@@ -87,6 +87,20 @@ public class WithScope implements VarScope {
     }
 
     @Override
+    public boolean setMutableBinding(String name, Object value, boolean strict) {
+        // Finding the object holding the property is the existence check the binding needs
+        Scriptable base = ScriptableObject.getBase(obj, name);
+        if (base == null) {
+            if (strict) {
+                String msg = ScriptRuntime.getMessageById("msg.is.not.defined", name);
+                throw ScriptRuntime.referenceError(msg);
+            }
+            base = obj;
+        }
+        return base.put(name, obj, value);
+    }
+
+    @Override
     public boolean has(String name, VarScope start) {
         return ScriptableObject.hasProperty(obj, name);
     }

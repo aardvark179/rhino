@@ -2837,6 +2837,21 @@ public class ScriptRuntime {
         throw constructError("ReferenceError", msg);
     }
 
+    /**
+     * Reads the name id from the scope bound to it, as returned by {@link #bind}, throwing a
+     * ReferenceError if the name is not bound.
+     */
+    public static Object getBoundName(VarScope bound, Context cx, String id) {
+        if (bound == null) {
+            throw notFoundError(null, id);
+        }
+        Object value = bound.get(id, bound);
+        if (value == Scriptable.NOT_FOUND) {
+            value = Undefined.instance;
+        }
+        return checkInitialized(cx, value, id);
+    }
+
     public static Object setConst(VarScope bound, Object value, Context cx, String id) {
         ScriptableObject.putConstProperty(cx, bound, id, value);
         return value;
@@ -2878,6 +2893,11 @@ public class ScriptRuntime {
         boolean enumNumbers;
 
         Scriptable iterator;
+
+        // The "next" method of an iterator enumerated in order, read once before its first step
+        Object nextMethod;
+        transient PropertyReadSite doneSite;
+        transient PropertyReadSite valueSite;
 
         @Serial
         private void readObject(ObjectInputStream stream)
@@ -3062,7 +3082,17 @@ public class ScriptRuntime {
     }
 
     private static Boolean enumNextInOrder(IdEnumeration enumObj, Context cx) {
-        Object v = ScriptableObject.getProperty(enumObj.iterator, ES6Iterator.NEXT_METHOD);
+        Object v = enumObj.nextMethod;
+        if (v == null) {
+            v = ScriptableObject.getProperty(enumObj.iterator, ES6Iterator.NEXT_METHOD);
+            enumObj.nextMethod = v;
+            enumObj.doneSite = new PropertyReadSite(ES6Iterator.DONE_PROPERTY);
+            enumObj.valueSite = new PropertyReadSite(ES6Iterator.VALUE_PROPERTY);
+        } else if (enumObj.doneSite == null) {
+            // Deserialized, so the read sites were not restored.
+            enumObj.doneSite = new PropertyReadSite(ES6Iterator.DONE_PROPERTY);
+            enumObj.valueSite = new PropertyReadSite(ES6Iterator.VALUE_PROPERTY);
+        }
         if (!(v instanceof Callable)) {
             throw notFunctionError(enumObj.iterator, ES6Iterator.NEXT_METHOD);
         }
@@ -3075,12 +3105,12 @@ public class ScriptRuntime {
         }
         Object r = f.call(cx, scope, enumObj.iterator, emptyArgs);
         Scriptable iteratorResult = toObject(cx, scope, r);
-        Object done = ScriptableObject.getProperty(iteratorResult, ES6Iterator.DONE_PROPERTY);
+        Object done = enumObj.doneSite.get(iteratorResult);
         if (done != Scriptable.NOT_FOUND && toBoolean(done)) {
             return Boolean.FALSE;
         }
-        enumObj.currentId =
-                ScriptableObject.getProperty(iteratorResult, ES6Iterator.VALUE_PROPERTY);
+        Object value = enumObj.valueSite.get(iteratorResult);
+        enumObj.currentId = value == Scriptable.NOT_FOUND ? Undefined.instance : value;
         return Boolean.TRUE;
     }
 
@@ -3448,7 +3478,9 @@ public class ScriptRuntime {
         } else {
             StringIdOrIndex s = toStringIdOrIndex(elem);
             if (s.stringId != null) {
-                return getPropAndThis(obj, s.stringId, cx, scope);
+                return isOptionalChainingCall
+                        ? getPropAndThisOptional(obj, s.stringId, cx, scope)
+                        : getPropAndThis(obj, s.stringId, cx, scope);
             }
 
             thisObj = toObjectOrNull(cx, obj, scope);
@@ -4380,10 +4412,11 @@ public class ScriptRuntime {
                 }
                 target = target.getPrototype();
             } while (target != null);
+            verifyIsScriptableOrComplainWriteErrorInEs5Strict(obj, id, NaNobj, cx);
             start.put(id, start, NaNobj);
             return NaNobj;
         }
-        return doScriptableIncrDecr(target, id, start, value, incrDecrMask);
+        return doScriptableIncrDecr(target, id, obj, start, value, cx, incrDecrMask);
     }
 
     /**
@@ -4412,8 +4445,10 @@ public class ScriptRuntime {
     private static Object doScriptableIncrDecr(
             Scriptable target,
             String id,
+            Object obj,
             Scriptable protoChainStart,
             Object value,
+            Context cx,
             int incrDecrMask) {
         final boolean post = (incrDecrMask & Node.POST_FLAG) != 0;
 
@@ -4426,6 +4461,7 @@ public class ScriptRuntime {
 
         Number result = incrDecrNumber(number, incrDecrMask);
 
+        verifyIsScriptableOrComplainWriteErrorInEs5Strict(obj, id, result, cx);
         target.put(id, protoChainStart, result);
         if (post) {
             return number;
