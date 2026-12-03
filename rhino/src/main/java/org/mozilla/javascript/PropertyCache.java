@@ -6,14 +6,15 @@
 
 package org.mozilla.javascript;
 
-import java.lang.ref.WeakReference;
 import java.util.ArrayList;
 
 /**
  * The location of a property in an object or its prototype chain, which lets a call site read the
  * property without hash lookups while the object and its prototypes have the same shapes. A shape
  * is a shared {@link CompactDescriptorMap}, identified by reference. Prototypes may change without
- * changing an object's shape, so each prototype is also checked by identity.
+ * changing an object's shape, so each prototype is also checked by class. The prototypes are not
+ * checked by identity, so that objects whose prototypes are recreated, such as those of functions
+ * declared by a script run repeatedly, share the cache.
  *
  * <p>Only objects of classes which do not override any of the property access methods of {@link
  * Scriptable} are cached, so that every lookup is known to be a slot map lookup.
@@ -23,7 +24,7 @@ import java.util.ArrayList;
 public final class PropertyCache {
     private final Class<?> objClass;
     private final CompactDescriptorMap<?, ?>[] shapes;
-    private final WeakReference<?>[] protos;
+    private final Class<?>[] protos;
     private final int offset;
     private final boolean lazy;
     private final Object key;
@@ -31,7 +32,7 @@ public final class PropertyCache {
     private PropertyCache(
             Class<?> objClass,
             CompactDescriptorMap<?, ?>[] shapes,
-            WeakReference<?>[] protos,
+            Class<?>[] protos,
             DescriptorHolder<?, ?> holder,
             Object key) {
         this.objClass = objClass;
@@ -52,7 +53,7 @@ public final class PropertyCache {
             return null;
         }
         var shapes = new ArrayList<CompactDescriptorMap<?, ?>>();
-        var protos = new ArrayList<WeakReference<?>>();
+        var protos = new ArrayList<Class<?>>();
         protos.add(null);
         Scriptable o = (Scriptable) obj;
         while (o != null) {
@@ -70,13 +71,13 @@ public final class PropertyCache {
                         ? new PropertyCache(
                                 obj.getClass(),
                                 shapes.toArray(new CompactDescriptorMap<?, ?>[0]),
-                                protos.toArray(new WeakReference<?>[0]),
+                                protos.toArray(new Class<?>[0]),
                                 holder,
                                 key)
                         : null;
             }
             o = o.getPrototype();
-            protos.add(new WeakReference<>(o));
+            protos.add(o == null ? null : o.getClass());
         }
         return null;
     }
@@ -92,7 +93,7 @@ public final class PropertyCache {
         for (int i = 1; i < cache.shapes.length; i++) {
             var proto = o.getPrototype();
             if (proto == null
-                    || proto != cache.protos[i].get()
+                    || proto.getClass() != cache.protos[i]
                     || NameCache.shapeOf(proto) != cache.shapes[i]) {
                 return false;
             }

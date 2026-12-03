@@ -6,7 +6,6 @@
 
 package org.mozilla.javascript;
 
-import java.lang.ref.WeakReference;
 import java.util.ArrayList;
 
 /**
@@ -22,17 +21,17 @@ import java.util.ArrayList;
 public final class PropertyHasCache {
     private final Class<?> objClass;
     private final CompactDescriptorMap<?, ?>[] shapes;
-    private final WeakReference<?>[] protos;
+    private final Class<?>[] protos;
     private final boolean found;
 
     private PropertyHasCache(
             Class<?> objClass,
             ArrayList<CompactDescriptorMap<?, ?>> shapes,
-            ArrayList<WeakReference<?>> protos,
+            ArrayList<Class<?>> protos,
             boolean found) {
         this.objClass = objClass;
         this.shapes = shapes.toArray(new CompactDescriptorMap<?, ?>[0]);
-        this.protos = protos.toArray(new WeakReference<?>[0]);
+        this.protos = protos.toArray(new Class<?>[0]);
         this.found = found;
     }
 
@@ -45,7 +44,7 @@ public final class PropertyHasCache {
             return null;
         }
         var shapes = new ArrayList<CompactDescriptorMap<?, ?>>();
-        var protos = new ArrayList<WeakReference<?>>();
+        var protos = new ArrayList<Class<?>>();
         protos.add(null);
         Scriptable o = (Scriptable) obj;
         while (true) {
@@ -64,7 +63,7 @@ public final class PropertyHasCache {
             if (o == null) {
                 return new PropertyHasCache(obj.getClass(), shapes, protos, false);
             }
-            protos.add(new WeakReference<>(o));
+            protos.add(o.getClass());
         }
     }
 
@@ -79,7 +78,7 @@ public final class PropertyHasCache {
         for (int i = 1; i < cache.shapes.length; i++) {
             var proto = o.getPrototype();
             if (proto == null
-                    || proto != cache.protos[i].get()
+                    || proto.getClass() != cache.protos[i]
                     || NameCache.shapeOf(proto) != cache.shapes[i]) {
                 return false;
             }

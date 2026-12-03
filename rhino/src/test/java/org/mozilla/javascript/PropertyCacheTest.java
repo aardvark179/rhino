@@ -118,6 +118,10 @@ class PropertyCacheTest {
         var cache = PropertyCache.create(obj, "m");
 
         eval("Object.setPrototypeOf(o, {m: 2})");
+        assertTrue(PropertyCache.test(cache, obj));
+        assertEquals(2, ((Number) PropertyCache.get(cache, obj, cx, top)).intValue());
+
+        eval("Object.setPrototypeOf(o, {m: 2, n: 3})");
         assertFalse(PropertyCache.test(cache, obj));
 
         eval("Object.setPrototypeOf(o, proto); proto.n = 3");

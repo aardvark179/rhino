@@ -6,7 +6,6 @@
 
 package org.mozilla.javascript;
 
-import java.lang.ref.WeakReference;
 import java.util.ArrayList;
 
 /**
@@ -17,8 +16,8 @@ import java.util.ArrayList;
  * <p>An assignment either writes a writable plain value the object holds itself, or adds a plain
  * value to the object. The latter happens when the property is not found on the prototype chain, or
  * is found on a prototype as a writable plain value. Such an assignment caches the shape the object
- * transitions to, and checks each prototype by identity and shape, since a prototype which gains
- * the property as an accessor or read only value changes the effect of the assignment.
+ * transitions to, and checks each prototype by class and shape, since a prototype which gains the
+ * property as an accessor or read only value changes the effect of the assignment.
  *
  * <p>This class is an internal API used by compiled code and may change without notice.
  */
@@ -32,7 +31,7 @@ public final class PropertySetCache {
     private final int kind;
     private final Class<?> objClass;
     private final CompactDescriptorMap<?, ?>[] shapes;
-    private final WeakReference<?>[] protos;
+    private final Class<?>[] protos;
     private final boolean protosEnd;
     private final CompactDescriptorMap<?, ?> newShape;
     private final int offset;
@@ -42,7 +41,7 @@ public final class PropertySetCache {
             int kind,
             Class<?> objClass,
             CompactDescriptorMap<?, ?>[] shapes,
-            WeakReference<?>[] protos,
+            Class<?>[] protos,
             boolean protosEnd,
             CompactDescriptorMap<?, ?> newShape,
             int offset,
@@ -89,7 +88,7 @@ public final class PropertySetCache {
         }
 
         var shapes = new ArrayList<CompactDescriptorMap<?, ?>>();
-        var protos = new ArrayList<WeakReference<?>>();
+        var protos = new ArrayList<Class<?>>();
         shapes.add(shape);
         protos.add(null);
         boolean protosEnd = true;
@@ -102,7 +101,7 @@ public final class PropertySetCache {
                 return null;
             }
             shapes.add(protoShape);
-            protos.add(new WeakReference<>(p));
+            protos.add(p.getClass());
             var protoHolder = protoShape.query(name, 0);
             if (protoHolder != null) {
                 if (!writable(protoHolder)) {
@@ -122,7 +121,7 @@ public final class PropertySetCache {
                 ADD,
                 obj.getClass(),
                 shapes.toArray(new CompactDescriptorMap<?, ?>[0]),
-                protos.toArray(new WeakReference<?>[0]),
+                protos.toArray(new Class<?>[0]),
                 protosEnd,
                 newShape,
                 newShape.query(name, 0).getOffset(),
@@ -187,7 +186,7 @@ public final class PropertySetCache {
         for (int i = 1; i < cache.shapes.length; i++) {
             var proto = o.getPrototype();
             if (proto == null
-                    || proto != cache.protos[i].get()
+                    || proto.getClass() != cache.protos[i]
                     || NameCache.shapeOf(proto) != cache.shapes[i]) {
                 return false;
             }

@@ -1,6 +1,7 @@
 package org.mozilla.javascript.optimizer;
 
 import java.lang.invoke.CallSite;
+import java.lang.invoke.MethodHandle;
 import java.lang.invoke.MethodHandles;
 import java.lang.invoke.MethodType;
 import java.lang.ref.WeakReference;
@@ -83,6 +84,11 @@ public class Bootstrapper {
         linker = factory.createLinker();
     }
 
+    // DEBUG-RELINK
+    static final boolean DBG = Boolean.getBoolean("rhino.debugRelink");
+    static final java.util.concurrent.atomic.AtomicInteger DBG_IDS =
+            new java.util.concurrent.atomic.AtomicInteger();
+
     private static final MethodHandles.Lookup LOOKUP = MethodHandles.lookup();
     // Here we map keys to weak references to themselves because this
     // is sadly the easiest way to de-duplicate them without holding
@@ -117,6 +123,55 @@ public class Bootstrapper {
         @Override
         protected int getMaxChainLength() {
             return MAX_CHAIN_LENGTH;
+        }
+
+        // DEBUG-RELINK
+        final int dbgId = DBG_IDS.incrementAndGet();
+        int dbgRelinks = 0;
+
+        @Override
+        public void relink(jdk.dynalink.linker.GuardedInvocation gi, MethodHandle relinkAndInvoke) {
+            dbgRelinks++;
+            if (DBG) {
+                System.err.println(
+                        "RELINK #"
+                                + dbgId
+                                + " n="
+                                + dbgRelinks
+                                + " guarded="
+                                + (gi.getGuard() != null)
+                                + " sp="
+                                + (gi.getSwitchPoints() != null)
+                                + " ex="
+                                + (gi.getException() != null)
+                                + " "
+                                + getDescriptor().getOperation()
+                                + " "
+                                + getDescriptor().getMethodType());
+            }
+            super.relink(gi, relinkAndInvoke);
+        }
+
+        @Override
+        public void resetAndRelink(
+                jdk.dynalink.linker.GuardedInvocation gi, MethodHandle relinkAndInvoke) {
+            dbgRelinks++;
+            if (DBG) {
+                System.err.println(
+                        "RESET  #"
+                                + dbgId
+                                + " n="
+                                + dbgRelinks
+                                + " guarded="
+                                + (gi.getGuard() != null)
+                                + " sp="
+                                + (gi.getSwitchPoints() != null)
+                                + " ex="
+                                + (gi.getException() != null)
+                                + " "
+                                + getDescriptor().getOperation());
+            }
+            super.resetAndRelink(gi, relinkAndInvoke);
         }
     }
 

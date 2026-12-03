@@ -6,7 +6,6 @@
 
 package org.mozilla.javascript;
 
-import java.lang.ref.WeakReference;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -26,7 +25,7 @@ public final class BindCache {
     private final CompactDescriptorMap<?, ?>[] scopeShapes;
     private final Class<?> globalClass;
     private final CompactDescriptorMap<?, ?>[] objShapes;
-    private final WeakReference<?>[] protos;
+    private final Class<?>[] protos;
     private final boolean bound;
     private final String name;
 
@@ -35,7 +34,7 @@ public final class BindCache {
             List<CompactDescriptorMap<?, ?>> scopeShapes,
             Class<?> globalClass,
             List<CompactDescriptorMap<?, ?>> objShapes,
-            List<WeakReference<?>> protos,
+            List<Class<?>> protos,
             boolean bound,
             String name) {
         this.scopeClasses = scopeClasses.toArray(new Class<?>[0]);
@@ -43,7 +42,7 @@ public final class BindCache {
         this.globalClass = globalClass;
         this.objShapes =
                 objShapes == null ? null : objShapes.toArray(new CompactDescriptorMap<?, ?>[0]);
-        this.protos = protos == null ? null : protos.toArray(new WeakReference<?>[0]);
+        this.protos = protos == null ? null : protos.toArray(new Class<?>[0]);
         this.bound = bound;
         this.name = name;
     }
@@ -81,7 +80,7 @@ public final class BindCache {
             ScriptableObject global,
             String name) {
         var objShapes = new ArrayList<CompactDescriptorMap<?, ?>>();
-        var protos = new ArrayList<WeakReference<?>>();
+        var protos = new ArrayList<Class<?>>();
         protos.add(null);
         Scriptable obj = global;
         while (obj != null) {
@@ -101,7 +100,7 @@ public final class BindCache {
                 return null;
             }
             obj = obj.getPrototype();
-            protos.add(new WeakReference<>(obj));
+            protos.add(obj == null ? null : obj.getClass());
         }
         protos.remove(protos.size() - 1);
         return new BindCache(classes, shapes, global.getClass(), objShapes, protos, false, name);
@@ -132,7 +131,7 @@ public final class BindCache {
         for (int i = 1; i < cache.objShapes.length; i++) {
             var proto = obj.getPrototype();
             if (proto == null
-                    || proto != cache.protos[i].get()
+                    || proto.getClass() != cache.protos[i]
                     || NameCache.shapeOf(proto) != cache.objShapes[i]) {
                 return false;
             }

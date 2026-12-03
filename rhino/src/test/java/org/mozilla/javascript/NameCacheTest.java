@@ -332,6 +332,10 @@ class NameCacheTest {
         var otherParent = (TopLevel) cx.initStandardObjects();
         otherParent.getGlobalThis().put("shared", otherParent.getGlobalThis(), "otherValue");
         isolate.getGlobalThis().setPrototype(otherParent.getGlobalThis());
+        assertTrue(NameCache.test(cache, scope));
+        assertEquals("otherValue", NameCache.get(cache, scope, cx));
+
+        otherParent.getGlobalThis().put("extra", otherParent.getGlobalThis(), "x");
         assertFalse(NameCache.test(cache, scope));
     }
 

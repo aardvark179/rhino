@@ -6,7 +6,6 @@
 
 package org.mozilla.javascript;
 
-import java.lang.ref.WeakReference;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -18,7 +17,8 @@ import java.util.List;
  *
  * <p>The name is found either in a scope's own slot map, or through the global object of a {@link
  * TopLevel} scope, possibly on that global object's prototype chain. Prototypes may change without
- * changing an object's shape, so each prototype is also checked by identity.
+ * changing an object's shape, so each prototype is also checked by class. The prototypes are not
+ * checked by identity, so that global objects with their own standard objects share the cache.
  *
  * <p>This class is an internal API used by compiled code and may change without notice.
  */
@@ -31,7 +31,7 @@ public final class NameCache {
     private final CompactDescriptorMap<?, ?>[] scopeShapes;
     private final Class<?> globalClass;
     private final CompactDescriptorMap<?, ?>[] objShapes;
-    private final WeakReference<?>[] protos;
+    private final Class<?>[] protos;
     private final int offset;
     private final boolean lazy;
     private final String name;
@@ -41,7 +41,7 @@ public final class NameCache {
             CompactDescriptorMap<?, ?>[] scopeShapes,
             Class<?> globalClass,
             CompactDescriptorMap<?, ?>[] objShapes,
-            WeakReference<?>[] protos,
+            Class<?>[] protos,
             DescriptorHolder<?, ?> holder,
             String name) {
         this.scopeClasses = scopeClasses;
@@ -97,7 +97,7 @@ public final class NameCache {
             ScriptableObject global,
             String name) {
         var objShapes = new ArrayList<CompactDescriptorMap<?, ?>>();
-        var protos = new ArrayList<WeakReference<?>>();
+        var protos = new ArrayList<Class<?>>();
         protos.add(null);
         Scriptable obj = global;
         while (obj != null) {
@@ -118,7 +118,7 @@ public final class NameCache {
                                 shapes.toArray(new CompactDescriptorMap<?, ?>[0]),
                                 global.getClass(),
                                 objShapes.toArray(new CompactDescriptorMap<?, ?>[0]),
-                                protos.toArray(new WeakReference<?>[0]),
+                                protos.toArray(new Class<?>[0]),
                                 holder,
                                 name)
                         : null;
@@ -127,7 +127,7 @@ public final class NameCache {
                 return null;
             }
             obj = obj.getPrototype();
-            protos.add(new WeakReference<>(obj));
+            protos.add(obj == null ? null : obj.getClass());
         }
         return null;
     }
@@ -157,7 +157,7 @@ public final class NameCache {
         for (int i = 1; i < cache.objShapes.length; i++) {
             var proto = obj.getPrototype();
             if (proto == null
-                    || proto != cache.protos[i].get()
+                    || proto.getClass() != cache.protos[i]
                     || shapeOf(proto) != cache.objShapes[i]) {
                 return false;
             }
