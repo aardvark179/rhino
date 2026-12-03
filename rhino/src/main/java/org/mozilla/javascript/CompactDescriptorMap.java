@@ -6,6 +6,7 @@
 
 package org.mozilla.javascript;
 
+import java.util.Arrays;
 import java.util.Iterator;
 import java.util.NoSuchElementException;
 import java.util.Objects;
@@ -38,8 +39,13 @@ public class CompactDescriptorMap<U extends PropHolder<U>, O extends SlotMapOwne
     // A private map belongs to a single slot map and is modified in place rather than copied.
     final boolean isPrivate;
 
-    // Maps may be shared between threads, so the cached successor is published as a single object.
-    private volatile Successor<U, O> successor;
+    // Maps may be shared between threads, so the cached successors are published as a single
+    // immutable array. Several are kept so that maps which diverge from a common prefix do not
+    // evict
+    // each other's successors; the oldest is dropped once the limit is reached.
+    private volatile Successor<U, O>[] successors;
+
+    private static final int MAX_SUCCESSORS = 4;
 
     private static final class Successor<U extends PropHolder<U>, O extends SlotMapOwner<U>> {
         final SlotDescriptor<?, U, O> descriptor;
@@ -258,16 +264,12 @@ public class CompactDescriptorMap<U extends PropHolder<U>, O extends SlotMapOwne
 
     public CompactDescriptorMap<U, O> adding(SlotDescriptor<?, U, O> newDesc) {
         assert !isPrivate;
-        var s = successor;
-        if (s == null || s.replacement || !newDesc.equals(s.descriptor)) {
-            s =
-                    new Successor<>(
-                            newDesc,
-                            false,
-                            Builder.startingWith(this).withDescriptor(newDesc).build());
-            successor = s;
+        var map = findSuccessor(newDesc, false);
+        if (map == null) {
+            map = Builder.startingWith(this).withDescriptor(newDesc).build();
+            addSuccessor(new Successor<>(newDesc, false, map));
         }
-        return s.map;
+        return map;
     }
 
     /**
@@ -277,18 +279,45 @@ public class CompactDescriptorMap<U extends PropHolder<U>, O extends SlotMapOwne
     public CompactDescriptorMap<U, O> replacing(
             SlotDescriptor<?, U, O> oldDesc, SlotDescriptor<?, U, O> newDesc) {
         assert !isPrivate;
-        var s = successor;
-        if (s == null || !s.replacement || !newDesc.equals(s.descriptor)) {
-            s =
-                    new Successor<>(
-                            newDesc,
-                            true,
-                            Builder.startingWith(this)
-                                    .replacingDescriptor(oldDesc, newDesc)
-                                    .build());
-            successor = s;
+        if (oldDesc.equals(newDesc)) {
+            return this;
         }
-        return s.map;
+        var map = findSuccessor(newDesc, true);
+        if (map == null) {
+            map = Builder.startingWith(this).replacingDescriptor(oldDesc, newDesc).build();
+            addSuccessor(new Successor<>(newDesc, true, map));
+        }
+        return map;
+    }
+
+    private CompactDescriptorMap<U, O> findSuccessor(
+            SlotDescriptor<?, U, O> newDesc, boolean replacement) {
+        var ss = successors;
+        if (ss != null) {
+            for (var s : ss) {
+                if (s.replacement == replacement && newDesc.equals(s.descriptor)) {
+                    return s.map;
+                }
+            }
+        }
+        return null;
+    }
+
+    @SuppressWarnings("unchecked")
+    private void addSuccessor(Successor<U, O> s) {
+        var ss = successors;
+        Successor<U, O>[] newSs;
+        if (ss == null) {
+            newSs = new Successor[] {s};
+        } else if (ss.length < MAX_SUCCESSORS) {
+            newSs = Arrays.copyOf(ss, ss.length + 1);
+            newSs[ss.length] = s;
+        } else {
+            newSs = new Successor[MAX_SUCCESSORS];
+            System.arraycopy(ss, 1, newSs, 0, MAX_SUCCESSORS - 1);
+            newSs[MAX_SUCCESSORS - 1] = s;
+        }
+        successors = newSs;
     }
 
     public static class Builder<U extends PropHolder<U>, O extends SlotMapOwner<U>> {
