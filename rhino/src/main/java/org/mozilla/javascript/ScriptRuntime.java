@@ -2475,8 +2475,7 @@ public class ScriptRuntime {
             boolean asFunctionCall,
             boolean isOptionalChainingCall) {
         Object result;
-        Object thisObj =
-                Undefined.instance; // It is used only if asFunctionCall==true.
+        Object thisObj = Undefined.instance; // It is used only if asFunctionCall==true.
 
         XMLObject firstXMLObject = null;
         for (; ; ) {
@@ -3694,9 +3693,9 @@ public class ScriptRuntime {
 
         if (callType == Node.SPECIALCALL_EVAL) {
             if (NativeGlobal.isEvalFunction(fun)
-                && (Undefined.isUndefined(thisObj)
-                    || !(thisObj instanceof Scriptable)
-                    || ((Scriptable)thisObj).getParentScope() == null)) {
+                    && (Undefined.isUndefined(thisObj)
+                            || !(thisObj instanceof Scriptable)
+                            || ((Scriptable) thisObj).getParentScope() == null)) {
                 return evalSpecial(
                         cx, scope, callerThis, args, filename, lineNumber, cx.isStrictMode());
             }
@@ -3895,9 +3894,7 @@ public class ScriptRuntime {
                         null,
                         compilerEnvironsProcessor);
         Object thisObject =
-                thisArg == Undefined.instance
-                        ? Undefined.instance
-                        : (Scriptable) thisArg;
+                thisArg == Undefined.instance ? Undefined.instance : (Scriptable) thisArg;
         VarScope evalScope;
         if (isStrict
                 || (script instanceof JSScript && ((JSScript) script).getDescriptor().isStrict())) {
