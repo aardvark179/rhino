@@ -288,7 +288,24 @@ public class TopLevel extends ScopeObject {
 
     public void cacheBuiltins(boolean sealed) {
         ctors = new EnumMap<>(Builtins.class);
+        cacheRemainingBuiltins(sealed);
+    }
+
+    /**
+     * Define a lazily initialized built-in constructor. The global property and the cache share the
+     * same initializer, so the constructor is only built once, when either is first used.
+     */
+    void defineLazyBuiltin(Builtins type, boolean sealed, Initializable init) {
+        var lazy = new LazilyLoadedCtor<>(this, type.name(), sealed, true, init);
+        ctors.put(type, BuiltinEntry.lazy(lazy));
+    }
+
+    /** Add cache entries for any built-ins which were not defined with defineLazyBuiltin. */
+    void cacheRemainingBuiltins(boolean sealed) {
         for (Builtins builtin : Builtins.values()) {
+            if (ctors.containsKey(builtin)) {
+                continue;
+            }
             Object value = ScriptableObject.getProperty(this, builtin.name());
             if (value instanceof BaseFunction) {
                 ctors.put(builtin, BuiltinEntry.resolved(value));
@@ -297,9 +314,7 @@ public class TopLevel extends ScopeObject {
                 // which is never registered in the top-level scope
                 ctors.put(
                         builtin,
-                        BuiltinEntry.resolved(
-                                BaseFunction.initAsGeneratorFunction(
-                                        Context.getCurrentContext(), this, sealed)));
+                        BuiltinEntry.unbound(this, sealed, BaseFunction::initAsGeneratorFunction));
             }
         }
         errors = new EnumMap<>(NativeErrors.class);
@@ -316,9 +331,9 @@ public class TopLevel extends ScopeObject {
         errors = other.errors;
     }
 
-    /** Clears the cache; this is necessary, when standard objects are reinitialized. */
+    /** Resets the cache; this is necessary, when standard objects are reinitialized. */
     void clearCache() {
-        ctors = null;
+        ctors = new EnumMap<>(Builtins.class);
         errors = null;
     }
 

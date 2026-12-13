@@ -294,42 +294,46 @@ public class ScriptRuntime {
         if (((cx.getLanguageVersion() >= Context.VERSION_1_8)
                         && cx.hasFeature(Context.FEATURE_V8_EXTENSIONS))
                 || (cx.getLanguageVersion() >= Context.VERSION_ES6)) {
-            new LazilyLoadedCtor<>(scope, "ArrayBuffer", sealed, true, NativeArrayBuffer::init);
-            new LazilyLoadedCtor<>(
-                    scope, "SharedArrayBuffer", sealed, true, NativeArrayBuffer::initShared);
-            new LazilyLoadedCtor<>(scope, "Int8Array", sealed, true, NativeInt8Array::init);
-            new LazilyLoadedCtor<>(scope, "Uint8Array", sealed, true, NativeUint8Array::init);
-            new LazilyLoadedCtor<>(
-                    scope, "Uint8ClampedArray", sealed, true, NativeUint8ClampedArray::init);
-            new LazilyLoadedCtor<>(scope, "Int16Array", sealed, true, NativeInt16Array::init);
-            new LazilyLoadedCtor<>(scope, "Uint16Array", sealed, true, NativeUint16Array::init);
-            new LazilyLoadedCtor<>(scope, "Int32Array", sealed, true, NativeInt32Array::init);
-            new LazilyLoadedCtor<>(scope, "Uint32Array", sealed, true, NativeUint32Array::init);
-            new LazilyLoadedCtor<>(scope, "BigInt64Array", sealed, true, NativeBigInt64Array::init);
-            new LazilyLoadedCtor<>(
-                    scope, "BigUint64Array", sealed, true, NativeBigUint64Array::init);
-            new LazilyLoadedCtor<>(scope, "Float16Array", sealed, true, NativeFloat16Array::init);
-            new LazilyLoadedCtor<>(scope, "Float32Array", sealed, true, NativeFloat32Array::init);
-            new LazilyLoadedCtor<>(scope, "Float64Array", sealed, true, NativeFloat64Array::init);
-            new LazilyLoadedCtor<>(scope, "DataView", sealed, true, NativeDataView::init);
+            scope.defineLazyBuiltin(TopLevel.Builtins.ArrayBuffer, sealed, NativeArrayBuffer::init);
+            scope.defineLazyBuiltin(
+                    TopLevel.Builtins.SharedArrayBuffer, sealed, NativeArrayBuffer::initShared);
+            scope.defineLazyBuiltin(TopLevel.Builtins.Int8Array, sealed, NativeInt8Array::init);
+            scope.defineLazyBuiltin(TopLevel.Builtins.Uint8Array, sealed, NativeUint8Array::init);
+            scope.defineLazyBuiltin(
+                    TopLevel.Builtins.Uint8ClampedArray, sealed, NativeUint8ClampedArray::init);
+            scope.defineLazyBuiltin(TopLevel.Builtins.Int16Array, sealed, NativeInt16Array::init);
+            scope.defineLazyBuiltin(TopLevel.Builtins.Uint16Array, sealed, NativeUint16Array::init);
+            scope.defineLazyBuiltin(TopLevel.Builtins.Int32Array, sealed, NativeInt32Array::init);
+            scope.defineLazyBuiltin(TopLevel.Builtins.Uint32Array, sealed, NativeUint32Array::init);
+            scope.defineLazyBuiltin(
+                    TopLevel.Builtins.BigInt64Array, sealed, NativeBigInt64Array::init);
+            scope.defineLazyBuiltin(
+                    TopLevel.Builtins.BigUint64Array, sealed, NativeBigUint64Array::init);
+            scope.defineLazyBuiltin(
+                    TopLevel.Builtins.Float16Array, sealed, NativeFloat16Array::init);
+            scope.defineLazyBuiltin(
+                    TopLevel.Builtins.Float32Array, sealed, NativeFloat32Array::init);
+            scope.defineLazyBuiltin(
+                    TopLevel.Builtins.Float64Array, sealed, NativeFloat64Array::init);
+            scope.defineLazyBuiltin(TopLevel.Builtins.DataView, sealed, NativeDataView::init);
         }
 
         if (cx.getLanguageVersion() >= Context.VERSION_ES6) {
             NativeSymbol.init(cx, scope, sealed);
-            new LazilyLoadedCtor<>(scope, "Map", sealed, true, NativeMap::init);
-            new LazilyLoadedCtor<>(scope, "Promise", sealed, true, NativePromise::init);
-            new LazilyLoadedCtor<>(scope, "Set", sealed, true, NativeSet::init);
-            new LazilyLoadedCtor<>(scope, "WeakMap", sealed, true, NativeWeakMap::init);
-            new LazilyLoadedCtor<>(scope, "WeakSet", sealed, true, NativeWeakSet::init);
-            new LazilyLoadedCtor<>(scope, "BigInt", sealed, true, NativeBigInt::init);
-            new LazilyLoadedCtor<>(scope, "Proxy", sealed, true, NativeProxy::init);
+            scope.defineLazyBuiltin(TopLevel.Builtins.Map, sealed, NativeMap::init);
+            scope.defineLazyBuiltin(TopLevel.Builtins.Promise, sealed, NativePromise::init);
+            scope.defineLazyBuiltin(TopLevel.Builtins.Set, sealed, NativeSet::init);
+            scope.defineLazyBuiltin(TopLevel.Builtins.WeakMap, sealed, NativeWeakMap::init);
+            scope.defineLazyBuiltin(TopLevel.Builtins.WeakSet, sealed, NativeWeakSet::init);
+            scope.defineLazyBuiltin(TopLevel.Builtins.BigInt, sealed, NativeBigInt::init);
+            scope.defineLazyBuiltin(TopLevel.Builtins.Proxy, sealed, NativeProxy::init);
             new LazilyLoadedCtor<>(scope, "Reflect", sealed, true, NativeReflect::init);
             new LazilyLoadedCtor<>(scope, "WeakRef", sealed, true, NativeWeakRef::init);
             new LazilyLoadedCtor<>(
                     scope, "FinalizationRegistry", sealed, true, NativeFinalizationRegistry::init);
         }
 
-        scope.cacheBuiltins(sealed);
+        scope.cacheRemainingBuiltins(sealed);
 
         return scope;
     }
