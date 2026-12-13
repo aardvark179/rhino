@@ -9,9 +9,11 @@ package org.mozilla.javascript;
 import static org.mozilla.javascript.UniqueTag.NOT_FOUND;
 
 import java.io.IOException;
+import java.io.InvalidObjectException;
 import java.io.ObjectInputStream;
 import java.io.ObjectOutputStream;
 import java.io.Serial;
+import java.io.Serializable;
 import java.util.EnumMap;
 
 /**
@@ -121,7 +123,91 @@ public class TopLevel extends ScopeObject {
         }
     }
 
-    private EnumMap<Builtins, BaseFunction> ctors;
+    /**
+     * A built-in constructor which may not have been initialized yet. Entries are never replaced
+     * once added to the cache; resolving one only updates its value.
+     */
+    static final class BuiltinEntry implements Serializable {
+        @Serial private static final long serialVersionUID = 3101457201418519047L;
+
+        private Object value;
+        private final LazilyLoadedCtor<?> lazy;
+        private final Initializable initializer;
+        private final VarScope scope;
+        private final boolean sealed;
+
+        private BuiltinEntry(
+                Object value,
+                LazilyLoadedCtor<?> lazy,
+                Initializable initializer,
+                VarScope scope,
+                boolean sealed) {
+            this.value = value;
+            this.lazy = lazy;
+            this.initializer = initializer;
+            this.scope = scope;
+            this.sealed = sealed;
+        }
+
+        @Serial
+        private void readObject(ObjectInputStream in) throws IOException, ClassNotFoundException {
+            Context.checkDeserializationEnabled();
+            in.defaultReadObject();
+        }
+
+        @Serial
+        private void writeObject(ObjectOutputStream out) throws IOException {
+            Context.checkSerializationEnabled();
+            out.defaultWriteObject();
+        }
+
+        @Serial
+        private void readObjectNoData() throws InvalidObjectException {
+            throw new InvalidObjectException("Missing serialized Rhino object data");
+        }
+
+        static BuiltinEntry resolved(Object value) {
+            return new BuiltinEntry(value, null, null, null, false);
+        }
+
+        static BuiltinEntry lazy(LazilyLoadedCtor<?> lazy) {
+            return new BuiltinEntry(null, lazy, null, null, false);
+        }
+
+        /** An entry which is not bound to any property in the scope. */
+        static BuiltinEntry unbound(VarScope scope, boolean sealed, Initializable initializer) {
+            return new BuiltinEntry(null, null, initializer, scope, sealed);
+        }
+
+        BaseFunction get() {
+            Object v = value;
+            if (v == null) {
+                v = resolve();
+            }
+            return v instanceof BaseFunction ? (BaseFunction) v : null;
+        }
+
+        boolean isResolved() {
+            return value != null;
+        }
+
+        private Object resolve() {
+            if (lazy != null) {
+                lazy.init();
+                Object v = lazy.getValue();
+                value = v;
+                return v;
+            }
+            synchronized (this) {
+                if (value == null) {
+                    value = initializer.initialize(Context.getCurrentContext(), scope, sealed);
+                }
+                return value;
+            }
+        }
+    }
+
+    private EnumMap<Builtins, BuiltinEntry> ctors;
     private EnumMap<NativeErrors, BaseFunction> errors;
     private transient ScriptableObject globalThis;
 
@@ -205,15 +291,15 @@ public class TopLevel extends ScopeObject {
         for (Builtins builtin : Builtins.values()) {
             Object value = ScriptableObject.getProperty(this, builtin.name());
             if (value instanceof BaseFunction) {
-                ctors.put(builtin, (BaseFunction) value);
+                ctors.put(builtin, BuiltinEntry.resolved(value));
             } else if (builtin == Builtins.GeneratorFunction) {
                 // Handle weird situation of "GeneratorFunction" being a real constructor
                 // which is never registered in the top-level scope
                 ctors.put(
                         builtin,
-                        (BaseFunction)
+                        BuiltinEntry.resolved(
                                 BaseFunction.initAsGeneratorFunction(
-                                        Context.getCurrentContext(), this, sealed));
+                                        Context.getCurrentContext(), this, sealed)));
             }
         }
         errors = new EnumMap<>(NativeErrors.class);
@@ -362,7 +448,11 @@ public class TopLevel extends ScopeObject {
      * @return the built-in constructor
      */
     public BaseFunction getBuiltinCtor(Builtins type) {
-        return ctors != null ? ctors.get(type) : null;
+        if (ctors == null) {
+            return null;
+        }
+        BuiltinEntry entry = ctors.get(type);
+        return entry != null ? entry.get() : null;
     }
 
     /**
