@@ -153,11 +153,7 @@ public class BaseFunction extends ScriptableObject implements Function {
                 (c, ctor) -> {
                     VarScope top = ScriptableObject.getTopLevelScope(scope);
 
-                    var function = (Scriptable) ScriptableObject.getProperty(scope, FUNCTION_CLASS);
-                    var functionProto =
-                            (Scriptable)
-                                    ScriptableObject.getProperty(function, PROTOTYPE_PROPERTY_NAME);
-                    proto.setPrototype(functionProto);
+                    proto.setPrototype(ScriptableObject.getFunctionPrototype(top));
 
                     var generatorProto =
                             ScriptableObject.getTopScopeValue(top, ES6Generator.GENERATOR_TAG);
