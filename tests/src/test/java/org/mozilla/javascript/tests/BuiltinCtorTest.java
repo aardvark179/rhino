@@ -1,6 +1,7 @@
 package org.mozilla.javascript.tests;
 
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import org.junit.jupiter.api.Test;
@@ -17,6 +18,10 @@ public class BuiltinCtorTest {
             cx.initSafeStandardObjects(tl);
             for (var bi : TopLevel.Builtins.values()) {
                 var ctor = tl.getBuiltinCtor(bi);
+                if (bi == TopLevel.Builtins.JavaAdapter) {
+                    assertNull(ctor, "JavaAdapter should not be defined in a safe scope");
+                    continue;
+                }
                 if (ctor.isConstructor()) {
 
                     Object res = null;

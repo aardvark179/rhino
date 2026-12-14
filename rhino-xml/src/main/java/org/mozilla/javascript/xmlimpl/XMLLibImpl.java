@@ -13,10 +13,12 @@ import java.io.ObjectOutputStream;
 import java.io.Serial;
 import java.io.Serializable;
 import org.mozilla.javascript.Context;
+import org.mozilla.javascript.JSFunction;
 import org.mozilla.javascript.Kit;
 import org.mozilla.javascript.Node;
 import org.mozilla.javascript.Ref;
 import org.mozilla.javascript.ScriptRuntime;
+import org.mozilla.javascript.TopLevel;
 import org.mozilla.javascript.Undefined;
 import org.mozilla.javascript.VarScope;
 import org.mozilla.javascript.Wrapper;
@@ -44,11 +46,33 @@ public final class XMLLibImpl extends XMLLib implements Serializable {
     }
 
     public static void init(Context cx, VarScope scope, boolean sealed) {
+        initLibrary(cx, scope, sealed);
+    }
+
+    /** Returns the constructor of an E4X builtin, initializing the library first if needed. */
+    static Object initBuiltin(Context cx, VarScope scope, boolean sealed, TopLevel.Builtins type) {
+        XMLLibImpl lib = initLibrary(cx, scope, sealed);
+        switch (type) {
+            case XML:
+                return lib.xmlCtor;
+            case XMLList:
+                return lib.xmlListCtor;
+            case Namespace:
+                return lib.namespaceCtor;
+            case QName:
+                return lib.qnameCtor;
+            default:
+                throw new IllegalArgumentException(type.name());
+        }
+    }
+
+    private static XMLLibImpl initLibrary(Context cx, VarScope scope, boolean sealed) {
         XMLLibImpl lib = new XMLLibImpl(scope);
         XMLLib bound = lib.bindToScope(scope);
         if (bound == lib) {
             lib.exportToScope(cx, scope, sealed);
         }
+        return (XMLLibImpl) bound;
     }
 
     @Override
@@ -108,6 +132,11 @@ public final class XMLLibImpl extends XMLLib implements Serializable {
     private Namespace namespacePrototype;
     private QName qnamePrototype;
 
+    private JSFunction xmlCtor;
+    private JSFunction xmlListCtor;
+    private JSFunction namespaceCtor;
+    private JSFunction qnameCtor;
+
     private XmlProcessor options = new XmlProcessor();
 
     private XMLLibImpl(VarScope globalScope) {
@@ -145,13 +174,13 @@ public final class XMLLibImpl extends XMLLib implements Serializable {
                         null,
                         XmlNode.QName.create(XmlNode.Namespace.create(""), ""));
 
-        XML.init(cx, scope, xmlPrototype, sealed, this);
+        xmlCtor = XML.init(cx, scope, xmlPrototype, sealed, this);
         var parent = xmlPrototype.getParentScope();
         parent.put("__xml_lib__", parent, xmlPrototype.getLib());
-        XMLList.init(cx, scope, xmlListPrototype, sealed, this);
+        xmlListCtor = XMLList.init(cx, scope, xmlListPrototype, sealed, this);
 
-        Namespace.init(cx, scope, namespacePrototype, sealed);
-        QName.init(cx, scope, qnamePrototype, sealed);
+        namespaceCtor = Namespace.init(cx, scope, namespacePrototype, sealed);
+        qnameCtor = QName.init(cx, scope, qnamePrototype, sealed);
     }
 
     /**

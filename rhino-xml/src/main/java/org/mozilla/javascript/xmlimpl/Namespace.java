@@ -49,8 +49,9 @@ class Namespace extends ScriptableObject {
                         .build();
     }
 
-    public static void init(Context cx, VarScope scope, ScriptableObject proto, boolean sealed) {
-        DESCRIPTOR.buildConstructor(cx, scope, proto, sealed);
+    public static JSFunction init(
+            Context cx, VarScope scope, ScriptableObject proto, boolean sealed) {
+        return DESCRIPTOR.buildConstructor(cx, scope, proto, sealed);
     }
 
     private Namespace prototype;

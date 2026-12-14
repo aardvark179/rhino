@@ -44,6 +44,15 @@ public class E4XBasicTest {
     }
 
     @Test
+    public void xmlInstanceofIgnoresReplacedGlobals() {
+        Utils.assertWithAllModes(
+                "true,true",
+                "var X = XML, L = XMLList, a = <a/>, l = new L('<a/><b/>');\n"
+                        + "XML = null; XMLList = null;\n"
+                        + "[a instanceof X, l instanceof X].join()");
+    }
+
+    @Test
     public void parseErrorIfFeatureIsDisabledOnAttribute() {
         String source = "v.@name";
 

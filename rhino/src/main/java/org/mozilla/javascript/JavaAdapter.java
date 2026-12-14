@@ -61,13 +61,16 @@ public final class JavaAdapter {
     }
 
     public static void init(Context cx, VarScope scope, boolean sealed) {
-        var ctor = new AdapterConstructor(scope);
+        ScriptableObject.defineProperty(
+                scope, "JavaAdapter", initLazily(cx, scope, sealed), DONTENUM);
+    }
 
+    static Object initLazily(Context cx, VarScope scope, boolean sealed) {
+        var ctor = new AdapterConstructor(scope);
         if (sealed) {
             ctor.sealObject();
         }
-
-        ScriptableObject.defineProperty(scope, "JavaAdapter", ctor, DONTENUM);
+        return ctor;
     }
 
     /**

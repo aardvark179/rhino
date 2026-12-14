@@ -10,7 +10,7 @@ import org.mozilla.javascript.Context;
 import org.mozilla.javascript.Ref;
 import org.mozilla.javascript.ScopeObject;
 import org.mozilla.javascript.ScriptRuntime;
-import org.mozilla.javascript.ScriptableObject;
+import org.mozilla.javascript.TopLevel;
 import org.mozilla.javascript.VarScope;
 
 public abstract class XMLLib {
@@ -45,9 +45,11 @@ public abstract class XMLLib {
             return null;
         }
 
-        // Ensure lazily initialization of real XML library instance
-        // which is done on first access to XML property
-        ScriptableObject.getProperty(so, "XML");
+        // Ensure lazy initialization of the real XML library instance, which is done when the
+        // XML constructor is first built
+        if (so instanceof TopLevel) {
+            ((TopLevel) so).getBuiltinCtor(TopLevel.Builtins.XML);
+        }
 
         return (XMLLib) so.getAssociatedValue(XML_LIB_KEY);
     }

@@ -3,6 +3,7 @@ package org.mozilla.javascript;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import org.junit.jupiter.api.Test;
 import org.mozilla.javascript.testutils.Utils;
@@ -315,6 +316,46 @@ class LazyBuiltinsTest {
                     assertEquals("true,function,true,object", result);
                     return null;
                 });
+    }
+
+    @Test
+    void javaAdapterIgnoresReplacedGlobal() {
+        Utils.assertWithAllModes(
+                true,
+                "JavaAdapter = null;\n"
+                        + "new java.lang.Runnable({run: function() {}}) instanceof java.lang.Runnable");
+    }
+
+    @Test
+    void safeScopeCannotCreateJavaAdapters() {
+        try (Context cx = Context.enter()) {
+            TopLevel scope = cx.initSafeStandardObjects();
+            ScriptableObject.putProperty(
+                    scope.getGlobalThis(), "Runnable", new NativeJavaClass(scope, Runnable.class));
+            assertThrows(
+                    EvaluatorException.class,
+                    () ->
+                            cx.evaluateString(
+                                    scope, "new Runnable({run: function() {}})", "test", 1, null));
+        }
+    }
+
+    @Test
+    void javaAdapterDefinedAfterCachingIsStillUsed() {
+        try (Context cx = Context.enter()) {
+            TopLevel scope = cx.initSafeStandardObjects();
+            JavaAdapter.init(cx, scope, false);
+            ScriptableObject.putProperty(
+                    scope.getGlobalThis(), "Runnable", new NativeJavaClass(scope, Runnable.class));
+            Object result =
+                    cx.evaluateString(
+                            scope,
+                            "new Runnable({run: function() {}}) instanceof Runnable",
+                            "test",
+                            1,
+                            null);
+            assertEquals(true, result);
+        }
     }
 
     private static Object rawGlobalValue(TopLevel scope, String name) {

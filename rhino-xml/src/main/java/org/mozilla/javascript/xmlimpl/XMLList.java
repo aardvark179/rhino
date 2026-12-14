@@ -43,9 +43,9 @@ class XMLList extends XMLObjectImpl implements Function {
                         .build();
     }
 
-    public static void init(
+    public static JSFunction init(
             Context cx, VarScope scope, XMLObjectImpl proto, boolean sealdd, XMLLibImpl lib) {
-        DESCRIPTOR.buildConstructor(
+        return DESCRIPTOR.buildConstructor(
                 cx,
                 (VarScope) scope,
                 proto,

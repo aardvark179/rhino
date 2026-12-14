@@ -93,7 +93,12 @@ public class TopLevel extends ScopeObject {
         Continuation,
         CallSite,
         WeakRef,
-        FinalizationRegistry
+        FinalizationRegistry,
+        XML,
+        XMLList,
+        Namespace,
+        QName,
+        JavaAdapter
     }
 
     /** An enumeration of built-in native errors. [ECMAScript 5 - 15.11.6] */

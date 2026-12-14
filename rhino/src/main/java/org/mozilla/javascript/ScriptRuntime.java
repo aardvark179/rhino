@@ -367,15 +367,7 @@ public class ScriptRuntime {
                 };
         new LazilyLoadedCtor<>(s, "Packages", sealed, true, topPackage);
         new LazilyLoadedCtor<>(s, "getClass", sealed, true, topPackage);
-        new LazilyLoadedCtor<>(
-                s,
-                "JavaAdapter",
-                sealed,
-                true,
-                (lcx, lscope, lsealed) -> {
-                    JavaAdapter.init(lcx, lscope, lsealed);
-                    return null;
-                });
+        s.defineLazyBuiltin(TopLevel.Builtins.JavaAdapter, sealed, JavaAdapter::initLazily);
         new LazilyLoadedCtor<>(
                 s,
                 "JavaImporter",

@@ -1,23 +1,21 @@
 package org.mozilla.javascript.xmlimpl;
 
-import org.mozilla.javascript.Initializable;
-import org.mozilla.javascript.LazilyLoadedCtor;
-import org.mozilla.javascript.ScopeObject;
+import org.mozilla.javascript.TopLevel;
 import org.mozilla.javascript.xml.XMLLib;
 import org.mozilla.javascript.xml.XMLLoader;
 
 public class XMLLoaderImpl implements XMLLoader {
     @Override
-    public void load(ScopeObject scope, boolean sealed) {
-        Initializable init =
-                (cx, s, sl) -> {
-                    XMLLibImpl.init(cx, s, sl);
-                    return null;
-                };
-        new LazilyLoadedCtor<>(scope, "XML", sealed, true, init);
-        new LazilyLoadedCtor<>(scope, "XMLList", sealed, true, init);
-        new LazilyLoadedCtor<>(scope, "Namespace", sealed, true, init);
-        new LazilyLoadedCtor<>(scope, "QName", sealed, true, init);
+    public void load(TopLevel scope, boolean sealed) {
+        defineBuiltin(scope, sealed, TopLevel.Builtins.XML);
+        defineBuiltin(scope, sealed, TopLevel.Builtins.XMLList);
+        defineBuiltin(scope, sealed, TopLevel.Builtins.Namespace);
+        defineBuiltin(scope, sealed, TopLevel.Builtins.QName);
+    }
+
+    private static void defineBuiltin(TopLevel scope, boolean sealed, TopLevel.Builtins type) {
+        scope.defineLazyBuiltin(
+                type, sealed, (cx, s, sl) -> XMLLibImpl.initBuiltin(cx, s, sl, type));
     }
 
     @Override

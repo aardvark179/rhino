@@ -46,8 +46,8 @@ final class QName extends ScriptableObject {
                         .build();
     }
 
-    static void init(Context cx, VarScope scope, ScriptableObject proto, boolean sealed) {
-        DESCRIPTOR.buildConstructor(cx, scope, proto, sealed);
+    static JSFunction init(Context cx, VarScope scope, ScriptableObject proto, boolean sealed) {
+        return DESCRIPTOR.buildConstructor(cx, scope, proto, sealed);
     }
 
     private static Object js_constructor(

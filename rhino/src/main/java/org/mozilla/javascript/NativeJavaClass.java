@@ -155,7 +155,7 @@ public class NativeJavaClass extends NativeJavaObject implements Function {
         if (args.length == 0) {
             throw Context.reportRuntimeErrorById("msg.adapter.zero.args");
         }
-        VarScope topLevel = ScriptableObject.getTopLevelScope(parent);
+        TopLevel topLevel = ScriptableObject.getTopLevelScope(parent);
         String msg = "";
         try {
             // When running on Android create an InterfaceAdapter since our
@@ -168,7 +168,11 @@ public class NativeJavaClass extends NativeJavaObject implements Function {
             }
             // use JavaAdapter to construct a new class on the fly that
             // implements/extends this interface/abstract class.
-            Object v = topLevel.get("JavaAdapter", topLevel);
+            // An embedding may have defined JavaAdapter itself after the builtins were cached
+            Object v = topLevel.getBuiltinCtor(TopLevel.Builtins.JavaAdapter);
+            if (v == null) {
+                v = topLevel.get("JavaAdapter", topLevel);
+            }
             if (v != NOT_FOUND) {
                 // Args are (interface, js object)
                 Object[] adapterArgs = {this, args[0]};

@@ -16,6 +16,7 @@ import org.mozilla.javascript.ScriptRuntime;
 import org.mozilla.javascript.Scriptable;
 import org.mozilla.javascript.ScriptableObject;
 import org.mozilla.javascript.SymbolKey;
+import org.mozilla.javascript.TopLevel;
 import org.mozilla.javascript.Undefined;
 import org.mozilla.javascript.VarScope;
 import org.mozilla.javascript.xml.XMLObject;
@@ -38,9 +39,9 @@ class XML extends XMLObjectImpl {
                 builder.withMethod(CTOR, SymbolKey.HAS_INSTANCE, 1, XML::js_hasInstance).build();
     }
 
-    public static void init(
+    public static JSFunction init(
             Context cx, VarScope scope, XMLObjectImpl proto, boolean sealed, XMLLibImpl lib) {
-        DESCRIPTOR.buildConstructor(
+        return DESCRIPTOR.buildConstructor(
                 cx,
                 scope,
                 proto,
@@ -83,16 +84,8 @@ class XML extends XMLObjectImpl {
 
         var topLevel = ScriptableObject.getTopLevelScope(f.getDeclarationScope());
 
-        var xmlCtor = topLevel.get("XML", topLevel);
-        var xmlListCtor = topLevel.get("XMLList", topLevel);
-        var xmlProto =
-                xmlCtor instanceof JSFunction
-                        ? ((JSFunction) xmlCtor).getPrototypeProperty()
-                        : null;
-        var xmlListProto =
-                xmlListCtor instanceof JSFunction
-                        ? ((JSFunction) xmlListCtor).getPrototypeProperty()
-                        : null;
+        var xmlProto = topLevel.getBuiltinPrototype(TopLevel.Builtins.XML);
+        var xmlListProto = topLevel.getBuiltinPrototype(TopLevel.Builtins.XMLList);
 
         if (!(xmlProto instanceof XML)) {
             throw ScriptRuntime.typeErrorById("msg.arg.not.object", ScriptRuntime.typeof(xmlProto));

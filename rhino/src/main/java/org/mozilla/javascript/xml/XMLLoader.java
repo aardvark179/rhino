@@ -1,10 +1,10 @@
 package org.mozilla.javascript.xml;
 
-import org.mozilla.javascript.ScopeObject;
+import org.mozilla.javascript.TopLevel;
 
 /** This interface is used to load the XML implementation using the ServiceLoader pattern. */
 public interface XMLLoader {
-    void load(ScopeObject scope, boolean sealed);
+    void load(TopLevel scope, boolean sealed);
 
     XMLLib.Factory getFactory();
 }
