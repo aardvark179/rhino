@@ -315,7 +315,7 @@ public class ScriptRuntime {
         }
 
         if (cx.getLanguageVersion() >= Context.VERSION_ES6) {
-            NativeSymbol.init(cx, scope, sealed);
+            scope.defineLazyBuiltin(TopLevel.Builtins.Symbol, sealed, NativeSymbol::init);
             scope.defineLazyBuiltin(TopLevel.Builtins.Map, sealed, NativeMap::init);
             scope.defineLazyBuiltin(TopLevel.Builtins.Promise, sealed, NativePromise::init);
             scope.defineLazyBuiltin(TopLevel.Builtins.Set, sealed, NativeSet::init);

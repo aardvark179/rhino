@@ -26,7 +26,7 @@ public final class NativeSymbol extends ScriptableObject {
 
     private final SymbolKey key;
 
-    public static void init(Context cx, VarScope scope, boolean sealed) {
+    public static Object init(Context cx, VarScope scope, boolean sealed) {
         LambdaConstructor ctor =
                 new LambdaConstructor(scope, CLASS_NAME, 0, NativeSymbol::js_constructorCall, null);
 
@@ -41,8 +41,6 @@ public final class NativeSymbol extends ScriptableObject {
                 scope, TO_PRIMITIVE, 1, NativeSymbol::js_valueOf, DONTENUM | READONLY);
         ctor.definePrototypeProperty(TO_STRING_TAG, CLASS_NAME, DONTENUM | READONLY);
         ctor.definePrototypeProperty(cx, "description", NativeSymbol::js_description);
-
-        ScriptableObject.defineProperty(scope, CLASS_NAME, ctor, DONTENUM);
 
         // Create all the predefined symbols and bind them to the scope.
         createStandardSymbol(scope, ctor, "iterator", SymbolKey.ITERATOR);
@@ -63,6 +61,7 @@ public final class NativeSymbol extends ScriptableObject {
             // Can't seal until we have created all the stuff above!
             ctor.sealObject();
         }
+        return ctor;
     }
 
     NativeSymbol(SymbolKey key) {

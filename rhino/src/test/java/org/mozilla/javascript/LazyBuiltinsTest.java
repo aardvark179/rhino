@@ -189,6 +189,43 @@ class LazyBuiltinsTest {
         }
     }
 
+    @Test
+    void symbolIsNotInitializedByInitStandardObjects() {
+        try (Context cx = Context.enter()) {
+            cx.setLanguageVersion(Context.VERSION_ES6);
+            TopLevel scope = cx.initStandardObjects();
+            assertInstanceOf(LazilyLoadedCtor.class, rawGlobalValue(scope, "Symbol"));
+        }
+    }
+
+    @Test
+    void sealedScopeResolvesSymbol() {
+        Utils.runWithAllModes(
+                cx -> {
+                    cx.setLanguageVersion(Context.VERSION_ES6);
+                    TopLevel scope = cx.initStandardObjects(null, true);
+                    Object result =
+                            cx.evaluateString(
+                                    scope,
+                                    "[Symbol('a').toString(), typeof Symbol.iterator,"
+                                            + " Symbol.keyFor(Symbol.for('k'))].join()",
+                                    "test",
+                                    1,
+                                    null);
+                    assertEquals("Symbol(a),symbol,k", result);
+                    return null;
+                });
+    }
+
+    @Test
+    void symbolWrapperIgnoresReplacedGlobalSymbol() {
+        Utils.assertWithAllModes_ES6(
+                "[object Symbol],Symbol.iterator",
+                "Symbol = null;\n"
+                        + "var o = Object(Object.getOwnPropertySymbols(Array.prototype)[0]);\n"
+                        + "[Object.prototype.toString.call(o), o.description].join()");
+    }
+
     private static Object rawGlobalValue(TopLevel scope, String name) {
         return scope.getGlobalThis().getMap().query(name, 0).value;
     }
