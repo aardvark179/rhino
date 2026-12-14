@@ -1733,7 +1733,9 @@ public class NativeArray extends ScriptableObject implements List {
         if (cx.getLanguageVersion() < Context.VERSION_ES6) {
             // Otherwise, for older Rhino versions, fall back to the old algorithm, which treats
             // things with the Array constructor as arrays. However, this is contrary to ES6!
-            final Constructable ctor = ScriptRuntime.getExistingCtor(cx, scope, "Array");
+            final Constructable ctor =
+                    TopLevel.getBuiltinCtor(
+                            cx, ScriptableObject.getTopLevelScope(scope), TopLevel.Builtins.Array);
             if (ScriptRuntime.instanceOf(val, ctor, cx)) {
                 return true;
             }

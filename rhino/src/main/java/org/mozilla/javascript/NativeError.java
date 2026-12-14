@@ -365,7 +365,9 @@ final class NativeError extends ScriptableObject {
         }
 
         // Create a new error that will have the correct prototype so we can re-use "getStackTrace"
-        NativeError err = (NativeError) cx.newObject(scope, "Error");
+        NativeError err =
+                (NativeError)
+                        ScriptRuntime.newNativeError(cx, scope, TopLevel.NativeErrors.Error, null);
         // Wire it up so that it will have an actual exception with a stack trace
         err.setStackProvider(new EvaluatorException("[object Object]"));
 

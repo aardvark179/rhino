@@ -1030,7 +1030,12 @@ public class NativePromise extends ScriptableObject {
         void finalRejection(Context cx, VarScope scope) {
             Scriptable newArray = cx.newArray(scope, errors.toArray());
             NativeError error =
-                    (NativeError) cx.newObject(scope, "AggregateError", new Object[] {newArray});
+                    (NativeError)
+                            ScriptRuntime.newNativeError(
+                                    cx,
+                                    scope,
+                                    TopLevel.NativeErrors.AggregateError,
+                                    new Object[] {newArray});
             capability.reject.call(cx, scope, Undefined.instance, new Object[] {error});
         }
     }

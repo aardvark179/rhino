@@ -358,6 +358,48 @@ class LazyBuiltinsTest {
         }
     }
 
+    @Test
+    void legacyConcatIgnoresReplacedGlobalArray() {
+        Utils.assertWithAllModes_1_8(
+                "x",
+                "var o = Object.create(Array.prototype); o.length = 1; o[0] = 'x';\n"
+                        + "Array = null; [].concat(o)[0]");
+    }
+
+    @Test
+    void mapGroupByIgnoresReplacedGlobalMap() {
+        Utils.assertWithAllModes_ES6(
+                2,
+                "var M = Map; Map = null; M.groupBy([1, 2, 3], function(x) { return x % 2 }).get(1).length");
+    }
+
+    @Test
+    void captureStackTraceIgnoresReplacedGlobalError() {
+        Utils.assertWithAllModes_ES6(
+                "string",
+                "var E = Error; Error = null; var o = {}; E.captureStackTrace(o); typeof o.stack");
+    }
+
+    @Test
+    void promiseAnyIgnoresReplacedGlobalAggregateError() {
+        Utils.runWithAllModes(
+                cx -> {
+                    cx.setLanguageVersion(Context.VERSION_ES6);
+                    TopLevel scope = cx.initStandardObjects();
+                    cx.evaluateString(
+                            scope,
+                            "var AE = AggregateError; AggregateError = null; var r;\n"
+                                    + "Promise.any([Promise.reject(1)]).catch(function(e) {\n"
+                                    + "  r = (e instanceof AE) + ':' + e.errors.join() });",
+                            "test",
+                            1,
+                            null);
+                    cx.processMicrotasks();
+                    assertEquals("true:1", cx.evaluateString(scope, "r", "test", 1, null));
+                    return null;
+                });
+    }
+
     private static Object rawGlobalValue(TopLevel scope, String name) {
         return scope.getGlobalThis().getMap().query(name, 0).value;
     }
