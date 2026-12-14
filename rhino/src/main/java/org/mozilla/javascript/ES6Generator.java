@@ -40,22 +40,21 @@ public final class ES6Generator extends ScriptableObject {
     private State state = State.SUSPENDED_START;
     private Object delegee;
 
-    static ScriptableObject init(Context cx, TopLevel scope, boolean sealed) {
-
-        NativeObject prototype = new NativeObject();
-        DESCRIPTOR.populateGlobal(cx, scope, prototype, sealed);
-
-        var iterCtor = (JSFunction) scope.get("Iterator", scope);
-        prototype.setPrototype((Scriptable) iterCtor.getPrototypeProperty());
-
+    static void init(Context cx, TopLevel scope, boolean sealed) {
         // Need to access Generator prototype when constructing
         // Generator instances, but don't have a generator constructor
-        // to use to find the prototype. Use the "associateValue"
-        // approach instead.
-        if (scope != null) {
-            scope.associateValue(GENERATOR_TAG, prototype);
-        }
+        // to use to find the prototype. Use an associated value instead.
+        scope.defineLazyValue(
+                GENERATOR_TAG,
+                GENERATOR_TAG.toString(),
+                sealed,
+                (lcx, lscope, lsealed) -> initPrototype(lcx, (TopLevel) lscope, lsealed));
+    }
 
+    private static ScriptableObject initPrototype(Context cx, TopLevel scope, boolean sealed) {
+        NativeObject prototype = new NativeObject();
+        DESCRIPTOR.populateGlobal(cx, scope, prototype, sealed);
+        prototype.setPrototype(TopLevel.getBuiltinPrototype(scope, TopLevel.Builtins.Iterator));
         return prototype;
     }
 

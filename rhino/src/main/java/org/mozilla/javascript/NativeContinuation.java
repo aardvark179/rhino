@@ -30,8 +30,8 @@ public final class NativeContinuation extends ScriptableObject implements Functi
 
     private Object implementation;
 
-    public static void init(Context cx, VarScope scope, boolean sealed) {
-        DESCRIPTOR.buildConstructor(cx, scope, new NativeContinuation(), sealed);
+    public static JSFunction init(Context cx, VarScope scope, boolean sealed) {
+        return DESCRIPTOR.buildConstructor(cx, scope, new NativeContinuation(), sealed);
     }
 
     private static Object js_constructor(

@@ -85,9 +85,8 @@ final class NativeError extends ScriptableObject {
         return js_isError(args);
     }
 
-    static void init(Context cx, VarScope scope, boolean sealed) {
+    static JSFunction init(Context cx, VarScope scope, boolean sealed) {
         var ctor = DESCRIPTOR.buildConstructor(cx, scope, new NativeObject(), sealed);
-        NativeCallSite.init(cx, scope, sealed);
 
         ProtoProps protoProps = new ProtoProps();
         ((ScriptableObject) ctor.getPrototypeProperty()).associateValue(ProtoProps.KEY, protoProps);
@@ -102,6 +101,7 @@ final class NativeError extends ScriptableObject {
                 protoProps::getPrepareStackTrace,
                 protoProps::setPrepareStackTrace,
                 0);
+        return ctor;
     }
 
     static ScriptableObject makeProto(VarScope scope, Function ctorObj) {

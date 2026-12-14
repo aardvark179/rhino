@@ -47,7 +47,11 @@ public final class NativeIterator extends ScriptableObject {
 
     static void init(Context cx, TopLevel scope, boolean sealed) {
         if (cx.getLanguageVersion() < Context.VERSION_ECMASCRIPT) {
-            DESCRIPTOR.buildConstructor(cx, scope, new NativeObject(), sealed);
+            scope.defineLazyBuiltin(
+                    TopLevel.Builtins.Iterator,
+                    sealed,
+                    (lcx, lscope, lsealed) ->
+                            DESCRIPTOR.buildConstructor(lcx, lscope, new NativeObject(), lsealed));
         }
 
         // Generator
@@ -57,12 +61,16 @@ public final class NativeIterator extends ScriptableObject {
             NativeGenerator.init(cx, scope, sealed);
         }
 
-        // StopIteration
-        var stopCtor = STOP_ITER_DESCRIPTOR.populateGlobal(cx, scope, new StopIteration(), sealed);
-        // Use "associateValue" so that generators can continue to
-        // throw StopIteration even if the property of the global
-        // scope is replaced or deleted.
-        scope.associateValue(ITERATOR_TAG, stopCtor);
+        // StopIteration is also an associated value so that generators can
+        // continue to throw it even if the property of the global scope is
+        // replaced or deleted.
+        scope.defineLazyValue(
+                ITERATOR_TAG,
+                STOP_ITERATION,
+                sealed,
+                (lcx, lscope, lsealed) ->
+                        STOP_ITER_DESCRIPTOR.populateGlobal(
+                                lcx, lscope, new StopIteration(), lsealed));
     }
 
     /** Only for constructing the prototype object. */

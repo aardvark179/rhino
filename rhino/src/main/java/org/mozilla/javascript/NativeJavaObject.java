@@ -940,8 +940,18 @@ public class NativeJavaObject implements Scriptable, Wrapper, Serializable {
                 ES6Iterator.makeDescriptor(ITERATOR_TAG, "Java Iterable Iterator");
 
         static void init(Context cx, TopLevel scope, boolean sealed) {
-            ES6Iterator.initialize(
-                    DESCRIPTOR, cx, scope, new JavaIterableIterator(), sealed, ITERATOR_TAG);
+            ES6Iterator.defineLazily(
+                    scope,
+                    ITERATOR_TAG,
+                    sealed,
+                    (lcx, lscope, lsealed) ->
+                            ES6Iterator.initialize(
+                                    DESCRIPTOR,
+                                    lcx,
+                                    (TopLevel) lscope,
+                                    new JavaIterableIterator(),
+                                    lsealed,
+                                    ITERATOR_TAG));
         }
 
         /** Only for constructing the prototype object. */

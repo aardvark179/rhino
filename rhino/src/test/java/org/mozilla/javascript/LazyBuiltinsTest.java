@@ -104,6 +104,91 @@ class LazyBuiltinsTest {
         }
     }
 
+    @Test
+    void coreBuiltinsAreNotInitializedByInitStandardObjects() {
+        try (Context cx = Context.enter()) {
+            cx.setLanguageVersion(Context.VERSION_ES6);
+            TopLevel scope = cx.initStandardObjects();
+            for (String name :
+                    new String[] {
+                        "Error",
+                        "TypeError",
+                        "CallSite",
+                        "Array",
+                        "String",
+                        "Boolean",
+                        "Number",
+                        "Date",
+                        "Script",
+                        "Iterator",
+                        "StopIteration",
+                        "ArrayIterator",
+                        "StringIterator",
+                        "RegExpStringIterator",
+                        "JavaIterableIterator",
+                        "JavaMapIterator",
+                        "Continuation"
+                    }) {
+                assertInstanceOf(LazilyLoadedCtor.class, rawGlobalValue(scope, name), name);
+            }
+        }
+    }
+
+    @Test
+    void sealedScopeResolvesCoreBuiltins() {
+        Utils.runWithAllModes(
+                cx -> {
+                    cx.setLanguageVersion(Context.VERSION_ES6);
+                    TopLevel scope = cx.initStandardObjects(null, true);
+                    Object result =
+                            cx.evaluateString(
+                                    scope,
+                                    "var r = [];\n"
+                                            + "for (var c of 'ab') r.push(c);\n"
+                                            + "try { null.x } catch (e) { r.push(e instanceof TypeError) }\n"
+                                            + "r.push(new Date(0).getTime(), (1).toFixed(1), true.toString());\n"
+                                            + "r.join()",
+                                    "test",
+                                    1,
+                                    null);
+                    assertEquals("a,b,true,0,1.0,true", result);
+                    return null;
+                });
+    }
+
+    @Test
+    void cachedCoreBuiltinsSurviveReplacedGlobals() {
+        Utils.assertWithAllModes_ES6(
+                "Array,TypeError,true",
+                "Array = null; TypeError = null; Error = null;\n"
+                        + "var e; try { null.x } catch (x) { e = x }\n"
+                        + "[[].constructor.name, e.name, Array === null && TypeError === null].join()");
+    }
+
+    @Test
+    void generatorPrototypeIgnoresReplacedGlobalIterator() {
+        Utils.assertWithAllModes_ES6(
+                1,
+                "Iterator = null; StopIteration = null; (function*(){ yield 1 })().next().value");
+    }
+
+    @Test
+    void lazyDateUsesLanguageVersionOfInitialization() {
+        try (Context cx = Context.enter()) {
+            cx.setLanguageVersion(Context.VERSION_1_7);
+            TopLevel scope = cx.initStandardObjects();
+            cx.setLanguageVersion(Context.VERSION_ES6);
+            Object result =
+                    cx.evaluateString(
+                            scope,
+                            "Object.prototype.toString.call(Date.prototype)",
+                            "test",
+                            1,
+                            null);
+            assertEquals("[object Date]", result);
+        }
+    }
+
     private static Object rawGlobalValue(TopLevel scope, String name) {
         return scope.getGlobalThis().getMap().query(name, 0).value;
     }

@@ -98,31 +98,38 @@ public class NativeGlobal implements Serializable {
         var objProto = (Scriptable) obj.get("prototype", obj);
         globalThis.setPrototype(objProto);
 
-        /*
-            Each error constructor gets its own Error object as a prototype,
-            with the 'name' property set to the name of the error.
-        */
-        Scriptable nativeError =
-                ScriptableObject.ensureScriptable(ScriptableObject.getProperty(scope, "Error"));
+        for (var type : TopLevel.NativeErrors.values()) {
+            if (ERROR_DESCRIPTORS.containsKey(type)) {
+                scope.defineLazyError(
+                        type,
+                        sealed,
+                        (lcx, lscope, lsealed) -> initError(lcx, (TopLevel) lscope, lsealed, type));
+            }
+        }
+    }
+
+    /*
+        Each error constructor gets its own Error object as a prototype,
+        with the 'name' property set to the name of the error.
+    */
+    private static JSFunction initError(
+            Context cx, TopLevel scope, boolean sealed, TopLevel.NativeErrors type) {
+        Function nativeError = TopLevel.getBuiltinCtor(cx, scope, TopLevel.Builtins.Error);
         Scriptable nativeErrorProto =
                 ScriptableObject.ensureScriptable(
                         ScriptableObject.getProperty(nativeError, "prototype"));
-
-        Function builtinErrorCtor = TopLevel.getBuiltinCtor(cx, scope, TopLevel.Builtins.Error);
-        for (var e : ERROR_DESCRIPTORS.entrySet()) {
-            var name = e.getKey().name();
-            var desc = e.getValue();
-            var errorProto = NativeError.makeProto(scope, builtinErrorCtor);
-            desc.buildConstructor(
-                    cx,
-                    scope,
-                    errorProto,
-                    sealed,
-                    (c, ctor) -> {
-                        ctor.setPrototype(nativeError);
-                        errorProto.setPrototype(nativeErrorProto);
-                    });
-        }
+        var errorProto = NativeError.makeProto(scope, nativeError);
+        return ERROR_DESCRIPTORS
+                .get(type)
+                .buildConstructor(
+                        cx,
+                        scope,
+                        errorProto,
+                        sealed,
+                        (c, ctor) -> {
+                            ctor.setPrototype(nativeError);
+                            errorProto.setPrototype(nativeErrorProto);
+                        });
     }
 
     static boolean isEvalFunction(Object functionObj) {

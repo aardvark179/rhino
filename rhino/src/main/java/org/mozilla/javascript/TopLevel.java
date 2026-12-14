@@ -88,7 +88,9 @@ public class TopLevel extends ScopeObject {
         Float32Array,
         Float64Array,
         DataView,
-        Iterator
+        Iterator,
+        Script,
+        Continuation
     }
 
     /** An enumeration of built-in native errors. [ECMAScript 5 - 15.11.6] */
@@ -180,11 +182,13 @@ public class TopLevel extends ScopeObject {
         }
 
         BaseFunction get() {
-            Object v = value;
-            if (v == null) {
-                v = resolve();
-            }
+            Object v = getValue();
             return v instanceof BaseFunction ? (BaseFunction) v : null;
+        }
+
+        Object getValue() {
+            Object v = value;
+            return v != null ? v : resolve();
         }
 
         boolean isResolved() {
@@ -208,7 +212,7 @@ public class TopLevel extends ScopeObject {
     }
 
     private EnumMap<Builtins, BuiltinEntry> ctors;
-    private EnumMap<NativeErrors, BaseFunction> errors;
+    private EnumMap<NativeErrors, BuiltinEntry> errors;
     private transient ScriptableObject globalThis;
 
     @Serial
@@ -287,7 +291,7 @@ public class TopLevel extends ScopeObject {
     }
 
     public void cacheBuiltins(boolean sealed) {
-        ctors = new EnumMap<>(Builtins.class);
+        clearCache();
         cacheRemainingBuiltins(sealed);
     }
 
@@ -298,6 +302,31 @@ public class TopLevel extends ScopeObject {
     void defineLazyBuiltin(Builtins type, boolean sealed, Initializable init) {
         var lazy = new LazilyLoadedCtor<>(this, type.name(), sealed, true, init);
         ctors.put(type, BuiltinEntry.lazy(lazy));
+    }
+
+    /** Define a lazily initialized native error constructor. */
+    void defineLazyError(NativeErrors type, boolean sealed, Initializable init) {
+        var lazy = new LazilyLoadedCtor<>(this, type.name(), sealed, true, init);
+        errors.put(type, BuiltinEntry.lazy(lazy));
+    }
+
+    /**
+     * Define a global property and an associated value of this scope which share one initializer,
+     * so that both are only built when either is first used. The associated value is resolved by
+     * {@link ScriptableObject#getTopScopeValue(VarScope, Object)}.
+     */
+    void defineLazyValue(Object key, String propertyName, boolean sealed, Initializable init) {
+        var lazy = new LazilyLoadedCtor<>(this, propertyName, sealed, true, init);
+        associateValue(key, BuiltinEntry.lazy(lazy));
+    }
+
+    /** Define an associated value of this scope which is built when first used. */
+    void defineUnboundValue(Object key, boolean sealed, Initializable init) {
+        associateValue(key, BuiltinEntry.unbound(this, sealed, init));
+    }
+
+    static Object resolveValue(Object value) {
+        return value instanceof BuiltinEntry ? ((BuiltinEntry) value).getValue() : value;
     }
 
     /** Add cache entries for any built-ins which were not defined with defineLazyBuiltin. */
@@ -319,11 +348,15 @@ public class TopLevel extends ScopeObject {
                         BuiltinEntry.unbound(this, sealed, BaseFunction::initAsGeneratorFunction));
             }
         }
-        errors = new EnumMap<>(NativeErrors.class);
         for (NativeErrors error : NativeErrors.values()) {
-            Object value = ScriptableObject.getProperty(this, error.name());
-            if (value instanceof BaseFunction) {
-                errors.put(error, (BaseFunction) value);
+            if (errors.containsKey(error)) {
+                continue;
+            }
+            Object value = findBuiltin(error.name());
+            if (value instanceof LazilyLoadedCtor) {
+                errors.put(error, BuiltinEntry.lazy((LazilyLoadedCtor<?>) value));
+            } else if (value instanceof BaseFunction) {
+                errors.put(error, BuiltinEntry.resolved(value));
             }
         }
     }
@@ -353,7 +386,7 @@ public class TopLevel extends ScopeObject {
     /** Resets the cache; this is necessary, when standard objects are reinitialized. */
     void clearCache() {
         ctors = new EnumMap<>(Builtins.class);
-        errors = null;
+        errors = new EnumMap<>(NativeErrors.class);
     }
 
     /**
@@ -497,7 +530,11 @@ public class TopLevel extends ScopeObject {
      * @return the native error constructor
      */
     BaseFunction getNativeErrorCtor(NativeErrors type) {
-        return errors != null ? errors.get(type) : null;
+        if (errors == null) {
+            return null;
+        }
+        BuiltinEntry entry = errors.get(type);
+        return entry != null ? entry.get() : null;
     }
 
     /**

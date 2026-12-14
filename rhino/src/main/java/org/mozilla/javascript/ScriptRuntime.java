@@ -249,25 +249,25 @@ public class ScriptRuntime {
         function.setPrototype(functionPrototype);
         obj.setPrototype(functionPrototype);
 
-        // must precede NativeGlobal since it's needed therein
-        NativeError.init(cx, scope, sealed);
+        scope.defineLazyBuiltin(TopLevel.Builtins.Error, sealed, NativeError::init);
+        new LazilyLoadedCtor<>(scope, "CallSite", sealed, true, NativeCallSite::init);
         NativeGlobal.init(cx, scope, sealed);
 
-        NativeArray.init(cx, scope, sealed);
+        scope.defineLazyBuiltin(TopLevel.Builtins.Array, sealed, NativeArray::init);
         if (!cx.isInterpretedMode()) {
             // When optimizing, attempt to fulfill all requests for new Array(N)
             // with a higher threshold before switching to a sparse
             // representation
             NativeArray.setMaximumInitialCapacity(200000);
         }
-        NativeString.init(cx, scope, sealed);
-        NativeBoolean.init(cx, scope, sealed);
-        NativeNumber.init(cx, scope, sealed);
+        scope.defineLazyBuiltin(TopLevel.Builtins.String, sealed, NativeString::init);
+        scope.defineLazyBuiltin(TopLevel.Builtins.Boolean, sealed, NativeBoolean::init);
+        scope.defineLazyBuiltin(TopLevel.Builtins.Number, sealed, NativeNumber::init);
         NativeDate.init(cx, scope, sealed);
         new LazilyLoadedCtor<>(scope, "Math", sealed, true, NativeMath::init);
         new LazilyLoadedCtor<>(scope, "JSON", sealed, true, NativeJSON::init);
 
-        NativeScript.initLambda(cx, scope, sealed);
+        scope.defineLazyBuiltin(TopLevel.Builtins.Script, sealed, NativeScript::initLambda);
 
         NativeES2025Iterator.init(cx, scope, sealed);
         NativeIterator.init(cx, scope, sealed); // Also initializes NativeGenerator & ES6Generator
@@ -279,11 +279,7 @@ public class ScriptRuntime {
         NativeJavaObject.init(cx, scope, sealed);
         NativeJavaMap.init(cx, scope, sealed);
 
-        // define lazy-loaded properties using their class name
-        // Depends on the old reflection-based lazy loading mechanism
-        // to property initialize the prototype.
-        new LazilyLoadedCtor<>(
-                scope, "Continuation", "org.mozilla.javascript.NativeContinuation", sealed, true);
+        scope.defineLazyBuiltin(TopLevel.Builtins.Continuation, sealed, NativeContinuation::init);
 
         if (cx.hasFeature(Context.FEATURE_E4X)) {
             if (xmlLoaderImpl != null) {

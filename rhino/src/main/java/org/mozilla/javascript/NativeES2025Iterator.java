@@ -90,14 +90,41 @@ public final class NativeES2025Iterator extends ScriptableObject {
 
     static void init(Context cx, TopLevel scope, boolean sealed) {
         if (cx.getLanguageVersion() < Context.VERSION_ECMASCRIPT) {
-            var proto =
-                    HIDDEN_PROTO_DESCRIPTOR.populateGlobal(cx, scope, new NativeObject(), sealed);
-            scope.associateValue(ITERATOR_PROTOTYPE_TAG, proto);
+            scope.defineLazyValue(
+                    ITERATOR_PROTOTYPE_TAG,
+                    ITERATOR_PROTOTYPE_TAG.toString(),
+                    sealed,
+                    (lcx, lscope, lsealed) ->
+                            HIDDEN_PROTO_DESCRIPTOR.populateGlobal(
+                                    lcx, lscope, new NativeObject(), lsealed));
             return;
         }
 
+        scope.defineLazyBuiltin(
+                TopLevel.Builtins.Iterator,
+                sealed,
+                (lcx, lscope, lsealed) -> initConstructor(lcx, (TopLevel) lscope, lsealed));
+        scope.defineUnboundValue(
+                ITERATOR_PROTOTYPE_TAG,
+                sealed,
+                (lcx, lscope, lsealed) ->
+                        TopLevel.getBuiltinPrototype(
+                                (TopLevel) lscope, TopLevel.Builtins.Iterator));
+        scope.defineLazyValue(
+                HELPER_PROTOTYPE_TAG,
+                HELPER_PROTOTYPE_TAG.toString(),
+                sealed,
+                (lcx, lscope, lsealed) -> initPrototype(lcx, lscope, lsealed, HELPER_DESCRIPTOR));
+        scope.defineLazyValue(
+                WRAP_PROTOTYPE_TAG,
+                WRAP_PROTOTYPE_TAG.toString(),
+                sealed,
+                (lcx, lscope, lsealed) -> initPrototype(lcx, lscope, lsealed, WRAP_DESCRIPTOR));
+    }
+
+    private static JSFunction initConstructor(Context cx, TopLevel scope, boolean sealed) {
         NativeObject proto = new NativeObject();
-        DESCRIPTOR.buildConstructor(
+        return DESCRIPTOR.buildConstructor(
                 cx,
                 scope,
                 proto,
@@ -122,15 +149,13 @@ public final class NativeES2025Iterator extends ScriptableObject {
                                             owner, proto, SymbolKey.TO_STRING_TAG, value),
                             DONTENUM);
                 });
-        scope.associateValue(ITERATOR_PROTOTYPE_TAG, proto);
+    }
 
-        var helperProto = HELPER_DESCRIPTOR.populateGlobal(cx, scope, new NativeObject(), sealed);
-        helperProto.setPrototype(proto);
-        scope.associateValue(HELPER_PROTOTYPE_TAG, helperProto);
-
-        var wrapProto = WRAP_DESCRIPTOR.populateGlobal(cx, scope, new NativeObject(), sealed);
-        wrapProto.setPrototype(proto);
-        scope.associateValue(WRAP_PROTOTYPE_TAG, wrapProto);
+    private static ScriptableObject initPrototype(
+            Context cx, VarScope scope, boolean sealed, ClassDescriptor desc) {
+        var proto = desc.populateGlobal(cx, scope, new NativeObject(), sealed);
+        proto.setPrototype(getIteratorPrototype(scope));
+        return proto;
     }
 
     /** Returns %Iterator.prototype% of the given scope, or null if it has not been initialized. */

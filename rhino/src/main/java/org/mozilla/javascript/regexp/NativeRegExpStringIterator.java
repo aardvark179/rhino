@@ -32,13 +32,18 @@ public final class NativeRegExpStringIterator extends ES6Iterator {
     private Object next = null;
 
     public static void init(Context cx, VarScope scope, boolean sealed) {
-        ES6Iterator.initialize(
-                DESCRIPTOR,
-                cx,
+        ES6Iterator.defineLazily(
                 (TopLevel) scope,
-                new NativeRegExpStringIterator(),
+                ITERATOR_TAG,
                 sealed,
-                ITERATOR_TAG);
+                (lcx, lscope, lsealed) ->
+                        ES6Iterator.initialize(
+                                DESCRIPTOR,
+                                lcx,
+                                (TopLevel) lscope,
+                                new NativeRegExpStringIterator(),
+                                lsealed,
+                                ITERATOR_TAG));
     }
 
     /** Only for constructing the prototype object. */

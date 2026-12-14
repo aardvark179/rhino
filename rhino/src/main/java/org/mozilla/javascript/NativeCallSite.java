@@ -45,8 +45,8 @@ public class NativeCallSite extends ScriptableObject {
                         .build();
     }
 
-    static void init(Context cx, VarScope scope, boolean sealed) {
-        DESCRIPTOR.buildConstructor(cx, scope, new NativeCallSite(), sealed);
+    static JSFunction init(Context cx, VarScope scope, boolean sealed) {
+        return DESCRIPTOR.buildConstructor(cx, scope, new NativeCallSite(), sealed);
     }
 
     private NativeCallSite() {}

@@ -168,8 +168,8 @@ final class NativeString extends ScriptableObject {
         };
     }
 
-    static void init(Context cx, VarScope scope, boolean sealed) {
-        DESCRIPTOR.buildConstructor(cx, scope, new NativeString(""), sealed);
+    static JSFunction init(Context cx, VarScope scope, boolean sealed) {
+        return DESCRIPTOR.buildConstructor(cx, scope, new NativeString(""), sealed);
     }
 
     NativeString(CharSequence s) {

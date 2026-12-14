@@ -181,8 +181,8 @@ public class NativeArray extends ScriptableObject implements List {
         };
     }
 
-    static void init(Context cx, VarScope scope, boolean sealed) {
-        DESCRIPTOR.buildConstructor(cx, scope, new NativeArray(0), sealed);
+    static JSFunction init(Context cx, VarScope scope, boolean sealed) {
+        return DESCRIPTOR.buildConstructor(cx, scope, new NativeArray(0), sealed);
     }
 
     static int getMaximumInitialCapacity() {

@@ -31,7 +31,7 @@ public abstract class ES6Iterator extends ScriptableObject {
                 .build();
     }
 
-    public static void initialize(
+    public static ScriptableObject initialize(
             ClassDescriptor desc,
             Context cx,
             TopLevel scope,
@@ -44,6 +44,18 @@ public abstract class ES6Iterator extends ScriptableObject {
             global.setPrototype(iteratorPrototype);
         }
         scope.associateValue(name, global);
+        return global;
+    }
+
+    /**
+     * Define the prototype of an iterator type, identified by {@code name}, so that it is only
+     * built by {@code init} when it is first used. {@code init} should call {@link
+     * #initialize(ClassDescriptor, Context, TopLevel, ScriptableObject, boolean, String)} with the
+     * same name and return its result.
+     */
+    public static void defineLazily(
+            TopLevel scope, String name, boolean sealed, Initializable init) {
+        scope.defineLazyValue(name, name, sealed, init);
     }
 
     protected boolean exhausted = false;

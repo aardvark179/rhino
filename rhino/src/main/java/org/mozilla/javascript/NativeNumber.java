@@ -91,8 +91,8 @@ final class NativeNumber extends ScriptableObject {
 
     private final double doubleValue;
 
-    static void init(Context cx, VarScope scope, boolean sealed) {
-        DESCRIPTOR.buildConstructor(cx, scope, new NativeNumber(0.0), sealed);
+    static JSFunction init(Context cx, VarScope scope, boolean sealed) {
+        return DESCRIPTOR.buildConstructor(cx, scope, new NativeNumber(0.0), sealed);
     }
 
     NativeNumber(double number) {

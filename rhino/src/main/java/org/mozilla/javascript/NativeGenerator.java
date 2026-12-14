@@ -34,11 +34,13 @@ public final class NativeGenerator extends ScriptableObject {
                         .build();
     }
 
-    static NativeGenerator init(Context cx, TopLevel scope, boolean sealed) {
-        var prototype = new NativeGenerator();
-        DESCRIPTOR.populateGlobal(cx, scope, prototype, sealed);
-        scope.associateValue(GENERATOR_TAG, prototype);
-        return prototype;
+    static void init(Context cx, TopLevel scope, boolean sealed) {
+        scope.defineLazyValue(
+                GENERATOR_TAG,
+                GENERATOR_TAG.toString(),
+                sealed,
+                (lcx, lscope, lsealed) ->
+                        DESCRIPTOR.populateGlobal(lcx, lscope, new NativeGenerator(), lsealed));
     }
 
     /** Only for constructing the prototype object. */

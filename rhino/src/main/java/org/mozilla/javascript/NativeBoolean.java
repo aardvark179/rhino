@@ -37,9 +37,9 @@ final class NativeBoolean extends ScriptableObject {
 
     private final boolean booleanValue;
 
-    static void init(Context cx, VarScope scope, boolean sealed) {
+    static JSFunction init(Context cx, VarScope scope, boolean sealed) {
         // Boolean is an unusual object in that the prototype is itself a Boolean
-        DESCRIPTOR.buildConstructor(cx, scope, new NativeBoolean(false), sealed);
+        return DESCRIPTOR.buildConstructor(cx, scope, new NativeBoolean(false), sealed);
     }
 
     NativeBoolean(boolean b) {

@@ -15,9 +15,19 @@ public final class NativeStringIterator extends ES6Iterator {
     private static final ClassDescriptor DESCRIPTOR =
             ES6Iterator.makeDescriptor(ITERATOR_TAG, "String Iterator");
 
-    static void init(Context cx, VarScope scope, boolean sealed) {
-        ES6Iterator.initialize(
-                DESCRIPTOR, cx, (TopLevel) scope, new NativeStringIterator(), sealed, ITERATOR_TAG);
+    static void init(Context cx, TopLevel scope, boolean sealed) {
+        ES6Iterator.defineLazily(
+                scope,
+                ITERATOR_TAG,
+                sealed,
+                (lcx, lscope, lsealed) ->
+                        ES6Iterator.initialize(
+                                DESCRIPTOR,
+                                lcx,
+                                (TopLevel) lscope,
+                                new NativeStringIterator(),
+                                lsealed,
+                                ITERATOR_TAG));
     }
 
     /** Only for constructing the prototype object. */
