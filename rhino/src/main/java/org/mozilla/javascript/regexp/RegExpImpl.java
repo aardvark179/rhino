@@ -10,7 +10,6 @@ import org.mozilla.classfile.DynamicDescriberRegistry;
 import org.mozilla.javascript.Context;
 import org.mozilla.javascript.Function;
 import org.mozilla.javascript.Kit;
-import org.mozilla.javascript.LazilyLoadedCtor;
 import org.mozilla.javascript.RegExpProxy;
 import org.mozilla.javascript.ScriptRuntime;
 import org.mozilla.javascript.Scriptable;
@@ -25,7 +24,7 @@ public class RegExpImpl implements RegExpProxy {
     @Override
     public void register(Context cx, TopLevel scope, boolean sealed) {
         NativeRegExpStringIterator.init(cx, scope, sealed);
-        new LazilyLoadedCtor<>(scope, "RegExp", sealed, true, NativeRegExp::init);
+        scope.defineLazyBuiltin(TopLevel.Builtins.RegExp, sealed, NativeRegExp::init);
     }
 
     @Override

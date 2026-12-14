@@ -250,7 +250,7 @@ public class ScriptRuntime {
         obj.setPrototype(functionPrototype);
 
         scope.defineLazyBuiltin(TopLevel.Builtins.Error, sealed, NativeError::init);
-        new LazilyLoadedCtor<>(scope, "CallSite", sealed, true, NativeCallSite::init);
+        scope.defineLazyBuiltin(TopLevel.Builtins.CallSite, sealed, NativeCallSite::init);
         NativeGlobal.init(cx, scope, sealed);
 
         scope.defineLazyBuiltin(TopLevel.Builtins.Array, sealed, NativeArray::init);
@@ -324,9 +324,11 @@ public class ScriptRuntime {
             scope.defineLazyBuiltin(TopLevel.Builtins.BigInt, sealed, NativeBigInt::init);
             scope.defineLazyBuiltin(TopLevel.Builtins.Proxy, sealed, NativeProxy::init);
             new LazilyLoadedCtor<>(scope, "Reflect", sealed, true, NativeReflect::init);
-            new LazilyLoadedCtor<>(scope, "WeakRef", sealed, true, NativeWeakRef::init);
-            new LazilyLoadedCtor<>(
-                    scope, "FinalizationRegistry", sealed, true, NativeFinalizationRegistry::init);
+            scope.defineLazyBuiltin(TopLevel.Builtins.WeakRef, sealed, NativeWeakRef::init);
+            scope.defineLazyBuiltin(
+                    TopLevel.Builtins.FinalizationRegistry,
+                    sealed,
+                    NativeFinalizationRegistry::init);
         }
 
         scope.cacheRemainingBuiltins(sealed);

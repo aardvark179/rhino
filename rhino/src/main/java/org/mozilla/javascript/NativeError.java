@@ -272,7 +272,12 @@ final class NativeError extends ScriptableObject {
         // The "prepareStackTrace" function takes an array of CallSite objects.
         for (int i = 0; i < stack.length; i++) {
             NativeCallSite site =
-                    (NativeCallSite) cx.newObject(prepare.getDeclarationScope(), "CallSite");
+                    (NativeCallSite)
+                            ScriptRuntime.newBuiltinObject(
+                                    cx,
+                                    prepare.getDeclarationScope(),
+                                    TopLevel.Builtins.CallSite,
+                                    null);
             site.setElement(stack[i]);
             elts[i] = site;
         }

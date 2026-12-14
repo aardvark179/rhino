@@ -4586,7 +4586,8 @@ public class NativeRegExp extends ScriptableObject {
         String s = ScriptRuntime.toString(args.length > 0 ? args[0] : Undefined.instance);
 
         TopLevel topLevelScope = ScriptableObject.getTopLevelScope(scope);
-        Function defaultConstructor = ScriptRuntime.getExistingCtor(cx, topLevelScope, "RegExp");
+        Function defaultConstructor =
+                TopLevel.getBuiltinCtor(cx, topLevelScope, TopLevel.Builtins.RegExp);
         Constructable c =
                 AbstractEcmaObjectOperations.speciesConstructor(cx, realThis, defaultConstructor);
 
@@ -4914,7 +4915,8 @@ public class NativeRegExp extends ScriptableObject {
         String s = ScriptRuntime.toString(args.length > 0 ? args[0] : Undefined.instance);
 
         TopLevel topLevelScope = ScriptableObject.getTopLevelScope(scope);
-        Function defaultConstructor = ScriptRuntime.getExistingCtor(cx, topLevelScope, "RegExp");
+        Function defaultConstructor =
+                TopLevel.getBuiltinCtor(cx, topLevelScope, TopLevel.Builtins.RegExp);
         Constructable c =
                 AbstractEcmaObjectOperations.speciesConstructor(cx, rx, defaultConstructor);
 

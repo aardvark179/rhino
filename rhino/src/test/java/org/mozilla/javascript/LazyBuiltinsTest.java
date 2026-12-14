@@ -226,6 +226,66 @@ class LazyBuiltinsTest {
                         + "[Object.prototype.toString.call(o), o.description].join()");
     }
 
+    @Test
+    void remainingBuiltinsAreNotInitializedByInitStandardObjects() {
+        try (Context cx = Context.enter()) {
+            cx.setLanguageVersion(Context.VERSION_ES6);
+            TopLevel scope = cx.initStandardObjects();
+            for (String name :
+                    new String[] {
+                        "RegExp", "WeakRef", "FinalizationRegistry", "Math", "JSON", "Reflect"
+                    }) {
+                assertInstanceOf(LazilyLoadedCtor.class, rawGlobalValue(scope, name), name);
+            }
+        }
+    }
+
+    @Test
+    void sealedScopeResolvesRemainingBuiltins() {
+        Utils.runWithAllModes(
+                cx -> {
+                    cx.setLanguageVersion(Context.VERSION_ES6);
+                    TopLevel scope = cx.initStandardObjects(null, true);
+                    Object result =
+                            cx.evaluateString(
+                                    scope,
+                                    "[/a/.test('a'), new WeakRef({}).deref() !== undefined,\n"
+                                            + " typeof new FinalizationRegistry(function(){}).register,\n"
+                                            + " Math.max(1, 2), JSON.stringify([1]), Reflect.has({a: 1}, 'a')].join()",
+                                    "test",
+                                    1,
+                                    null);
+                    assertEquals("true,true,function,2,[1],true", result);
+                    return null;
+                });
+    }
+
+    @Test
+    void regExpAndCallSiteIgnoreReplacedGlobals() {
+        Utils.assertWithAllModes_ES6(
+                "a,b,2,function",
+                "RegExp = null; CallSite = null;\n"
+                        + "Error.prepareStackTrace = function(e, s) { return typeof s[0].getLineNumber };\n"
+                        + "['a-b'.split(/-/).join(), [...'aXbX'.matchAll(/X/g)].length,"
+                        + " new Error().stack].join()");
+    }
+
+    @Test
+    void cachedWeakRefAndFinalizationRegistrySurviveReplacedGlobals() {
+        try (Context cx = Context.enter()) {
+            cx.setLanguageVersion(Context.VERSION_ES6);
+            TopLevel scope = cx.initStandardObjects();
+            cx.evaluateString(
+                    scope, "WeakRef = null; FinalizationRegistry = null;", "test", 1, null);
+
+            Function weakRef = TopLevel.getBuiltinCtor(cx, scope, TopLevel.Builtins.WeakRef);
+            assertEquals("WeakRef", ((BaseFunction) weakRef).getFunctionName());
+            Function registry =
+                    TopLevel.getBuiltinCtor(cx, scope, TopLevel.Builtins.FinalizationRegistry);
+            assertEquals("FinalizationRegistry", ((BaseFunction) registry).getFunctionName());
+        }
+    }
+
     private static Object rawGlobalValue(TopLevel scope, String name) {
         return scope.getGlobalThis().getMap().query(name, 0).value;
     }

@@ -90,7 +90,10 @@ public class TopLevel extends ScopeObject {
         DataView,
         Iterator,
         Script,
-        Continuation
+        Continuation,
+        CallSite,
+        WeakRef,
+        FinalizationRegistry
     }
 
     /** An enumeration of built-in native errors. [ECMAScript 5 - 15.11.6] */
@@ -299,7 +302,7 @@ public class TopLevel extends ScopeObject {
      * Define a lazily initialized built-in constructor. The global property and the cache share the
      * same initializer, so the constructor is only built once, when either is first used.
      */
-    void defineLazyBuiltin(Builtins type, boolean sealed, Initializable init) {
+    public void defineLazyBuiltin(Builtins type, boolean sealed, Initializable init) {
         var lazy = new LazilyLoadedCtor<>(this, type.name(), sealed, true, init);
         ctors.put(type, BuiltinEntry.lazy(lazy));
     }
