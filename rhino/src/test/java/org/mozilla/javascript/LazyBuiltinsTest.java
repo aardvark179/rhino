@@ -286,6 +286,37 @@ class LazyBuiltinsTest {
         }
     }
 
+    @Test
+    void javaAccessGlobalsAreNotInitializedByInitStandardObjects() {
+        try (Context cx = Context.enter()) {
+            TopLevel scope = cx.initStandardObjects();
+            for (String name :
+                    new String[] {"Packages", "getClass", "JavaAdapter", "JavaImporter", "java"}) {
+                assertInstanceOf(LazilyLoadedCtor.class, rawGlobalValue(scope, name), name);
+            }
+        }
+    }
+
+    @Test
+    void sealedScopeResolvesJavaAccessGlobals() {
+        Utils.runWithAllModes(
+                cx -> {
+                    TopLevel scope = cx.initStandardObjects(null, true);
+                    Object result =
+                            cx.evaluateString(
+                                    scope,
+                                    "var r = new JavaAdapter(java.lang.Runnable, {run: function() {}});\n"
+                                            + "[r instanceof java.lang.Runnable, typeof getClass,\n"
+                                            + " Packages.java.lang.String === java.lang.String,\n"
+                                            + " typeof new JavaImporter(java.util)].join()",
+                                    "test",
+                                    1,
+                                    null);
+                    assertEquals("true,function,true,object", result);
+                    return null;
+                });
+    }
+
     private static Object rawGlobalValue(TopLevel scope, String name) {
         return scope.getGlobalThis().getMap().query(name, 0).value;
     }

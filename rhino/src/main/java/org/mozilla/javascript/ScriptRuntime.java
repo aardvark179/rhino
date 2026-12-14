@@ -358,19 +358,36 @@ public class ScriptRuntime {
         // underlying Java exception; see javaAccessAllowed().
         s.associateValue(JAVA_ACCESS_KEY, Boolean.TRUE);
 
-        // These depend on the legacy initialization behavior of the lazy loading mechanism
+        // These initializers define their properties themselves and return null, which is the
+        // legacy initialization behavior of the lazy loading mechanism
+        Initializable topPackage =
+                (lcx, lscope, lsealed) -> {
+                    NativeJavaTopPackage.init(lcx, lscope, lsealed);
+                    return null;
+                };
+        new LazilyLoadedCtor<>(s, "Packages", sealed, true, topPackage);
+        new LazilyLoadedCtor<>(s, "getClass", sealed, true, topPackage);
         new LazilyLoadedCtor<>(
-                s, "Packages", "org.mozilla.javascript.NativeJavaTopPackage", sealed, true);
+                s,
+                "JavaAdapter",
+                sealed,
+                true,
+                (lcx, lscope, lsealed) -> {
+                    JavaAdapter.init(lcx, lscope, lsealed);
+                    return null;
+                });
         new LazilyLoadedCtor<>(
-                s, "getClass", "org.mozilla.javascript.NativeJavaTopPackage", sealed, true);
-        new LazilyLoadedCtor<>(
-                s, "JavaAdapter", "org.mozilla.javascript.JavaAdapter", sealed, true);
-        new LazilyLoadedCtor<>(
-                s, "JavaImporter", "org.mozilla.javascript.ImporterTopLevel", sealed, true);
+                s,
+                "JavaImporter",
+                sealed,
+                true,
+                (lcx, lscope, lsealed) -> {
+                    ImporterTopLevel.init(lcx, lscope, lsealed);
+                    return null;
+                });
 
         for (String packageName : getTopPackageNames()) {
-            new LazilyLoadedCtor<>(
-                    s, packageName, "org.mozilla.javascript.NativeJavaTopPackage", sealed, true);
+            new LazilyLoadedCtor<>(s, packageName, sealed, true, topPackage);
         }
 
         return s;

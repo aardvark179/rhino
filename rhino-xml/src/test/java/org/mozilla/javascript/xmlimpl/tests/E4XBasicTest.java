@@ -6,6 +6,7 @@
 
 package org.mozilla.javascript.xmlimpl.tests;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mozilla.javascript.Context.FEATURE_E4X;
 
 import org.junit.jupiter.api.Test;
@@ -21,6 +22,25 @@ public class E4XBasicTest {
                 "var v = <doc name=\"theName\"><body><text>theText</text></body></doc>;\n"
                         + "v.@name + ':' + v.*.text";
         Utils.assertWithAllModes("theName:theText", source);
+    }
+
+    @Test
+    public void sealedScopeResolvesE4X() {
+        Utils.runWithAllModes(
+                cx -> {
+                    var scope = cx.initStandardObjects(null, true);
+                    Object result =
+                            cx.evaluateString(
+                                    scope,
+                                    "var x = <a><b>1</b></a>;\n"
+                                            + "[x.b.toString(), typeof XMLList, new QName('n').localName,"
+                                            + " new Namespace('p', 'u').prefix].join()",
+                                    "test",
+                                    1,
+                                    null);
+                    assertEquals("1,function,n,p", result);
+                    return null;
+                });
     }
 
     @Test
