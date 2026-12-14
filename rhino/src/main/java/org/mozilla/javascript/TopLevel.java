@@ -306,8 +306,10 @@ public class TopLevel extends ScopeObject {
             if (ctors.containsKey(builtin)) {
                 continue;
             }
-            Object value = ScriptableObject.getProperty(this, builtin.name());
-            if (value instanceof BaseFunction) {
+            Object value = findBuiltin(builtin.name());
+            if (value instanceof LazilyLoadedCtor) {
+                ctors.put(builtin, BuiltinEntry.lazy((LazilyLoadedCtor<?>) value));
+            } else if (value instanceof BaseFunction) {
                 ctors.put(builtin, BuiltinEntry.resolved(value));
             } else if (builtin == Builtins.GeneratorFunction) {
                 // Handle weird situation of "GeneratorFunction" being a real constructor
@@ -324,6 +326,23 @@ public class TopLevel extends ScopeObject {
                 errors.put(error, (BaseFunction) value);
             }
         }
+    }
+
+    /**
+     * Look up a built-in by name without initializing it, returning its initializer if the property
+     * found is still lazily loaded.
+     */
+    private Object findBuiltin(String name) {
+        Slot<?> slot = getMap().query(name, 0);
+        Scriptable obj = globalThis;
+        while (slot == null && obj instanceof ScriptableObject && !(obj instanceof NativeProxy)) {
+            slot = ((ScriptableObject) obj).getMap().query(name, 0);
+            obj = obj.getPrototype();
+        }
+        if (slot instanceof LazyLoadSlot && slot.value instanceof LazilyLoadedCtor) {
+            return slot.value;
+        }
+        return ScriptableObject.getProperty(this, name);
     }
 
     public void copyBuiltins(TopLevel other, boolean sealed) {

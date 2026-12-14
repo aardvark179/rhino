@@ -86,6 +86,24 @@ class LazyBuiltinsTest {
                 });
     }
 
+    @Test
+    void cacheBuiltinsDoesNotInitializeInheritedBuiltins() {
+        try (Context cx = Context.enter()) {
+            cx.setLanguageVersion(Context.VERSION_ES6);
+            TopLevel shared = cx.initStandardObjects();
+            TopLevel child = new TopLevel();
+            child.getGlobalThis().setPrototype(shared.getGlobalThis());
+            child.cacheBuiltins(false);
+
+            assertInstanceOf(LazilyLoadedCtor.class, rawGlobalValue(shared, "Map"));
+            Function map = TopLevel.getBuiltinCtor(cx, child, TopLevel.Builtins.Map);
+            assertSame(map, ScriptableObject.getProperty(shared, "Map"));
+            assertSame(
+                    TopLevel.getBuiltinCtor(cx, shared, TopLevel.Builtins.Array),
+                    TopLevel.getBuiltinCtor(cx, child, TopLevel.Builtins.Array));
+        }
+    }
+
     private static Object rawGlobalValue(TopLevel scope, String name) {
         return scope.getGlobalThis().getMap().query(name, 0).value;
     }
