@@ -13,8 +13,9 @@ import java.io.Serial;
 import java.io.Serializable;
 import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.HashSet;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.function.BiConsumer;
 import org.mozilla.javascript.ScriptableObject.LambdaGetterFunction;
 import org.mozilla.javascript.ScriptableObject.LambdaSetterFunction;
@@ -210,8 +211,40 @@ public class ClassDescriptor<T extends ScriptableObject> {
         PropertyDescriptor apply(Context cx, VarScope scope, ScriptableObject obj);
     }
 
+    /** A value which is the same in every scope, made by {@link Builder#value(Object, int)}. */
+    private static final class ConstantValue implements ValueCreator {
+        final Object value;
+        final int attributes;
+
+        ConstantValue(Object value, int attributes) {
+            this.value = value;
+            this.attributes = attributes;
+        }
+
+        @Override
+        public PropertyDescriptor apply(Context cx, VarScope scope, ScriptableObject obj) {
+            return new PropertyDescriptor(value, attributes, true);
+        }
+    }
+
+    /** A copy of another property's value, made by {@link Builder#alias(String, int)}. */
+    private static final class Alias implements ValueCreator {
+        final String original;
+        final int attributes;
+
+        Alias(String original, int attributes) {
+            this.original = original;
+            this.attributes = attributes;
+        }
+
+        @Override
+        public PropertyDescriptor apply(Context cx, VarScope scope, ScriptableObject obj) {
+            return new PropertyDescriptor(obj.get(original, obj), attributes, true);
+        }
+    }
+
     static class CreateValuePropDesc<T extends ScriptableObject> extends PropDesc<T> {
-        private final ValueCreator creator;
+        final ValueCreator creator;
 
         CreateValuePropDesc(Object name, ValueCreator creator) {
             super(name, 0);
@@ -271,16 +304,29 @@ public class ClassDescriptor<T extends ScriptableObject> {
         final CompactDescriptorMap<?, ?> target;
         final int[] funcOffsets;
         final DescriptorHolder<?, ?>[] propHolders;
+        final int propCount;
+        // Values filled in order: a constant when the source is -1, otherwise a copy.
+        final int[] fillOffsets;
+        final int[] fillSources;
+        final Object[] fillValues;
 
         Layout(
                 CompactDescriptorMap<?, ?> base,
                 CompactDescriptorMap<?, ?> target,
                 int[] funcOffsets,
-                DescriptorHolder<?, ?>[] propHolders) {
+                DescriptorHolder<?, ?>[] propHolders,
+                int propCount,
+                int[] fillOffsets,
+                int[] fillSources,
+                Object[] fillValues) {
             this.base = base;
             this.target = target;
             this.funcOffsets = funcOffsets;
             this.propHolders = propHolders;
+            this.propCount = propCount;
+            this.fillOffsets = fillOffsets;
+            this.fillSources = fillSources;
+            this.fillValues = fillValues;
         }
     }
 
@@ -318,25 +364,44 @@ public class ClassDescriptor<T extends ScriptableObject> {
             CompactDescriptorMap base,
             List<? extends FuncPropDesc<?>> funcs,
             List<? extends PropDesc<?>> props) {
-        var names = new HashSet<Object>();
+        var names = new HashMap<Object, Boolean>();
         var builder = CompactDescriptorMap.Builder.startingWith(base);
         for (var f : funcs) {
-            if (!names.add(f.name) || base.query(f.name, 0) != null) {
+            if (names.put(f.name, true) != null || base.query(f.name, 0) != null) {
                 return null;
             }
             builder.withDescriptor(f.makeSlotDescriptor());
         }
         var descs = new ArrayList<SlotDescriptor<?, ?, ?>>();
+        var fills = new ArrayList<CreateValuePropDesc<?>>();
+        int propCount = 0;
         for (var p : props) {
-            var d = p.makeSlotDescriptor();
-            if (d == null) {
-                break;
+            SlotDescriptor<?, ?, ?> d;
+            if (p instanceof CreateValuePropDesc) {
+                var creator = ((CreateValuePropDesc<?>) p).creator;
+                if (creator instanceof ConstantValue) {
+                    d =
+                            new SimpleDescriptor<>(
+                                    p.name, 0, (short) ((ConstantValue) creator).attributes);
+                } else if (creator instanceof Alias
+                        && isPlainValue(base, names, ((Alias) creator).original)) {
+                    d = new SimpleDescriptor<>(p.name, 0, (short) ((Alias) creator).attributes);
+                } else {
+                    break;
+                }
+                fills.add((CreateValuePropDesc<?>) p);
+            } else {
+                d = p.makeSlotDescriptor();
+                if (d == null) {
+                    break;
+                }
+                descs.add(d);
             }
-            if (!names.add(p.name) || base.query(p.name, 0) != null) {
+            if (names.put(p.name, d.isPlainValue()) != null || base.query(p.name, 0) != null) {
                 return null;
             }
             builder.withDescriptor(d);
-            descs.add(d);
+            propCount++;
         }
         var target = builder.build();
         var funcOffsets = new int[funcs.size()];
@@ -347,7 +412,38 @@ public class ClassDescriptor<T extends ScriptableObject> {
         for (int i = 0; i < propHolders.length; i++) {
             propHolders[i] = target.query(descs.get(i).getName(), 0);
         }
-        return new Layout(base, target, funcOffsets, propHolders);
+        var fillOffsets = new int[fills.size()];
+        var fillSources = new int[fills.size()];
+        var fillValues = new Object[fills.size()];
+        for (int i = 0; i < fillOffsets.length; i++) {
+            var p = fills.get(i);
+            fillOffsets[i] = target.query(p.name, 0).getOffset();
+            if (p.creator instanceof ConstantValue) {
+                fillSources[i] = -1;
+                fillValues[i] = ((ConstantValue) p.creator).value;
+            } else {
+                fillSources[i] = target.query(((Alias) p.creator).original, 0).getOffset();
+            }
+        }
+        return new Layout(
+                base,
+                target,
+                funcOffsets,
+                propHolders,
+                propCount,
+                fillOffsets,
+                fillSources,
+                fillValues);
+    }
+
+    /** Whether {@code name} is a plain value already in {@code base} or added before it. */
+    private static boolean isPlainValue(
+            CompactDescriptorMap<?, ?> base, Map<Object, Boolean> added, String name) {
+        var holder = base.query(name, 0);
+        if (holder != null) {
+            return holder.getDescriptor().isPlainValue();
+        }
+        return Boolean.TRUE.equals(added.get(name));
     }
 
     /**
@@ -384,6 +480,10 @@ public class ClassDescriptor<T extends ScriptableObject> {
         for (int i = 0; i < layout.funcOffsets.length; i++) {
             values[layout.funcOffsets[i]] = funcs.get(i).create(scope, functionPrototype, template);
         }
+        for (int i = 0; i < layout.fillOffsets.length; i++) {
+            int source = layout.fillSources[i];
+            values[layout.fillOffsets[i]] = source < 0 ? layout.fillValues[i] : values[source];
+        }
         var newMap =
                 SlotMapOwner.createSlotMap(
                         (CompactDescriptorMap) layout.target,
@@ -394,7 +494,7 @@ public class ClassDescriptor<T extends ScriptableObject> {
             h.getDescriptor().populateValues(scope, (DescriptorHolder) h, newMap);
         }
         obj.setMap(newMap);
-        return layout.propHolders.length;
+        return layout.propCount;
     }
 
     private static void putFunctions(
@@ -999,8 +1099,7 @@ public class ClassDescriptor<T extends ScriptableObject> {
          * attributes.
          */
         public static ValueCreator alias(String original, int attributes) {
-            return (cx, scope, obj) ->
-                    new PropertyDescriptor(obj.get(original, obj), attributes, true);
+            return new Alias(original, attributes);
         }
 
         /** Convenience method to create an alias of the orignally named slot. */
@@ -1014,7 +1113,7 @@ public class ClassDescriptor<T extends ScriptableObject> {
          * constant between contexts.
          */
         public static ValueCreator value(Object value, int attributes) {
-            return (c, s, o) -> new PropertyDescriptor(value, attributes, true);
+            return new ConstantValue(value, attributes);
         }
 
         /**
