@@ -517,6 +517,51 @@ public class ClassDescriptor<T extends ScriptableObject> {
         }
     }
 
+    /**
+     * As {@link #addMembers}, for a global whose definitions are being staged: members are staged
+     * until one cannot be, and the rest are added as usual.
+     */
+    @SuppressWarnings("unchecked")
+    private static void stageMembers(
+            Context cx,
+            ScriptableObject obj,
+            List<? extends FuncPropDesc<?>> funcs,
+            List<? extends PropDesc<?>> props,
+            VarScope scope,
+            Scriptable functionPrototype,
+            ContextTemplate template) {
+        var staging = (GlobalStaging) obj.getMap();
+        boolean staged = true;
+        for (var e : funcs) {
+            var f = e.create(scope, functionPrototype, template);
+            if (staged && staging.stage(e.makeSlotDescriptor(), f)) {
+                continue;
+            }
+            staged = false;
+            if (e.name instanceof String) {
+                obj.put((String) e.name, obj, f);
+                obj.setAttributes((String) e.name, e.attributes);
+            } else {
+                obj.put((SymbolKey) e.name, obj, f);
+                obj.setAttributes((SymbolKey) e.name, e.attributes);
+            }
+        }
+        for (var p : props) {
+            if (staged
+                    && p instanceof CreateValuePropDesc
+                    && ((CreateValuePropDesc<?>) p).creator instanceof ConstantValue) {
+                var constant = (ConstantValue) ((CreateValuePropDesc<?>) p).creator;
+                if (staging.stage(
+                        new SimpleDescriptor<>(p.name, 0, (short) constant.attributes),
+                        constant.value)) {
+                    continue;
+                }
+            }
+            staged = false;
+            p.makeProp(cx, scope, obj);
+        }
+    }
+
     /** Adds {@code funcs} and {@code props} to {@code obj}, in order. */
     private static void addMembers(
             Context cx,
@@ -527,6 +572,10 @@ public class ClassDescriptor<T extends ScriptableObject> {
             VarScope scope,
             Scriptable functionPrototype,
             ContextTemplate template) {
+        if (obj.getMap() instanceof GlobalStaging) {
+            stageMembers(cx, obj, funcs, props, scope, functionPrototype, template);
+            return;
+        }
         int done = installLayout(obj, layouts, funcs, props, scope, functionPrototype, template);
         if (done < 0) {
             putFunctions(obj, funcs, scope, functionPrototype, template);

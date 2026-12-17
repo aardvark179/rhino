@@ -267,6 +267,8 @@ public class TopLevel extends ScopeObject {
     private EnumMap<Intrinsics, BuiltinEntry> intrinsics = new EnumMap<>(Intrinsics.class);
     private transient ScriptableObject globalThis;
     private transient Set<String> detachedDefinitions;
+    // Set while the standard objects are defined, so that the global's definitions are staged.
+    private transient ContextTemplate stagingTemplate;
 
     @Serial
     private void writeObject(ObjectOutputStream out) throws IOException {
@@ -471,6 +473,13 @@ public class TopLevel extends ScopeObject {
      */
     private Object findBuiltin(String name) {
         Slot<?, ?, ?> slot = getMap().query(name, 0);
+        if (slot == null && globalThis.getMap() instanceof GlobalStaging) {
+            var staging = (GlobalStaging) globalThis.getMap();
+            var staged = staging.stagedDescriptor(name);
+            if (staged != null) {
+                return staging.stagedValue(name);
+            }
+        }
         Scriptable obj = globalThis;
         while (slot == null && obj instanceof ScriptableObject && !(obj instanceof NativeProxy)) {
             slot = ((ScriptableObject) obj).getMap().query(name, 0);
@@ -715,7 +724,45 @@ public class TopLevel extends ScopeObject {
         if (detachedDefinitions != null && detachedDefinitions.contains(propertyName)) {
             return;
         }
+        var staging = staging();
+        if (staging != null
+                && staging.stage(
+                        new SimpleDescriptor<>(propertyName, 0, (short) attributes), value)) {
+            return;
+        }
         globalThis.defineProperty(propertyName, value, attributes);
+    }
+
+    /** As {@code put(name, this, value)}, staged if the global's definitions are. */
+    void putGlobal(String name, Object value) {
+        var staging = staging();
+        if (staging != null && staging.stage(new SimpleDescriptor<>(name, 0, (short) 0), value)) {
+            return;
+        }
+        put(name, this, value);
+    }
+
+    /**
+     * Stages the definitions made on the global object until {@link #endStaging()}, if it is a
+     * plain {@link GlobalThis}, so they can be installed together.
+     */
+    void startStaging(ContextTemplate template) {
+        if (globalThis.getClass() == GlobalThis.class) {
+            stagingTemplate = template;
+        }
+    }
+
+    void endStaging() {
+        var staging = globalThis.getMap();
+        stagingTemplate = null;
+        if (staging instanceof GlobalStaging) {
+            ((GlobalStaging) staging).flush();
+        }
+    }
+
+    /** The staging map of the global object, or null if definitions are not being staged. */
+    GlobalStaging staging() {
+        return stagingTemplate == null ? null : GlobalStaging.start(globalThis, stagingTemplate);
     }
 
     /**
@@ -744,6 +791,12 @@ public class TopLevel extends ScopeObject {
     @Override
     void addLazilyInitializedValue(
             String name, int index, LazilyLoadedCtor<VarScope> init, int attributes) {
+        var staging = staging();
+        if (staging != null
+                && index == 0
+                && staging.stage(new LazySlotDescriptor<>(name, 0, (short) attributes), init)) {
+            return;
+        }
         globalThis.addLazilyInitializedValue(name, index, init, attributes);
     }
 

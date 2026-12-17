@@ -13,6 +13,8 @@ import java.io.ObjectOutputStream;
 import java.io.Serial;
 import java.io.Serializable;
 import java.util.Arrays;
+import java.util.HashMap;
+import java.util.List;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
@@ -30,6 +32,45 @@ public final class ContextTemplate implements Serializable {
     private final boolean threadSafe;
 
     private transient volatile ClassDescriptor<?>[] descriptors = new ClassDescriptor<?>[0];
+    private transient volatile GlobalLayout[] globalLayouts = new GlobalLayout[0];
+
+    /** The map a global reaches from {@code base} by a run of definitions, and their offsets. */
+    static final class GlobalLayout {
+        final CompactDescriptorMap<?, ?> base;
+        final SlotDescriptor<?, ?, ?>[] added;
+        final CompactDescriptorMap target;
+        final int[] offsets;
+        final HashMap<Object, Integer> indexOf;
+
+        GlobalLayout(
+                CompactDescriptorMap<?, ?> base,
+                SlotDescriptor<?, ?, ?>[] added,
+                CompactDescriptorMap target,
+                int[] offsets) {
+            this.base = base;
+            this.added = added;
+            this.target = target;
+            this.offsets = offsets;
+            this.indexOf = new HashMap<>();
+            for (int i = 0; i < added.length; i++) {
+                indexOf.put(added[i].getName(), i);
+            }
+        }
+
+        boolean matches(CompactDescriptorMap<?, ?> base, List<SlotDescriptor<?, ?, ?>> added) {
+            if (this.base != base || this.added.length != added.size()) {
+                return false;
+            }
+            for (int i = 0; i < this.added.length; i++) {
+                if (!this.added[i].equals(added.get(i))) {
+                    return false;
+                }
+            }
+            return true;
+        }
+    }
+
+    private static final int MAX_GLOBAL_LAYOUTS = 8;
 
     private ContextTemplate(ContextConfig config) {
         this.config = config;
@@ -81,15 +122,71 @@ public final class ContextTemplate implements Serializable {
         return resolved;
     }
 
+    /** The layout most recently made from {@code base}, or null. */
+    GlobalLayout lastGlobalLayout(CompactDescriptorMap<?, ?> base) {
+        var layouts = globalLayouts;
+        for (int i = layouts.length - 1; i >= 0; i--) {
+            if (layouts[i].base == base) {
+                return layouts[i];
+            }
+        }
+        return null;
+    }
+
+    /** The layout which adds {@code added} to {@code base}, computed the first time it is used. */
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    GlobalLayout globalLayout(
+            CompactDescriptorMap<?, ?> base, List<SlotDescriptor<?, ?, ?>> added) {
+        for (var l : globalLayouts) {
+            if (l.matches(base, added)) {
+                return l;
+            }
+        }
+        var builder = CompactDescriptorMap.Builder.startingWith((CompactDescriptorMap) base);
+        for (var d : added) {
+            builder.withDescriptor((SlotDescriptor) d);
+        }
+        var target = builder.build();
+        var offsets = new int[added.size()];
+        for (int i = 0; i < offsets.length; i++) {
+            offsets[i] = target.query(added.get(i).getName(), 0).getOffset();
+        }
+        var layout =
+                new GlobalLayout(
+                        base, added.toArray(new SlotDescriptor<?, ?, ?>[0]), target, offsets);
+        synchronized (this) {
+            var current = globalLayouts;
+            GlobalLayout[] next;
+            if (current.length < MAX_GLOBAL_LAYOUTS) {
+                next = Arrays.copyOf(current, current.length + 1);
+                next[current.length] = layout;
+            } else {
+                next = new GlobalLayout[MAX_GLOBAL_LAYOUTS];
+                System.arraycopy(current, 1, next, 0, MAX_GLOBAL_LAYOUTS - 1);
+                next[MAX_GLOBAL_LAYOUTS - 1] = layout;
+            }
+            globalLayouts = next;
+        }
+        return layout;
+    }
+
     /**
      * Initializes the standard objects in {@code scope}, or in a new {@link TopLevel} if it is
      * null.
      */
     public TopLevel initStandardObjects(Context cx, TopLevel scope, boolean sealed) {
         var ic = new InitContext(cx, this, sealed);
-        return config.isSafe()
-                ? ScriptRuntime.initSafeStandardObjects(ic, scope)
-                : ScriptRuntime.initStandardObjects(ic, scope);
+        if (scope == null) {
+            scope = new TopLevel();
+        }
+        scope.startStaging(this);
+        try {
+            return config.isSafe()
+                    ? ScriptRuntime.initSafeStandardObjects(ic, scope)
+                    : ScriptRuntime.initStandardObjects(ic, scope);
+        } finally {
+            scope.endStaging();
+        }
     }
 
     @Serial

@@ -232,7 +232,7 @@ public class ScriptRuntime {
             scope = new TopLevel();
         }
 
-        scope.put("global", scope, scope.getGlobalThis());
+        scope.putGlobal("global", scope.getGlobalThis());
 
         scope.clearCache();
         scope.associateValue(LIBRARY_SCOPE_KEY, scope);
@@ -247,6 +247,7 @@ public class ScriptRuntime {
         JSFunction function = BaseFunction.init(ic, scope);
         scope.defineProperty("Function", function, ScriptableObject.DONTENUM);
         JSFunction obj = NativeObject.init(ic, scope);
+        scope.defineBuiltin(TopLevel.Builtins.Object, obj);
         scope.defineProperty("Object", obj, ScriptableObject.DONTENUM);
 
         ScriptableObject objectPrototype = (ScriptableObject) obj.getPrototypeProperty();
