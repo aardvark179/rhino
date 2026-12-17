@@ -13,6 +13,7 @@ import java.io.Serial;
 import java.io.Serializable;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.HashSet;
 import java.util.List;
 import java.util.function.BiConsumer;
 import org.mozilla.javascript.ScriptableObject.LambdaGetterFunction;
@@ -79,10 +80,10 @@ public class ClassDescriptor<T extends ScriptableObject> {
     }
 
     static class FuncPropDesc<T extends ScriptableObject> extends Gated {
-        private final Object name;
-        private final JSDescriptor<JSFunction> funcDesc;
-        private final int attributes;
-        private final int stdAttrs;
+        final Object name;
+        final JSDescriptor<JSFunction> funcDesc;
+        final int attributes;
+        final int stdAttrs;
 
         FuncPropDesc(Object name, JSDescriptor<JSFunction> funcDesc, int attributes, int stdAttrs) {
             this.name = name;
@@ -239,6 +240,8 @@ public class ClassDescriptor<T extends ScriptableObject> {
     private final List<PropDesc<T>> protoProps;
     private final CompactDescriptorMap<Scriptable, JSFunction> ctorMap;
     private final CompactDescriptorMap<Scriptable, T> protoMap;
+    private final Layouts ctorLayouts = new Layouts();
+    private final Layouts protoLayouts = new Layouts();
 
     private ClassDescriptor(
             JSDescriptor<JSFunction> ctorDesc,
@@ -257,6 +260,179 @@ public class ClassDescriptor<T extends ScriptableObject> {
         this.protoProps = protoProps;
         this.ctorMap = ctorMap;
         this.protoMap = protoMap;
+    }
+
+    /**
+     * The map an object reaches by adding a run of members to {@code base}, with where each
+     * function goes in the values and the holders of the properties that make their own values.
+     */
+    private static final class Layout {
+        final CompactDescriptorMap<?, ?> base;
+        final CompactDescriptorMap<?, ?> target;
+        final int[] funcOffsets;
+        final DescriptorHolder<?, ?>[] propHolders;
+
+        Layout(
+                CompactDescriptorMap<?, ?> base,
+                CompactDescriptorMap<?, ?> target,
+                int[] funcOffsets,
+                DescriptorHolder<?, ?>[] propHolders) {
+            this.base = base;
+            this.target = target;
+            this.funcOffsets = funcOffsets;
+            this.propHolders = propHolders;
+        }
+    }
+
+    /** The layouts computed so far, by the map they start from. */
+    private static final class Layouts {
+        private static final int MAX = 4;
+        private volatile Layout[] entries = new Layout[0];
+
+        Layout find(CompactDescriptorMap<?, ?> base) {
+            for (var l : entries) {
+                if (l.base == base) {
+                    return l;
+                }
+            }
+            return null;
+        }
+
+        void add(Layout layout) {
+            var current = entries;
+            Layout[] next;
+            if (current.length < MAX) {
+                next = Arrays.copyOf(current, current.length + 1);
+                next[current.length] = layout;
+            } else {
+                next = new Layout[MAX];
+                System.arraycopy(current, 1, next, 0, MAX - 1);
+                next[MAX - 1] = layout;
+            }
+            entries = next;
+        }
+    }
+
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    private static Layout computeLayout(
+            CompactDescriptorMap base,
+            List<? extends FuncPropDesc<?>> funcs,
+            List<? extends PropDesc<?>> props) {
+        var names = new HashSet<Object>();
+        var builder = CompactDescriptorMap.Builder.startingWith(base);
+        for (var f : funcs) {
+            if (!names.add(f.name) || base.query(f.name, 0) != null) {
+                return null;
+            }
+            builder.withDescriptor(f.makeSlotDescriptor());
+        }
+        var descs = new ArrayList<SlotDescriptor<?, ?, ?>>();
+        for (var p : props) {
+            var d = p.makeSlotDescriptor();
+            if (d == null) {
+                break;
+            }
+            if (!names.add(p.name) || base.query(p.name, 0) != null) {
+                return null;
+            }
+            builder.withDescriptor(d);
+            descs.add(d);
+        }
+        var target = builder.build();
+        var funcOffsets = new int[funcs.size()];
+        for (int i = 0; i < funcOffsets.length; i++) {
+            funcOffsets[i] = target.query(funcs.get(i).name, 0).getOffset();
+        }
+        var propHolders = new DescriptorHolder<?, ?>[descs.size()];
+        for (int i = 0; i < propHolders.length; i++) {
+            propHolders[i] = target.query(descs.get(i).getName(), 0);
+        }
+        return new Layout(base, target, funcOffsets, propHolders);
+    }
+
+    /**
+     * Adds {@code funcs} and the leading properties of {@code props} which have fixed descriptors
+     * to {@code obj} by installing a precomputed map. Returns how many of {@code props} were added,
+     * or -1 if {@code obj}'s map is not one a layout can start from, so nothing was added.
+     */
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    private static int installLayout(
+            ScriptableObject obj,
+            Layouts layouts,
+            List<? extends FuncPropDesc<?>> funcs,
+            List<? extends PropDesc<?>> props,
+            VarScope scope,
+            Scriptable functionPrototype,
+            ContextTemplate template) {
+        if (obj instanceof IdScriptableObject || !(obj.getMap() instanceof CompactSlotMap)) {
+            return -1;
+        }
+        var map = (CompactSlotMap) obj.getMap();
+        var base = map.getDescriptors();
+        if (base.isPrivate()) {
+            return -1;
+        }
+        var layout = layouts.find(base);
+        if (layout == null) {
+            layout = computeLayout(base, funcs, props);
+            if (layout == null) {
+                return -1;
+            }
+            layouts.add(layout);
+        }
+        var values = Arrays.copyOf(map.getValues(), layout.target.getStorageSize());
+        for (int i = 0; i < layout.funcOffsets.length; i++) {
+            values[layout.funcOffsets[i]] = funcs.get(i).create(scope, functionPrototype, template);
+        }
+        var newMap =
+                SlotMapOwner.createSlotMap(
+                        (CompactDescriptorMap) layout.target,
+                        obj,
+                        values,
+                        map instanceof ThreadSafeCompactSlotMap);
+        for (var h : layout.propHolders) {
+            h.getDescriptor().populateValues(scope, (DescriptorHolder) h, newMap);
+        }
+        obj.setMap(newMap);
+        return layout.propHolders.length;
+    }
+
+    private static void putFunctions(
+            ScriptableObject obj,
+            List<? extends FuncPropDesc<?>> funcs,
+            VarScope scope,
+            Scriptable functionPrototype,
+            ContextTemplate template) {
+        for (var e : funcs) {
+            var f = e.create(scope, functionPrototype, template);
+            if (e.name instanceof String) {
+                obj.put((String) e.name, obj, f);
+                obj.setAttributes((String) e.name, e.attributes);
+            } else {
+                obj.put((SymbolKey) e.name, obj, f);
+                obj.setAttributes((SymbolKey) e.name, e.attributes);
+            }
+        }
+    }
+
+    /** Adds {@code funcs} and {@code props} to {@code obj}, in order. */
+    private static void addMembers(
+            Context cx,
+            ScriptableObject obj,
+            Layouts layouts,
+            List<? extends FuncPropDesc<?>> funcs,
+            List<? extends PropDesc<?>> props,
+            VarScope scope,
+            Scriptable functionPrototype,
+            ContextTemplate template) {
+        int done = installLayout(obj, layouts, funcs, props, scope, functionPrototype, template);
+        if (done < 0) {
+            putFunctions(obj, funcs, scope, functionPrototype, template);
+            done = 0;
+        }
+        for (int i = done; i < props.size(); i++) {
+            props.get(i).makeProp(cx, scope, obj);
+        }
     }
 
     /** Build a constructor from this descriptor, sealing it if {@code ic} says so. */
@@ -304,20 +480,7 @@ public class ClassDescriptor<T extends ScriptableObject> {
         createdStep.accept(cx, ctor);
 
         var functionPrototype = ScriptableObject.getFunctionPrototype(scope);
-        for (var e : ctorDescs) {
-            var f = e.create(scope, functionPrototype, template);
-            if (e.name instanceof String) {
-                ctor.put((String) e.name, ctor, f);
-                ctor.setAttributes((String) e.name, e.attributes);
-            } else {
-                ctor.put((SymbolKey) e.name, ctor, f); // , e.attributes);
-                ctor.setAttributes((SymbolKey) e.name, e.attributes);
-            }
-        }
-
-        for (var p : ctorProps) {
-            p.makeProp(cx, scope, ctor);
-        }
+        addMembers(cx, ctor, ctorLayouts, ctorDescs, ctorProps, scope, functionPrototype, template);
 
         if (proto != null) {
             var objProto = ScriptableObject.getObjectPrototype(scope);
@@ -325,19 +488,15 @@ public class ClassDescriptor<T extends ScriptableObject> {
                 proto.setPrototype(objProto);
             }
             proto.setAttributes("constructor", DONTENUM);
-            for (var e : protoDescs) {
-                var f = e.create(scope, functionPrototype, template);
-                if (e.name instanceof String) {
-                    proto.put((String) e.name, proto, f);
-                    proto.setAttributes((String) e.name, e.attributes);
-                } else {
-                    proto.put((SymbolKey) e.name, proto, f);
-                    proto.setAttributes((SymbolKey) e.name, e.attributes);
-                }
-            }
-            for (var p : protoProps) {
-                p.makeProp(cx, scope, proto);
-            }
+            addMembers(
+                    cx,
+                    proto,
+                    protoLayouts,
+                    protoDescs,
+                    protoProps,
+                    scope,
+                    functionPrototype,
+                    template);
         }
 
         customStep.accept(cx, ctor);
@@ -357,20 +516,8 @@ public class ClassDescriptor<T extends ScriptableObject> {
         var objProto = ScriptableObject.getObjectPrototype(scope);
         global.setPrototype(objProto);
         var functionPrototype = ScriptableObject.getFunctionPrototype(scope);
-        for (var e : ctorDescs) {
-            var f = e.create(scope, functionPrototype, template);
-            if (e.name instanceof String) {
-                global.put((String) e.name, global, f);
-                global.setAttributes((String) e.name, e.attributes);
-            } else {
-                global.put((SymbolKey) e.name, global, f); // , e.attributes);
-                global.setAttributes((SymbolKey) e.name, e.attributes);
-            }
-        }
-
-        for (var p : ctorProps) {
-            p.makeProp(cx, scope, global);
-        }
+        addMembers(
+                cx, global, ctorLayouts, ctorDescs, ctorProps, scope, functionPrototype, template);
         if (ic.isSealed()) {
             global.sealObject();
         }
