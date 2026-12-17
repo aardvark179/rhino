@@ -28,10 +28,12 @@ import org.mozilla.javascript.ArrayLikeAbstractOperations.ReduceOperation;
 import org.mozilla.javascript.BaseFunction;
 import org.mozilla.javascript.Callable;
 import org.mozilla.javascript.ClassDescriptor;
+import org.mozilla.javascript.ClassSpec;
 import org.mozilla.javascript.Constructable;
 import org.mozilla.javascript.Context;
 import org.mozilla.javascript.ExternalArrayData;
 import org.mozilla.javascript.Function;
+import org.mozilla.javascript.InitContext;
 import org.mozilla.javascript.IteratorLikeIterable;
 import org.mozilla.javascript.JSFunction;
 import org.mozilla.javascript.LambdaConstructor;
@@ -57,10 +59,10 @@ public abstract class NativeTypedArrayView<T> extends NativeArrayBufferView
         implements List<T>, RandomAccess, ExternalArrayData {
     @Serial private static final long serialVersionUID = -4963053773152251274L;
 
-    private static final ClassDescriptor DESCRIPTOR;
+    private static final ClassSpec<NativeTypedArrayView<?>> SPEC;
 
     static {
-        DESCRIPTOR =
+        SPEC =
                 new ClassDescriptor.Builder<NativeTypedArrayView<?>>(
                                 "TypedArray",
                                 0,
@@ -122,7 +124,7 @@ public abstract class NativeTypedArrayView<T> extends NativeArrayBufferView
                         .withMethod(PROTO, SymbolKey.ITERATOR, 0, NativeTypedArrayView::js_iterator)
                         .withMethod(CTOR, "from", 1, NativeTypedArrayView::js_from)
                         .withMethod(CTOR, "of", 0, NativeTypedArrayView::js_of)
-                        .build();
+                        .buildSpec();
     }
 
     static Object typeError(
@@ -344,12 +346,21 @@ public abstract class NativeTypedArrayView<T> extends NativeArrayBufferView
 
     // Actual functions
 
-    public static JSFunction init(Context cx, VarScope scope, boolean sealed) {
-        return DESCRIPTOR.buildConstructor(cx, scope, new NativeObject(), false);
+    public static JSFunction init(InitContext ic, VarScope scope) {
+        return ic.resolve(SPEC).buildConstructor(ic.getContext(), scope, new NativeObject(), false);
     }
 
-    static JSFunction initSubClass(
-            Context cx, VarScope scope, ClassDescriptor desc, boolean sealed) {
+    /**
+     * @deprecated Use {@link #init(InitContext, VarScope)} instead
+     */
+    @Deprecated
+    public static JSFunction init(Context cx, VarScope scope, boolean sealed) {
+        return init(InitContext.forContext(cx, sealed), scope);
+    }
+
+    static <T extends ScriptableObject> JSFunction initSubClass(
+            InitContext ic, VarScope scope, ClassSpec<T> spec) {
+        Context cx = ic.getContext();
         var ta =
                 (BaseFunction)
                         TopLevel.getBuiltinCtor(
@@ -357,7 +368,7 @@ public abstract class NativeTypedArrayView<T> extends NativeArrayBufferView
                                 ScriptableObject.getTopLevelScope(scope),
                                 TopLevel.Builtins.TypedArray);
         var proto = new NativeObject();
-        var ctor = desc.buildConstructor(cx, scope, proto, sealed);
+        var ctor = ic.resolve(spec).buildConstructor(ic, scope, proto);
         proto.setPrototype((Scriptable) ta.getPrototypeProperty());
         proto.setParentScope(scope);
         ctor.setPrototype(ta);

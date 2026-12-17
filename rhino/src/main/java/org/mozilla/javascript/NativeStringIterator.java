@@ -12,20 +12,16 @@ public final class NativeStringIterator extends ES6Iterator {
     @Serial private static final long serialVersionUID = 6709689999500242078L;
     private static final String ITERATOR_TAG = "StringIterator";
 
-    private static final ClassDescriptor DESCRIPTOR = ES6Iterator.makeDescriptor("String Iterator");
+    private static final ClassSpec<ES6Iterator> SPEC = ES6Iterator.makeSpec("String Iterator");
 
     static void init(InitContext ic, TopLevel scope) {
         ES6Iterator.defineLazily(
                 ic,
                 scope,
                 TopLevel.Intrinsics.StringIteratorPrototype,
-                (lcx, lscope, lsealed) ->
+                (lic, lscope) ->
                         ES6Iterator.initialize(
-                                DESCRIPTOR,
-                                lcx,
-                                (TopLevel) lscope,
-                                new NativeStringIterator(),
-                                lsealed));
+                                lic, SPEC, (TopLevel) lscope, new NativeStringIterator()));
     }
 
     /** Only for constructing the prototype object. */

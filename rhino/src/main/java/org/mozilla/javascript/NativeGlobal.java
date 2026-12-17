@@ -31,12 +31,12 @@ import org.mozilla.javascript.xml.XMLLib;
 public class NativeGlobal implements Serializable {
     static final long serialVersionUID = 6080442165748707530L;
 
-    private static final ClassDescriptor<NativeObject> DESCRIPTOR;
+    private static final ClassSpec<NativeObject> SPEC;
     private static final JSDescriptor<JSFunction> EVAL_DESCRIPTOR;
-    private static final Map<TopLevel.NativeErrors, ClassDescriptor<NativeError>> ERROR_DESCRIPTORS;
+    private static final Map<TopLevel.NativeErrors, ClassSpec<NativeError>> ERROR_SPECS;
 
     static {
-        DESCRIPTOR =
+        SPEC =
                 new ClassDescriptor.Builder<NativeObject>("globalThis")
                         .withMethod(CTOR, "decodeURI", 1, NativeGlobal::js_decodeURI)
                         .withMethod(
@@ -56,11 +56,11 @@ public class NativeGlobal implements Serializable {
                         .withProp(CTOR, "NaN", value(ScriptRuntime.NaNobj))
                         .withProp(CTOR, "Infinity", value(Double.POSITIVE_INFINITY))
                         .withProp(CTOR, "undefined", value(Undefined.instance))
-                        .build();
-        EVAL_DESCRIPTOR = DESCRIPTOR.findCtorDesc("eval");
+                        .buildSpec();
+        EVAL_DESCRIPTOR = SPEC.findCtorDesc("eval");
 
         var errorDescs =
-                new EnumMap<TopLevel.NativeErrors, ClassDescriptor<NativeError>>(
+                new EnumMap<TopLevel.NativeErrors, ClassSpec<NativeError>>(
                         TopLevel.NativeErrors.class);
         for (var e : TopLevel.NativeErrors.values()) {
             if (e == TopLevel.NativeErrors.Error) continue;
@@ -86,9 +86,9 @@ public class NativeGlobal implements Serializable {
                     e,
                     builder.withProp(PROTO, "name", value(e.name(), DONTENUM))
                             .withProp(PROTO, "message", value("", DONTENUM))
-                            .build());
+                            .buildSpec());
         }
-        ERROR_DESCRIPTORS = Map.copyOf(errorDescs);
+        ERROR_SPECS = Map.copyOf(errorDescs);
     }
 
     /**
@@ -102,7 +102,7 @@ public class NativeGlobal implements Serializable {
     public static void init(InitContext ic, TopLevel scope) {
         Context cx = ic.getContext();
         var globalThis = scope.getGlobalThis();
-        DESCRIPTOR.populateGlobal(cx, scope, globalThis, false);
+        ic.resolve(SPEC).populateGlobal(cx, scope, globalThis, false);
         scope.defineProperty("globalThis", globalThis, ScriptableObject.DONTENUM);
 
         var obj = (Scriptable) scope.get("Object", scope);
@@ -110,11 +110,9 @@ public class NativeGlobal implements Serializable {
         globalThis.setPrototype(objProto);
 
         for (var type : TopLevel.NativeErrors.values()) {
-            if (ERROR_DESCRIPTORS.containsKey(type)) {
+            if (ERROR_SPECS.containsKey(type)) {
                 scope.defineLazyError(
-                        ic,
-                        type,
-                        (lcx, lscope, lsealed) -> initError(lcx, (TopLevel) lscope, lsealed, type));
+                        ic, type, (lic, lscope) -> initError(lic, (TopLevel) lscope, type));
             }
         }
     }
@@ -124,19 +122,18 @@ public class NativeGlobal implements Serializable {
         with the 'name' property set to the name of the error.
     */
     private static JSFunction initError(
-            Context cx, TopLevel scope, boolean sealed, TopLevel.NativeErrors type) {
+            InitContext ic, TopLevel scope, TopLevel.NativeErrors type) {
+        Context cx = ic.getContext();
         Function nativeError = TopLevel.getBuiltinCtor(cx, scope, TopLevel.Builtins.Error);
         Scriptable nativeErrorProto =
                 ScriptableObject.ensureScriptable(
                         ScriptableObject.getProperty(nativeError, "prototype"));
         var errorProto = NativeError.makeProto(scope, nativeError);
-        return ERROR_DESCRIPTORS
-                .get(type)
+        return ic.resolve(ERROR_SPECS.get(type))
                 .buildConstructor(
-                        cx,
+                        ic,
                         scope,
                         errorProto,
-                        sealed,
                         (c, ctor) -> {
                             ((JSFunction) ctor).setPrototype(nativeError);
                             errorProto.setPrototype(nativeErrorProto);

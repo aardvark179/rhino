@@ -14,10 +14,10 @@ import java.io.Serial;
 public final class ES6Generator extends ScriptableObject {
     @Serial private static final long serialVersionUID = -1617667918827493330L;
 
-    private static final ClassDescriptor DESCRIPTOR;
+    private static final ClassSpec<ES6Generator> SPEC;
 
     static {
-        DESCRIPTOR =
+        SPEC =
                 new ClassDescriptor.Builder<ES6Generator>("GeneratorPrototype")
                         .withMethod(CTOR, "next", 1, ES6Generator::js_next)
                         .withMethod(CTOR, "return", 1, ES6Generator::js_return)
@@ -27,7 +27,7 @@ public final class ES6Generator extends ScriptableObject {
                                 CTOR,
                                 SymbolKey.TO_STRING_TAG,
                                 value("Generator", DONTENUM | READONLY))
-                        .build();
+                        .buildSpec();
     }
 
     private JSFunction function;
@@ -44,12 +44,12 @@ public final class ES6Generator extends ScriptableObject {
         scope.defineUnboundIntrinsic(
                 ic,
                 TopLevel.Intrinsics.GeneratorPrototype,
-                (lcx, lscope, lsealed) -> initPrototype(lcx, (TopLevel) lscope, lsealed));
+                (lic, lscope) -> initPrototype(lic, (TopLevel) lscope));
     }
 
-    private static ScriptableObject initPrototype(Context cx, TopLevel scope, boolean sealed) {
+    private static ScriptableObject initPrototype(InitContext ic, TopLevel scope) {
         NativeObject prototype = new NativeObject();
-        DESCRIPTOR.populateGlobal(cx, scope, prototype, sealed);
+        ic.resolve(SPEC).populateGlobal(ic, scope, prototype);
         prototype.setPrototype(TopLevel.getBuiltinPrototype(scope, TopLevel.Builtins.Iterator));
         return prototype;
     }

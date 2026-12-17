@@ -25,10 +25,10 @@ public class NativePromise extends ScriptableObject {
         REJECT
     }
 
-    private static final ClassDescriptor DESCRIPTOR;
+    private static final ClassSpec<NativePromise> SPEC;
 
     static {
-        DESCRIPTOR =
+        SPEC =
                 new ClassDescriptor.Builder<NativePromise>(
                                 "Promise",
                                 1,
@@ -50,7 +50,7 @@ public class NativePromise extends ScriptableObject {
                                 SymbolKey.TO_STRING_TAG,
                                 value("Promise", DONTENUM | READONLY))
                         .withProp(CTOR, SymbolKey.SPECIES, ScriptRuntimeES6::symbolSpecies)
-                        .build();
+                        .buildSpec();
     }
 
     private State state = State.PENDING;
@@ -62,8 +62,16 @@ public class NativePromise extends ScriptableObject {
     private ArrayList<ReactionCall> fulfillReactions = new ArrayList<>();
     private ArrayList<ReactionCall> rejectReactions = new ArrayList<>();
 
+    public static Object init(InitContext ic, VarScope scope) {
+        return ic.resolve(SPEC).buildConstructor(ic, scope, new NativeObject());
+    }
+
+    /**
+     * @deprecated Use {@link #init(InitContext, VarScope)} instead
+     */
+    @Deprecated
     public static Object init(Context cx, VarScope scope, boolean sealed) {
-        return DESCRIPTOR.buildConstructor(cx, scope, new NativeObject(), sealed);
+        return init(InitContext.forContext(cx, sealed), scope);
     }
 
     private static Scriptable constructor(

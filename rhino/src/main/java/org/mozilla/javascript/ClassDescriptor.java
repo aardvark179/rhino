@@ -22,8 +22,8 @@ import org.mozilla.javascript.ScriptableObject.LambdaSetterFunction;
  * A descriptor for a constructor and its prototype methods which can then be used to build a real
  * constructor function and prototype during standard object initialisation. This should be built by
  * creating a {@link Builder} and using the methods there to declare the required methods. This
- * should normally be done once during static initialisation of a class and then utilised when
- * initialising within a scope.
+ * should normally be done once during static initialisation of a class, as a {@link ClassSpec}, and
+ * then utilised when initialising within a scope.
  *
  * <p>For example:
  *
@@ -31,11 +31,11 @@ import org.mozilla.javascript.ScriptableObject.LambdaSetterFunction;
  * final class NativeBoolean extends ScriptableObject {
  *   private static final String CLASS_NAME = "Boolean";
  *
- *   private static final ClassDescriptor DESCRIPTOR;
+ *   private static final ClassSpec<NativeBoolean> SPEC;
  *
  *   static {
- *       DESCRIPTOR =
- *               new ClassDescriptor.Builder(
+ *       SPEC =
+ *               new ClassDescriptor.Builder<NativeBoolean>(
  *                               CLASS_NAME,
  *                               1,
  *                               NativeBoolean::js_constructorFunc,
@@ -43,15 +43,20 @@ import org.mozilla.javascript.ScriptableObject.LambdaSetterFunction;
  *                       .withMethod(PROTO, "toString", 0, NativeBoolean::js_toString)
  *                       .withMethod(PROTO, "toSource", 0, NativeBoolean::js_toSource)
  *                       .withMethod(PROTO, "valueOf", 0, NativeBoolean::js_valueOf)
- *                       .build();
+ *                       .buildSpec();
+ *   }
  *
- *   static void init(VarScope scope, boolean sealed) {
+ *   static JSFunction init(InitContext ic, VarScope scope) {
  *       // Boolean is an unusual object in that the prototype is itself a Boolean
- *       var constructor = DESCRIPTOR.buildConstructor(scope, new NativeBoolean(false), sealed);
+ *       return ic.resolve(SPEC).buildConstructor(ic, scope, new NativeBoolean(false));
  *   }
  * </pre>
  *
- * Properties can be defined using the {@link Builder#withProp(Destination, String,
+ * A member which only exists from some language version is declared after {@link
+ * Builder#fromVersion(int)}, and the {@link ClassSpec} is resolved into the descriptor for a
+ * configuration by {@link InitContext#resolve(ClassSpec)}.
+ *
+ * <p>Properties can be defined using the {@link Builder#withProp(Destination, String,
  * LambdaGetterFunction, LambdaSetterFunction, int)} and the others with similar names. These either
  * take lambda getter and setter functions which will be converted into function objects at the
  * point the context is initialised, or take {@link ValueCreator}s which can populate a value

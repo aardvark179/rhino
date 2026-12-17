@@ -19,10 +19,10 @@ final class NativeBigInt extends ScriptableObject {
 
     private static final String CLASS_NAME = "BigInt";
 
-    private static final ClassDescriptor DESCRIPTOR;
+    private static final ClassSpec<NativeBigInt> SPEC;
 
     static {
-        DESCRIPTOR =
+        SPEC =
                 new ClassDescriptor.Builder<NativeBigInt>(
                                 CLASS_NAME,
                                 1,
@@ -38,13 +38,13 @@ final class NativeBigInt extends ScriptableObject {
                                 PROTO,
                                 SymbolKey.TO_STRING_TAG,
                                 value(CLASS_NAME, DONTENUM | READONLY))
-                        .build();
+                        .buildSpec();
     }
 
     private final BigInteger bigIntValue;
 
-    static Object init(Context cx, VarScope scope, boolean sealed) {
-        return DESCRIPTOR.buildConstructor(cx, scope, new NativeObject(), sealed);
+    static Object init(InitContext ic, VarScope scope) {
+        return ic.resolve(SPEC).buildConstructor(ic, scope, new NativeObject());
     }
 
     NativeBigInt(BigInteger bigInt) {

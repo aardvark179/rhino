@@ -19,7 +19,7 @@ public final class NativeArrayIterator extends ES6Iterator {
     @Serial private static final long serialVersionUID = 3370645355934941865L;
     private static final String ITERATOR_TAG = "ArrayIterator";
 
-    private static final ClassDescriptor DESCRIPTOR = ES6Iterator.makeDescriptor("Array Iterator");
+    private static final ClassSpec<ES6Iterator> SPEC = ES6Iterator.makeSpec("Array Iterator");
 
     private ARRAY_ITERATOR_TYPE type;
 
@@ -28,13 +28,9 @@ public final class NativeArrayIterator extends ES6Iterator {
                 ic,
                 scope,
                 TopLevel.Intrinsics.ArrayIteratorPrototype,
-                (lcx, lscope, lsealed) ->
+                (lic, lscope) ->
                         ES6Iterator.initialize(
-                                DESCRIPTOR,
-                                lcx,
-                                (TopLevel) lscope,
-                                new NativeArrayIterator(),
-                                lsealed));
+                                lic, SPEC, (TopLevel) lscope, new NativeArrayIterator()));
     }
 
     /** Only for constructing the prototype object. */

@@ -12,7 +12,9 @@ import static org.mozilla.javascript.ClassDescriptor.Destination.PROTO;
 
 import java.io.Serial;
 import org.mozilla.javascript.ClassDescriptor;
+import org.mozilla.javascript.ClassSpec;
 import org.mozilla.javascript.Context;
+import org.mozilla.javascript.InitContext;
 import org.mozilla.javascript.JSFunction;
 import org.mozilla.javascript.LambdaConstructor;
 import org.mozilla.javascript.NativeObject;
@@ -33,10 +35,10 @@ public class NativeUint8Array extends NativeTypedArrayView<Integer> {
 
     private static final String CLASS_NAME = "Uint8Array";
 
-    private static final ClassDescriptor DESCRIPTOR;
+    private static final ClassSpec<NativeUint8Array> SPEC;
 
     static {
-        DESCRIPTOR =
+        SPEC =
                 new ClassDescriptor.Builder<NativeUint8Array>(
                                 CLASS_NAME,
                                 3,
@@ -51,7 +53,7 @@ public class NativeUint8Array extends NativeTypedArrayView<Integer> {
                         .withMethod(PROTO, "setFromHex", 1, NativeUint8Array::js_setFromHex)
                         .withMethod(PROTO, "toBase64", 0, NativeUint8Array::js_toBase64)
                         .withMethod(PROTO, "toHex", 0, NativeUint8Array::js_toHex)
-                        .build();
+                        .buildSpec();
     }
 
     public NativeUint8Array() {}
@@ -69,8 +71,16 @@ public class NativeUint8Array extends NativeTypedArrayView<Integer> {
         return CLASS_NAME;
     }
 
+    public static JSFunction init(InitContext ic, VarScope scope) {
+        return NativeTypedArrayView.initSubClass(ic, scope, SPEC);
+    }
+
+    /**
+     * @deprecated Use {@link #init(InitContext, VarScope)} instead
+     */
+    @Deprecated
     public static JSFunction init(Context cx, VarScope scope, boolean sealed) {
-        return NativeTypedArrayView.initSubClass(cx, scope, DESCRIPTOR, sealed);
+        return init(InitContext.forContext(cx, sealed), scope);
     }
 
     @Override

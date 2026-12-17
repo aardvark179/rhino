@@ -34,21 +34,21 @@ public final class NativeJSON extends ScriptableObject {
 
     private static final int MAX_STRINGIFY_GAP_LENGTH = 10;
 
-    private static final ClassDescriptor DESCRIPTION;
+    private static final ClassSpec<NativeJSON> SPEC;
 
     static {
-        DESCRIPTION =
+        SPEC =
                 new ClassDescriptor.Builder<NativeJSON>(JSON_TAG)
                         .withMethod(CTOR, "parse", 2, NativeJSON::parse)
                         .withMethod(CTOR, "stringify", 3, NativeJSON::stringify)
                         .withProp(CTOR, "toSource", value("JSON"))
                         .withProp(
                                 CTOR, SymbolKey.TO_STRING_TAG, value(JSON_TAG, DONTENUM | READONLY))
-                        .build();
+                        .buildSpec();
     }
 
-    static Object init(Context cx, VarScope scope, boolean sealed) {
-        return DESCRIPTION.populateGlobal(cx, scope, new NativeJSON(), sealed);
+    static Object init(InitContext ic, VarScope scope) {
+        return ic.resolve(SPEC).populateGlobal(ic, scope, new NativeJSON());
     }
 
     private NativeJSON() {}

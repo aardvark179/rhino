@@ -7,7 +7,7 @@
 package org.mozilla.javascript.regexp;
 
 import java.io.Serial;
-import org.mozilla.javascript.ClassDescriptor;
+import org.mozilla.javascript.ClassSpec;
 import org.mozilla.javascript.Context;
 import org.mozilla.javascript.ES6Iterator;
 import org.mozilla.javascript.InitContext;
@@ -22,8 +22,8 @@ public final class NativeRegExpStringIterator extends ES6Iterator {
     @Serial private static final long serialVersionUID = -1622794465605583044L;
     private static final String ITERATOR_TAG = "RegExpStringIterator";
 
-    private static final ClassDescriptor DESCRIPTOR =
-            ES6Iterator.makeDescriptor("RegExp String Iterator");
+    private static final ClassSpec<ES6Iterator> SPEC =
+            ES6Iterator.makeSpec("RegExp String Iterator");
 
     private Scriptable regexp;
     private String string;
@@ -37,13 +37,9 @@ public final class NativeRegExpStringIterator extends ES6Iterator {
                 ic,
                 (TopLevel) scope,
                 TopLevel.Intrinsics.RegExpStringIteratorPrototype,
-                (lcx, lscope, lsealed) ->
+                (lic, lscope) ->
                         ES6Iterator.initialize(
-                                DESCRIPTOR,
-                                lcx,
-                                (TopLevel) lscope,
-                                new NativeRegExpStringIterator(),
-                                lsealed));
+                                lic, SPEC, (TopLevel) lscope, new NativeRegExpStringIterator()));
     }
 
     /** Only for constructing the prototype object. */

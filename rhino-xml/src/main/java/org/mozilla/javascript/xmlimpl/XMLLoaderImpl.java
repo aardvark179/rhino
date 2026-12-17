@@ -21,7 +21,10 @@ public class XMLLoaderImpl implements XMLLoader {
     }
 
     private static void defineBuiltin(InitContext ic, TopLevel scope, TopLevel.Builtins type) {
-        scope.defineLazyBuiltin(ic, type, (cx, s, sl) -> XMLLibImpl.initBuiltin(cx, s, sl, type));
+        scope.defineLazyBuiltin(
+                ic,
+                type,
+                (lic, s) -> XMLLibImpl.initBuiltin(lic.getContext(), s, lic.isSealed(), type));
     }
 
     @Override

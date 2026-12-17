@@ -75,7 +75,7 @@ public class NativeArray extends ScriptableObject implements List {
         "values"
     };
 
-    private static final ClassDescriptor<NativeArray> DESCRIPTOR;
+    private static final ClassSpec<NativeArray> SPEC;
     public static final JSDescriptor<JSFunction> ITERATOR_DESCRIPTOR;
     private static final BuiltInDescriptor<NativeArray> LENGTH_DESCRIPTOR =
             builtInDesc(
@@ -87,7 +87,7 @@ public class NativeArray extends ScriptableObject implements List {
                     DONTENUM | PERMANENT);
 
     static {
-        DESCRIPTOR =
+        SPEC =
                 new ClassDescriptor.Builder<NativeArray>(
                                 CLASS_NAME,
                                 1,
@@ -170,8 +170,8 @@ public class NativeArray extends ScriptableObject implements List {
                         .withProp(PROTO, SymbolKey.ITERATOR, alias("values", DONTENUM))
                         .withProp(CTOR, SymbolKey.SPECIES, ScriptRuntimeES6::symbolSpecies)
                         .withProp(PROTO, SymbolKey.UNSCOPABLES, NativeArray::makeUnscopables)
-                        .build();
-        ITERATOR_DESCRIPTOR = DESCRIPTOR.findProtoDesc(SymbolKey.ITERATOR);
+                        .buildSpec();
+        ITERATOR_DESCRIPTOR = SPEC.findProtoDesc(SymbolKey.ITERATOR);
     }
 
     private static BuiltInJSCodeExec<JSFunction> forCtor(BuiltInJSCodeExec<JSFunction> code) {
@@ -182,8 +182,8 @@ public class NativeArray extends ScriptableObject implements List {
         };
     }
 
-    static JSFunction init(Context cx, VarScope scope, boolean sealed) {
-        return DESCRIPTOR.buildConstructor(cx, scope, new NativeArray(0), sealed);
+    static JSFunction init(InitContext ic, VarScope scope) {
+        return ic.resolve(SPEC).buildConstructor(ic, scope, new NativeArray(0));
     }
 
     static int getMaximumInitialCapacity() {

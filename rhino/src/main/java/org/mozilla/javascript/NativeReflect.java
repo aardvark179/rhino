@@ -24,10 +24,10 @@ final class NativeReflect extends ScriptableObject {
 
     private static final String REFLECT_TAG = "Reflect";
 
-    private static final ClassDescriptor DESCRIPTOR;
+    private static final ClassSpec<NativeReflect> SPEC;
 
     static {
-        DESCRIPTOR =
+        SPEC =
                 new ClassDescriptor.Builder<NativeReflect>(REFLECT_TAG)
                         .withMethod(CTOR, "apply", 3, NativeReflect::apply)
                         .withMethod(CTOR, "construct", 2, NativeReflect::construct)
@@ -50,11 +50,19 @@ final class NativeReflect extends ScriptableObject {
                                 CTOR,
                                 SymbolKey.TO_STRING_TAG,
                                 value(REFLECT_TAG, DONTENUM | READONLY))
-                        .build();
+                        .buildSpec();
     }
 
+    public static Object init(InitContext ic, VarScope scope) {
+        return ic.resolve(SPEC).populateGlobal(ic, scope, new NativeObject());
+    }
+
+    /**
+     * @deprecated Use {@link #init(InitContext, VarScope)} instead
+     */
+    @Deprecated
     public static Object init(Context cx, VarScope scope, boolean sealed) {
-        return DESCRIPTOR.populateGlobal(cx, scope, new NativeObject(), sealed);
+        return init(InitContext.forContext(cx, sealed), scope);
     }
 
     private NativeReflect() {}

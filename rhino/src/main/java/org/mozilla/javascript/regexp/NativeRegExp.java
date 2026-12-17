@@ -31,6 +31,7 @@ import org.mozilla.javascript.AbstractEcmaStringOperations.ReplacementOperation;
 import org.mozilla.javascript.BuiltInDescriptor;
 import org.mozilla.javascript.Callable;
 import org.mozilla.javascript.ClassDescriptor;
+import org.mozilla.javascript.ClassSpec;
 import org.mozilla.javascript.Constructable;
 import org.mozilla.javascript.Context;
 import org.mozilla.javascript.Function;
@@ -165,7 +166,7 @@ public class NativeRegExp extends ScriptableObject {
 
     private static final int ANCHOR_BOL = -2;
 
-    private static final ClassDescriptor<NativeRegExp> DESCRIPTOR;
+    private static final ClassSpec<NativeRegExp> SPEC;
     private static final JSDescriptor<JSFunction> EXEC_DESCRIPTOR;
 
     private static final BuiltInDescriptor<NativeRegExp> LASTINDEX_DESCRIPTOR =
@@ -177,7 +178,7 @@ public class NativeRegExp extends ScriptableObject {
                     DONTENUM | PERMANENT);
 
     static {
-        DESCRIPTOR =
+        SPEC =
                 makeCtorBuilder()
                         .withMethod(PROTO, "compile", 2, NativeRegExp::js_compile)
                         .withMethod(PROTO, "toString", 0, NativeRegExp::js_toString)
@@ -260,8 +261,8 @@ public class NativeRegExp extends ScriptableObject {
                                                 (realThis(c, "").re.flags & JSREG_UNICODE) != 0),
                                 null,
                                 DONTENUM | READONLY)
-                        .build();
-        EXEC_DESCRIPTOR = DESCRIPTOR.findProtoDesc("exec");
+                        .buildSpec();
+        EXEC_DESCRIPTOR = SPEC.findProtoDesc("exec");
     }
 
     static Object init(InitContext ic, VarScope scope) {
@@ -269,7 +270,7 @@ public class NativeRegExp extends ScriptableObject {
         NativeRegExp proto = NativeRegExpInstantiator.withLanguageVersion(ic.getLanguageVersion());
         proto.re = compileRE(cx, "", null, false);
 
-        return DESCRIPTOR.buildConstructor(cx, scope, proto, ic.isSealed());
+        return ic.resolve(SPEC).buildConstructor(ic, scope, proto);
     }
 
     static ClassDescriptor.Builder<NativeRegExp> makeCtorBuilder() {

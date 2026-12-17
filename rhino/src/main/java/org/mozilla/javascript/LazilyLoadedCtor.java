@@ -61,7 +61,7 @@ public final class LazilyLoadedCtor<T extends PropHolder<T>> implements Serializ
             SlotMapOwner<T> scope,
             String propertyName,
             boolean privileged,
-            Initializable initializer) {
+            ConfigAwareInitializable initializer) {
         this(ic.getTemplate(), scope, propertyName, ic.isSealed(), privileged, initializer);
     }
 

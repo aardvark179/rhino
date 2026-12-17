@@ -15,8 +15,10 @@ import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import org.mozilla.javascript.AbstractEcmaObjectOperations;
 import org.mozilla.javascript.ClassDescriptor;
+import org.mozilla.javascript.ClassSpec;
 import org.mozilla.javascript.Constructable;
 import org.mozilla.javascript.Context;
+import org.mozilla.javascript.InitContext;
 import org.mozilla.javascript.JSFunction;
 import org.mozilla.javascript.LambdaConstructor;
 import org.mozilla.javascript.NativeObject;
@@ -67,11 +69,11 @@ public class NativeArrayBuffer extends ScriptableObject {
     public static final String ARRAY_CLASS_NAME = "ArrayBuffer";
     public static final String SHARED_CLASS_NAME = "SharedArrayBuffer";
 
-    private static final ClassDescriptor ARRAY_DESCRIPTOR;
-    private static final ClassDescriptor SHARED_ARRAY_DESCRIPTOR;
+    private static final ClassSpec<NativeArrayBuffer> ARRAY_SPEC;
+    private static final ClassSpec<NativeArrayBuffer> SHARED_ARRAY_SPEC;
 
     static {
-        ARRAY_DESCRIPTOR =
+        ARRAY_SPEC =
                 new ClassDescriptor.Builder<NativeArrayBuffer>(
                                 ARRAY_CLASS_NAME, 1, NativeArrayBuffer::js_constructor)
                         .withMethod(CTOR, "isView", 1, NativeArrayBuffer::js_isView)
@@ -103,9 +105,9 @@ public class NativeArrayBuffer extends ScriptableObject {
                                 SymbolKey.TO_STRING_TAG,
                                 value(ARRAY_CLASS_NAME, DONTENUM | READONLY))
                         .withProp(CTOR, SymbolKey.SPECIES, ScriptRuntimeES6::symbolSpecies)
-                        .build();
+                        .buildSpec();
 
-        SHARED_ARRAY_DESCRIPTOR =
+        SHARED_ARRAY_SPEC =
                 new ClassDescriptor.Builder<NativeArrayBuffer>(
                                 SHARED_CLASS_NAME, 1, NativeArrayBuffer::js_sharedConstructor)
                         .withMethod(CTOR, "isView", 1, NativeArrayBuffer::js_isView)
@@ -134,7 +136,7 @@ public class NativeArrayBuffer extends ScriptableObject {
                                 SymbolKey.TO_STRING_TAG,
                                 value(SHARED_CLASS_NAME, DONTENUM | READONLY))
                         .withProp(CTOR, SymbolKey.SPECIES, ScriptRuntimeES6::symbolSpecies)
-                        .build();
+                        .buildSpec();
     }
 
     /** The actual buffer, with limit set to the maximum allocated size. */
@@ -150,12 +152,28 @@ public class NativeArrayBuffer extends ScriptableObject {
         return shared ? SHARED_CLASS_NAME : ARRAY_CLASS_NAME;
     }
 
-    public static Object init(Context cx, VarScope scope, boolean sealed) {
-        return ARRAY_DESCRIPTOR.buildConstructor(cx, scope, new NativeObject(), sealed);
+    public static Object init(InitContext ic, VarScope scope) {
+        return ic.resolve(ARRAY_SPEC).buildConstructor(ic, scope, new NativeObject());
     }
 
+    public static Object initShared(InitContext ic, VarScope scope) {
+        return ic.resolve(SHARED_ARRAY_SPEC).buildConstructor(ic, scope, new NativeObject());
+    }
+
+    /**
+     * @deprecated Use {@link #init(InitContext, VarScope)} instead
+     */
+    @Deprecated
+    public static Object init(Context cx, VarScope scope, boolean sealed) {
+        return init(InitContext.forContext(cx, sealed), scope);
+    }
+
+    /**
+     * @deprecated Use {@link #initShared(InitContext, VarScope)} instead
+     */
+    @Deprecated
     public static Object initShared(Context cx, VarScope scope, boolean sealed) {
-        return SHARED_ARRAY_DESCRIPTOR.buildConstructor(cx, scope, new NativeObject(), sealed);
+        return initShared(InitContext.forContext(cx, sealed), scope);
     }
 
     /** Create an empty buffer. */

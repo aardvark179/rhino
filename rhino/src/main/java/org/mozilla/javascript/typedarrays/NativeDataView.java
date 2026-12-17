@@ -15,7 +15,9 @@ import java.math.BigInteger;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import org.mozilla.javascript.ClassDescriptor;
+import org.mozilla.javascript.ClassSpec;
 import org.mozilla.javascript.Context;
+import org.mozilla.javascript.InitContext;
 import org.mozilla.javascript.JSFunction;
 import org.mozilla.javascript.LambdaConstructor;
 import org.mozilla.javascript.NativeObject;
@@ -35,10 +37,10 @@ public class NativeDataView extends NativeArrayBufferView {
 
     public static final String CLASS_NAME = "DataView";
 
-    public static final ClassDescriptor DESCRIPTOR;
+    public static final ClassSpec<NativeDataView> SPEC;
 
     static {
-        DESCRIPTOR =
+        SPEC =
                 new ClassDescriptor.Builder<NativeDataView>(
                                 CLASS_NAME,
                                 1,
@@ -72,7 +74,7 @@ public class NativeDataView extends NativeArrayBufferView {
                         .withMethod(PROTO, "setUint32", 2, NativeDataView::js_setUint32)
                         .withMethod(PROTO, "setBigInt64", 2, NativeDataView::js_setBigInt64)
                         .withMethod(PROTO, "setBigUint64", 2, NativeDataView::js_setBigUint64)
-                        .build();
+                        .buildSpec();
     }
 
     private final boolean autoLength;
@@ -92,8 +94,16 @@ public class NativeDataView extends NativeArrayBufferView {
         return CLASS_NAME;
     }
 
+    public static Object init(InitContext ic, VarScope scope) {
+        return ic.resolve(SPEC).buildConstructor(ic, scope, new NativeObject());
+    }
+
+    /**
+     * @deprecated Use {@link #init(InitContext, VarScope)} instead
+     */
+    @Deprecated
     public static Object init(Context cx, VarScope scope, boolean sealed) {
-        return DESCRIPTOR.buildConstructor(cx, scope, new NativeObject(), sealed);
+        return init(InitContext.forContext(cx, sealed), scope);
     }
 
     private static NativeDataView realThis(Object thisObj) {

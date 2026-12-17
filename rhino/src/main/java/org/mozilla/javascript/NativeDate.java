@@ -37,10 +37,10 @@ final class NativeDate extends ScriptableObject {
 
     private static final String CLASS_NAME = "Date";
     private static final String js_NaN_date_str = "Invalid Date";
-    private static final ClassDescriptor DESCRIPTOR;
+    private static final ClassSpec<NativeDate> SPEC;
 
     static {
-        DESCRIPTOR =
+        SPEC =
                 new ClassDescriptor.Builder<NativeDate>(
                                 CLASS_NAME,
                                 7,
@@ -101,7 +101,7 @@ final class NativeDate extends ScriptableObject {
                         .withMethod(PROTO, "toISOString", 0, NativeDate::js_toISOString)
                         .withMethod(PROTO, "toJSON", 1, NativeDate::js_toJSON)
                         .withMethod(PROTO, SymbolKey.TO_PRIMITIVE, 1, NativeDate::js_toPrimitive)
-                        .build();
+                        .buildSpec();
     }
 
     static void init(InitContext ic, TopLevel scope) {
@@ -109,12 +109,12 @@ final class NativeDate extends ScriptableObject {
         scope.defineLazyBuiltin(
                 ic,
                 TopLevel.Builtins.Date,
-                (lcx, lscope, lsealed) ->
-                        DESCRIPTOR.buildConstructor(
-                                lcx,
-                                lscope,
-                                es6 ? new NativeObject() : new NativeDate(Double.NaN),
-                                lsealed));
+                (lic, lscope) ->
+                        lic.resolve(SPEC)
+                                .buildConstructor(
+                                        lic,
+                                        lscope,
+                                        es6 ? new NativeObject() : new NativeDate(Double.NaN)));
     }
 
     private NativeDate() {}

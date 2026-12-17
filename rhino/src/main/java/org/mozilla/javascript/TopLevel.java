@@ -358,7 +358,7 @@ public class TopLevel extends ScopeObject {
     }
 
     /** As above, but the initializer will see the configuration of {@code ic}. */
-    public void defineLazyBuiltin(InitContext ic, Builtins type, Initializable init) {
+    public void defineLazyBuiltin(InitContext ic, Builtins type, ConfigAwareInitializable init) {
         var lazy = new LazilyLoadedCtor<>(ic, this, type.name(), true, init);
         ctors.put(type, BuiltinEntry.lazy(lazy));
     }
@@ -369,7 +369,7 @@ public class TopLevel extends ScopeObject {
     }
 
     /** As above, but the initializer will see the configuration of {@code ic}. */
-    public void defineUnboundBuiltin(InitContext ic, Builtins type, Initializable init) {
+    public void defineUnboundBuiltin(InitContext ic, Builtins type, ConfigAwareInitializable init) {
         ctors.put(type, BuiltinEntry.unbound(this, ic.isSealed(), ic.getTemplate(), init));
     }
 
@@ -379,7 +379,7 @@ public class TopLevel extends ScopeObject {
     }
 
     /** Define a lazily initialized native error constructor. */
-    void defineLazyError(InitContext ic, NativeErrors type, Initializable init) {
+    void defineLazyError(InitContext ic, NativeErrors type, ConfigAwareInitializable init) {
         var lazy = new LazilyLoadedCtor<>(ic, this, type.name(), true, init);
         errors.put(type, BuiltinEntry.lazy(lazy));
     }
@@ -389,7 +389,7 @@ public class TopLevel extends ScopeObject {
      * name. The global property and the cache share the same initializer, so the value is only
      * built once, when either is first used.
      */
-    void defineLazyIntrinsic(InitContext ic, Intrinsics type, Initializable init) {
+    void defineLazyIntrinsic(InitContext ic, Intrinsics type, ConfigAwareInitializable init) {
         var lazy = new LazilyLoadedCtor<>(ic, this, type.name(), true, init);
         intrinsics.put(type, BuiltinEntry.lazy(lazy));
     }
@@ -400,7 +400,8 @@ public class TopLevel extends ScopeObject {
     }
 
     /** As above, but the initializer will see the configuration of {@code ic}. */
-    public void defineUnboundIntrinsic(InitContext ic, Intrinsics type, Initializable init) {
+    public void defineUnboundIntrinsic(
+            InitContext ic, Intrinsics type, ConfigAwareInitializable init) {
         intrinsics.put(type, BuiltinEntry.unbound(this, ic.isSealed(), ic.getTemplate(), init));
     }
 

@@ -31,7 +31,7 @@ public class NativeFinalizationRegistry extends ScriptableObject {
     private static final long serialVersionUID = 1L;
     private static final String CLASS_NAME = "FinalizationRegistry";
 
-    private static final ClassDescriptor<NativeFinalizationRegistry> DESCRIPTOR;
+    private static final ClassSpec<NativeFinalizationRegistry> SPEC;
 
     private final Callable cleanupCallback;
     private final VarScope parentScope;
@@ -50,7 +50,7 @@ public class NativeFinalizationRegistry extends ScriptableObject {
             Collections.synchronizedMap(new WeakHashMap<>());
 
     static {
-        DESCRIPTOR =
+        SPEC =
                 new ClassDescriptor.Builder<NativeFinalizationRegistry>(
                                 CLASS_NAME, 1, NativeFinalizationRegistry::jsConstructor)
                         .withMethod(PROTO, "register", 2, NativeFinalizationRegistry::register)
@@ -59,12 +59,12 @@ public class NativeFinalizationRegistry extends ScriptableObject {
                                 PROTO,
                                 SymbolKey.TO_STRING_TAG,
                                 value(CLASS_NAME, DONTENUM | READONLY))
-                        .build();
+                        .buildSpec();
     }
 
     /** Initialize FinalizationRegistry constructor and prototype. */
-    static JSFunction init(Context cx, VarScope s, boolean sealed) {
-        return DESCRIPTOR.buildConstructor(cx, s, new NativeObject(), sealed);
+    static JSFunction init(InitContext ic, VarScope s) {
+        return ic.resolve(SPEC).buildConstructor(ic, s, new NativeObject());
     }
 
     /** JavaScript constructor implementation. */

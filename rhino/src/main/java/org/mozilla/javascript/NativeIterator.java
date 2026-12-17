@@ -26,12 +26,12 @@ public final class NativeIterator extends ScriptableObject {
     private static final String STOP_ITERATION = "StopIteration";
     public static final String ITERATOR_PROPERTY_NAME = "__iterator__";
 
-    private static final ClassDescriptor DESCRIPTOR;
+    private static final ClassSpec<NativeIterator> SPEC;
 
-    private static final ClassDescriptor STOP_ITER_DESCRIPTOR;
+    private static final ClassSpec<NativeObject> STOP_ITER_SPEC;
 
     static {
-        DESCRIPTOR =
+        SPEC =
                 new ClassDescriptor.Builder<NativeIterator>(
                                 CLASS_NAME,
                                 2,
@@ -40,8 +40,10 @@ public final class NativeIterator extends ScriptableObject {
                         .withMethod(PROTO, "next", 0, NativeIterator::js_next)
                         .withMethod(
                                 PROTO, ITERATOR_PROPERTY_NAME, 1, NativeIterator::js_iteratorMethod)
-                        .build();
-        STOP_ITER_DESCRIPTOR = new ClassDescriptor.Builder(STOP_ITERATION, 0, null, null).build();
+                        .buildSpec();
+        STOP_ITER_SPEC =
+                new ClassDescriptor.Builder<NativeObject>(STOP_ITERATION, 0, null, null)
+                        .buildSpec();
     }
 
     static void init(InitContext ic, TopLevel scope) {
@@ -49,8 +51,8 @@ public final class NativeIterator extends ScriptableObject {
             scope.defineLazyBuiltin(
                     ic,
                     TopLevel.Builtins.Iterator,
-                    (lcx, lscope, lsealed) ->
-                            DESCRIPTOR.buildConstructor(lcx, lscope, new NativeObject(), lsealed));
+                    (lic, lscope) ->
+                            lic.resolve(SPEC).buildConstructor(lic, lscope, new NativeObject()));
         }
 
         // Generator
@@ -66,9 +68,9 @@ public final class NativeIterator extends ScriptableObject {
         scope.defineLazyIntrinsic(
                 ic,
                 TopLevel.Intrinsics.StopIteration,
-                (lcx, lscope, lsealed) ->
-                        STOP_ITER_DESCRIPTOR.populateGlobal(
-                                lcx, lscope, new StopIteration(), lsealed));
+                (lic, lscope) ->
+                        lic.resolve(STOP_ITER_SPEC)
+                                .populateGlobal(lic, lscope, new StopIteration()));
     }
 
     /** Only for constructing the prototype object. */

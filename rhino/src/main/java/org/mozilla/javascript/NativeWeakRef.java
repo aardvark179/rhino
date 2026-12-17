@@ -14,14 +14,14 @@ import java.lang.ref.WeakReference;
 public class NativeWeakRef extends ScriptableObject {
     private static final String CLASS_NAME = "WeakRef";
 
-    private static final ClassDescriptor DESCRIPTOR;
+    private static final ClassSpec<NativeWeakRef> SPEC;
 
     private boolean instanceOfWeakRef = false;
 
     private final WeakReference<Object> target;
 
     static {
-        DESCRIPTOR =
+        SPEC =
                 new ClassDescriptor.Builder<NativeWeakRef>(
                                 CLASS_NAME, 1, NativeWeakRef::js_constructor)
                         .withMethod(PROTO, "deref", 0, NativeWeakRef::deref)
@@ -29,11 +29,11 @@ public class NativeWeakRef extends ScriptableObject {
                                 PROTO,
                                 SymbolKey.TO_STRING_TAG,
                                 value(CLASS_NAME, DONTENUM | READONLY))
-                        .build();
+                        .buildSpec();
     }
 
-    static JSFunction init(Context cx, VarScope s, boolean sealed) {
-        return DESCRIPTOR.buildConstructor(cx, s, new NativeObject(), sealed);
+    static JSFunction init(InitContext ic, VarScope s) {
+        return ic.resolve(SPEC).buildConstructor(ic, s, new NativeObject());
     }
 
     @Override

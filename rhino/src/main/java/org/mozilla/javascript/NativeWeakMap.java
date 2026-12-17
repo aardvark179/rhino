@@ -28,10 +28,10 @@ public class NativeWeakMap extends ScriptableObject {
 
     private static final String CLASS_NAME = "WeakMap";
 
-    private static final ClassDescriptor DESCRIPTOR;
+    private static final ClassSpec<NativeWeakMap> SPEC;
 
     static {
-        DESCRIPTOR =
+        SPEC =
                 new ClassDescriptor.Builder<NativeWeakMap>(
                                 CLASS_NAME,
                                 0,
@@ -46,7 +46,7 @@ public class NativeWeakMap extends ScriptableObject {
                                 SymbolKey.TO_STRING_TAG,
                                 value(CLASS_NAME, DONTENUM | READONLY))
                         .withProp(CTOR, SymbolKey.SPECIES, ScriptRuntimeES6::symbolSpecies)
-                        .build();
+                        .buildSpec();
     }
 
     private boolean instanceOfWeakMap = false;
@@ -55,8 +55,8 @@ public class NativeWeakMap extends ScriptableObject {
 
     private static final Object NULL_VALUE = new Object();
 
-    static Object init(Context cx, VarScope scope, boolean sealed) {
-        return DESCRIPTOR.buildConstructor(cx, scope, new NativeObject(), sealed);
+    static Object init(InitContext ic, VarScope scope) {
+        return ic.resolve(SPEC).buildConstructor(ic, scope, new NativeObject());
     }
 
     @Override

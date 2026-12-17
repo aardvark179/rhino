@@ -19,10 +19,10 @@ public class NativeCallSite extends ScriptableObject {
 
     private ScriptStackElement element;
 
-    private static final ClassDescriptor DESCRIPTOR;
+    private static final ClassSpec<NativeCallSite> SPEC;
 
     static {
-        DESCRIPTOR =
+        SPEC =
                 new ClassDescriptor.Builder<NativeCallSite>(
                                 "CallSite",
                                 0,
@@ -42,11 +42,11 @@ public class NativeCallSite extends ScriptableObject {
                         .withMethod(PROTO, "isNative", 0, NativeCallSite::js_isNative)
                         .withMethod(PROTO, "isConstructor", 0, NativeCallSite::js_isConstructor)
                         .withMethod(PROTO, "toString", 0, NativeCallSite::js_toString)
-                        .build();
+                        .buildSpec();
     }
 
-    static JSFunction init(Context cx, VarScope scope, boolean sealed) {
-        return DESCRIPTOR.buildConstructor(cx, scope, new NativeCallSite(), sealed);
+    static JSFunction init(InitContext ic, VarScope scope) {
+        return ic.resolve(SPEC).buildConstructor(ic, scope, new NativeCallSite());
     }
 
     private NativeCallSite() {}

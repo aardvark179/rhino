@@ -19,25 +19,25 @@ import java.io.Serial;
 public final class NativeGenerator extends ScriptableObject {
     @Serial private static final long serialVersionUID = -1383456283657974338L;
 
-    private static final ClassDescriptor DESCRIPTOR;
+    private static final ClassSpec<NativeGenerator> SPEC;
 
     static {
-        DESCRIPTOR =
+        SPEC =
                 new ClassDescriptor.Builder<NativeGenerator>("LegacyGeneratorPrototype")
                         .withMethod(CTOR, "close", 1, NativeGenerator::js_close)
                         .withMethod(CTOR, "next", 1, NativeGenerator::js_next)
                         .withMethod(CTOR, "send", 0, NativeGenerator::js_send)
                         .withMethod(CTOR, "throw", 0, NativeGenerator::js_throw)
                         .withMethod(CTOR, "__iterator__", 1, NativeGenerator::js_iterator)
-                        .build();
+                        .buildSpec();
     }
 
     static void init(InitContext ic, TopLevel scope) {
         scope.defineUnboundIntrinsic(
                 ic,
                 TopLevel.Intrinsics.LegacyGeneratorPrototype,
-                (lcx, lscope, lsealed) ->
-                        DESCRIPTOR.populateGlobal(lcx, lscope, new NativeGenerator(), lsealed));
+                (lic, lscope) ->
+                        lic.resolve(SPEC).populateGlobal(lic, lscope, new NativeGenerator()));
     }
 
     /** Only for constructing the prototype object. */

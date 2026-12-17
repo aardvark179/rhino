@@ -39,10 +39,10 @@ final class NativeError extends ScriptableObject {
     private RhinoException stackProvider;
     private Object stack;
 
-    private static final ClassDescriptor DESCRIPTOR;
+    private static final ClassSpec<NativeError> SPEC;
 
     static {
-        DESCRIPTOR =
+        SPEC =
                 new ClassDescriptor.Builder<NativeError>(
                                 ERROR_TAG,
                                 1,
@@ -56,7 +56,7 @@ final class NativeError extends ScriptableObject {
                         .withProp(PROTO, "message", value("", DONTENUM))
                         .withProp(PROTO, "fileName", value("", DONTENUM))
                         .withProp(PROTO, "lineNumber", value(0, DONTENUM))
-                        .build();
+                        .buildSpec();
     }
 
     static Object js_constructor(
@@ -85,8 +85,8 @@ final class NativeError extends ScriptableObject {
         return js_isError(args);
     }
 
-    static JSFunction init(Context cx, VarScope scope, boolean sealed) {
-        var ctor = DESCRIPTOR.buildConstructor(cx, scope, new NativeObject(), sealed);
+    static JSFunction init(InitContext ic, VarScope scope) {
+        var ctor = ic.resolve(SPEC).buildConstructor(ic, scope, new NativeObject());
 
         ProtoProps protoProps = new ProtoProps();
         ((ScriptableObject) ctor.getPrototypeProperty()).associateValue(ProtoProps.KEY, protoProps);

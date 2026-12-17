@@ -174,21 +174,17 @@ public class NativeJavaMap extends NativeJavaObject {
         @Serial private static final long serialVersionUID = -6354388021424261488L;
         private static final String ITERATOR_TAG = "JavaMapIterator";
 
-        private static final ClassDescriptor DESCRIPTOR =
-                ES6Iterator.makeDescriptor("Java Map Iterator");
+        private static final ClassSpec<ES6Iterator> SPEC =
+                ES6Iterator.makeSpec("Java Map Iterator");
 
         static void init(InitContext ic, TopLevel scope) {
             ES6Iterator.defineLazily(
                     ic,
                     scope,
                     TopLevel.Intrinsics.JavaMapIteratorPrototype,
-                    (lcx, lscope, lsealed) ->
+                    (lic, lscope) ->
                             ES6Iterator.initialize(
-                                    DESCRIPTOR,
-                                    lcx,
-                                    (TopLevel) lscope,
-                                    new NativeJavaMapIterator(),
-                                    lsealed));
+                                    lic, SPEC, (TopLevel) lscope, new NativeJavaMapIterator()));
         }
 
         /** Only for constructing the prototype object. */

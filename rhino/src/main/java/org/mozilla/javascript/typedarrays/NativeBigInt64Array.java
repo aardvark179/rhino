@@ -13,7 +13,9 @@ import static org.mozilla.javascript.ClassDescriptor.Destination.PROTO;
 import java.io.Serial;
 import java.math.BigInteger;
 import org.mozilla.javascript.ClassDescriptor;
+import org.mozilla.javascript.ClassSpec;
 import org.mozilla.javascript.Context;
+import org.mozilla.javascript.InitContext;
 import org.mozilla.javascript.JSFunction;
 import org.mozilla.javascript.ScriptRuntime;
 import org.mozilla.javascript.ScriptRuntimeES6;
@@ -32,10 +34,10 @@ public class NativeBigInt64Array extends NativeBigIntArrayView {
     private static final String CLASS_NAME = "BigInt64Array";
     private static final int BYTES_PER_ELEMENT = 8;
 
-    private static final ClassDescriptor DESCRIPTOR;
+    private static final ClassSpec<NativeBigInt64Array> SPEC;
 
     static {
-        DESCRIPTOR =
+        SPEC =
                 new ClassDescriptor.Builder<NativeBigInt64Array>(
                                 CLASS_NAME,
                                 3,
@@ -44,7 +46,7 @@ public class NativeBigInt64Array extends NativeBigIntArrayView {
                         .withProp(CTOR, "BYTES_PER_ELEMENT", value(8))
                         .withProp(PROTO, "BYTES_PER_ELEMENT", value(8))
                         .withProp(CTOR, SymbolKey.SPECIES, ScriptRuntimeES6::symbolSpecies)
-                        .build();
+                        .buildSpec();
     }
 
     public NativeBigInt64Array() {}
@@ -62,8 +64,16 @@ public class NativeBigInt64Array extends NativeBigIntArrayView {
         return CLASS_NAME;
     }
 
+    public static JSFunction init(InitContext ic, VarScope scope) {
+        return NativeTypedArrayView.initSubClass(ic, scope, SPEC);
+    }
+
+    /**
+     * @deprecated Use {@link #init(InitContext, VarScope)} instead
+     */
+    @Deprecated
     public static JSFunction init(Context cx, VarScope scope, boolean sealed) {
-        return NativeTypedArrayView.initSubClass(cx, scope, DESCRIPTOR, sealed);
+        return init(InitContext.forContext(cx, sealed), scope);
     }
 
     @Override

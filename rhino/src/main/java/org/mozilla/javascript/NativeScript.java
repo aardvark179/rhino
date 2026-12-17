@@ -28,10 +28,10 @@ class NativeScript extends BaseFunction {
 
     private static final String SCRIPT_TAG = "Script";
 
-    private static final ClassDescriptor DESCRIPTOR;
+    private static final ClassSpec<NativeScript> SPEC;
 
     static {
-        DESCRIPTOR =
+        SPEC =
                 new ClassDescriptor.Builder<NativeScript>(
                                 SCRIPT_TAG,
                                 1,
@@ -40,12 +40,12 @@ class NativeScript extends BaseFunction {
                         .withMethod(PROTO, "toString", 0, NativeScript::js_toString)
                         .withMethod(PROTO, "exec", 0, NativeScript::js_exec)
                         .withMethod(PROTO, "compile", 0, NativeScript::js_compile)
-                        .build();
+                        .buildSpec();
     }
 
-    static JSFunction initLambda(Context cx, VarScope scope, boolean sealed) {
+    static JSFunction initLambda(InitContext ic, VarScope scope) {
         var proto = new NativeScript(null);
-        return DESCRIPTOR.buildConstructor(cx, scope, proto, sealed);
+        return ic.resolve(SPEC).buildConstructor(ic, scope, proto);
     }
 
     /**
@@ -53,7 +53,7 @@ class NativeScript extends BaseFunction {
      */
     @Deprecated
     static void init(VarScope scope, boolean sealed) {
-        initLambda(Context.getContext(), scope, sealed);
+        initLambda(InitContext.forContext(Context.getContext(), sealed), scope);
     }
 
     private NativeScript(Script script) {

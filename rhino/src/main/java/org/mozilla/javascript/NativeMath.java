@@ -41,10 +41,10 @@ final class NativeMath extends ScriptableObject {
     private static final double LG6 = 1.5313837699209373e-01;
     private static final double LG7 = 1.4798198605116586e-01;
 
-    private static final ClassDescriptor DESCRIPTOR;
+    private static final ClassSpec<NativeMath> SPEC;
 
     static {
-        DESCRIPTOR =
+        SPEC =
                 new ClassDescriptor.Builder<NativeMath>(MATH_TAG)
                         .withProp(CTOR, "toSource", value("Math"))
                         .withMethod(CTOR, "abs", 1, NativeMath::abs)
@@ -92,11 +92,11 @@ final class NativeMath extends ScriptableObject {
                         .withProp(CTOR, "SQRT1_2", value(SQRT1_2))
                         .withProp(CTOR, "SQRT2", value(SQRT2))
                         .withProp(CTOR, SymbolKey.TO_STRING_TAG, value("Math", DONTENUM | READONLY))
-                        .build();
+                        .buildSpec();
     }
 
-    static Object init(Context cx, VarScope scope, boolean sealed) {
-        return DESCRIPTOR.populateGlobal(cx, scope, new NativeMath(), sealed);
+    static Object init(InitContext ic, VarScope scope) {
+        return ic.resolve(SPEC).populateGlobal(ic, scope, new NativeMath());
     }
 
     private NativeMath() {}

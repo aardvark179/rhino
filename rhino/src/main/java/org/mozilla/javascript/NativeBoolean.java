@@ -20,10 +20,10 @@ final class NativeBoolean extends ScriptableObject {
 
     private static final String CLASS_NAME = "Boolean";
 
-    private static final ClassDescriptor DESCRIPTOR;
+    private static final ClassSpec<NativeBoolean> SPEC;
 
     static {
-        DESCRIPTOR =
+        SPEC =
                 new ClassDescriptor.Builder<NativeBoolean>(
                                 CLASS_NAME,
                                 1,
@@ -32,14 +32,14 @@ final class NativeBoolean extends ScriptableObject {
                         .withMethod(PROTO, "toString", 0, NativeBoolean::js_toString)
                         .withMethod(PROTO, "toSource", 0, NativeBoolean::js_toSource)
                         .withMethod(PROTO, "valueOf", 0, NativeBoolean::js_valueOf)
-                        .build();
+                        .buildSpec();
     }
 
     private final boolean booleanValue;
 
-    static JSFunction init(Context cx, VarScope scope, boolean sealed) {
+    static JSFunction init(InitContext ic, VarScope scope) {
         // Boolean is an unusual object in that the prototype is itself a Boolean
-        return DESCRIPTOR.buildConstructor(cx, scope, new NativeBoolean(false), sealed);
+        return ic.resolve(SPEC).buildConstructor(ic, scope, new NativeBoolean(false));
     }
 
     NativeBoolean(boolean b) {

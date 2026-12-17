@@ -14,24 +14,32 @@ public final class NativeContinuation extends ScriptableObject implements Functi
 
     private static final String CLASS_NAME = "Continuation";
 
-    private static final ClassDescriptor<NativeContinuation> DESCRIPTOR;
+    private static final ClassSpec<NativeContinuation> SPEC;
     private static final JSDescriptor<JSFunction> CTOR_DESCRIPTOR;
 
     static {
-        DESCRIPTOR =
+        SPEC =
                 new ClassDescriptor.Builder<NativeContinuation>(
                                 CLASS_NAME,
                                 0,
                                 NativeContinuation::js_constructor,
                                 NativeContinuation::js_constructor)
-                        .build();
-        CTOR_DESCRIPTOR = DESCRIPTOR.ctorDesc();
+                        .buildSpec();
+        CTOR_DESCRIPTOR = SPEC.ctorDesc();
     }
 
     private Object implementation;
 
+    public static JSFunction init(InitContext ic, VarScope scope) {
+        return ic.resolve(SPEC).buildConstructor(ic, scope, new NativeContinuation());
+    }
+
+    /**
+     * @deprecated Use {@link #init(InitContext, VarScope)} instead
+     */
+    @Deprecated
     public static JSFunction init(Context cx, VarScope scope, boolean sealed) {
-        return DESCRIPTOR.buildConstructor(cx, scope, new NativeContinuation(), sealed);
+        return init(InitContext.forContext(cx, sealed), scope);
     }
 
     private static Object js_constructor(

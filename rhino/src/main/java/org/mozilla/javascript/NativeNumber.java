@@ -40,10 +40,10 @@ final class NativeNumber extends ScriptableObject {
     private static final double MIN_SAFE_INTEGER = -MAX_SAFE_INTEGER;
     private static final double EPSILON = 2.220446049250313e-16;
 
-    private static final ClassDescriptor DESCRIPTOR;
+    private static final ClassSpec<NativeNumber> SPEC;
 
     static {
-        DESCRIPTOR =
+        SPEC =
                 new ClassDescriptor.Builder<NativeNumber>(
                                 CLASS_NAME,
                                 1,
@@ -86,13 +86,13 @@ final class NativeNumber extends ScriptableObject {
                         .withMethod(PROTO, "toFixed", 1, NativeNumber::js_toFixed)
                         .withMethod(PROTO, "toExponential", 1, NativeNumber::js_toExponential)
                         .withMethod(PROTO, "toPrecision", 1, NativeNumber::js_toPrecision)
-                        .build();
+                        .buildSpec();
     }
 
     private final double doubleValue;
 
-    static JSFunction init(Context cx, VarScope scope, boolean sealed) {
-        return DESCRIPTOR.buildConstructor(cx, scope, new NativeNumber(0.0), sealed);
+    static JSFunction init(InitContext ic, VarScope scope) {
+        return ic.resolve(SPEC).buildConstructor(ic, scope, new NativeNumber(0.0));
     }
 
     NativeNumber(double number) {

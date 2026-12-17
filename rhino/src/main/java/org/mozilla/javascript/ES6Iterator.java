@@ -28,6 +28,23 @@ public abstract class ES6Iterator extends ScriptableObject {
                 .build();
     }
 
+    public static ClassSpec<ES6Iterator> makeSpec(String tag) {
+        return new ClassDescriptor.Builder<ES6Iterator>(tag)
+                .withMethod(CTOR, "next", 0, ES6Iterator::js_next)
+                .withProp(CTOR, SymbolKey.TO_STRING_TAG, value(tag, DONTENUM | READONLY))
+                .buildSpec();
+    }
+
+    public static ScriptableObject initialize(
+            InitContext ic, ClassSpec<ES6Iterator> spec, TopLevel scope, ScriptableObject obj) {
+        var proto = ic.resolve(spec).populateGlobal(ic, scope, obj);
+        var iteratorPrototype = NativeES2025Iterator.getIteratorPrototype(scope);
+        if (iteratorPrototype != null) {
+            proto.setPrototype(iteratorPrototype);
+        }
+        return proto;
+    }
+
     public static ScriptableObject initialize(
             ClassDescriptor desc,
             Context cx,
@@ -54,7 +71,10 @@ public abstract class ES6Iterator extends ScriptableObject {
 
     /** As above, but the initializer will see the configuration of {@code ic}. */
     public static void defineLazily(
-            InitContext ic, TopLevel scope, TopLevel.Intrinsics type, Initializable init) {
+            InitContext ic,
+            TopLevel scope,
+            TopLevel.Intrinsics type,
+            ConfigAwareInitializable init) {
         scope.defineUnboundIntrinsic(ic, type, init);
     }
 

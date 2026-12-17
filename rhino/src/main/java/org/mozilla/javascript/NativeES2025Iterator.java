@@ -34,13 +34,13 @@ public final class NativeES2025Iterator extends ScriptableObject {
 
     private static final Object DONE = new Object();
 
-    private static final ClassDescriptor<NativeES2025Iterator> DESCRIPTOR;
-    private static final ClassDescriptor<NativeES2025Iterator> HIDDEN_PROTO_DESCRIPTOR;
-    private static final ClassDescriptor<NativeES2025Iterator> HELPER_DESCRIPTOR;
-    private static final ClassDescriptor<NativeES2025Iterator> WRAP_DESCRIPTOR;
+    private static final ClassSpec<NativeES2025Iterator> SPEC;
+    private static final ClassSpec<NativeES2025Iterator> HIDDEN_PROTO_SPEC;
+    private static final ClassSpec<NativeES2025Iterator> HELPER_SPEC;
+    private static final ClassSpec<NativeES2025Iterator> WRAP_SPEC;
 
     static {
-        DESCRIPTOR =
+        SPEC =
                 new ClassDescriptor.Builder<NativeES2025Iterator>(
                                 CLASS_NAME,
                                 0,
@@ -60,12 +60,12 @@ public final class NativeES2025Iterator extends ScriptableObject {
                         .withMethod(PROTO, "some", 1, NativeES2025Iterator::js_some)
                         .withMethod(PROTO, "every", 1, NativeES2025Iterator::js_every)
                         .withMethod(PROTO, "find", 1, NativeES2025Iterator::js_find)
-                        .build();
-        HIDDEN_PROTO_DESCRIPTOR =
+                        .buildSpec();
+        HIDDEN_PROTO_SPEC =
                 new ClassDescriptor.Builder<NativeES2025Iterator>("IteratorPrototype")
                         .withMethod(CTOR, SymbolKey.ITERATOR, 0, NativeES2025Iterator::js_iterator)
-                        .build();
-        HELPER_DESCRIPTOR =
+                        .buildSpec();
+        HELPER_SPEC =
                 new ClassDescriptor.Builder<NativeES2025Iterator>("IteratorHelperPrototype")
                         .withMethod(CTOR, "next", 0, NativeES2025Iterator::js_helperNext)
                         .withMethod(CTOR, "return", 0, NativeES2025Iterator::js_helperReturn)
@@ -73,12 +73,12 @@ public final class NativeES2025Iterator extends ScriptableObject {
                                 CTOR,
                                 SymbolKey.TO_STRING_TAG,
                                 value(HELPER_TAG, DONTENUM | READONLY))
-                        .build();
-        WRAP_DESCRIPTOR =
+                        .buildSpec();
+        WRAP_SPEC =
                 new ClassDescriptor.Builder<NativeES2025Iterator>("WrapForValidIteratorPrototype")
                         .withMethod(CTOR, "next", 0, NativeES2025Iterator::js_wrapNext)
                         .withMethod(CTOR, "return", 0, NativeES2025Iterator::js_wrapReturn)
-                        .build();
+                        .buildSpec();
     }
 
     static void init(InitContext ic, TopLevel scope) {
@@ -86,64 +86,64 @@ public final class NativeES2025Iterator extends ScriptableObject {
             scope.defineUnboundIntrinsic(
                     ic,
                     TopLevel.Intrinsics.IteratorPrototype,
-                    (lcx, lscope, lsealed) ->
-                            HIDDEN_PROTO_DESCRIPTOR.populateGlobal(
-                                    lcx, lscope, new NativeObject(), lsealed));
+                    (lic, lscope) ->
+                            lic.resolve(HIDDEN_PROTO_SPEC)
+                                    .populateGlobal(lic, lscope, new NativeObject()));
             return;
         }
 
         scope.defineLazyBuiltin(
                 ic,
                 TopLevel.Builtins.Iterator,
-                (lcx, lscope, lsealed) -> initConstructor(lcx, (TopLevel) lscope, lsealed));
+                (lic, lscope) -> initConstructor(lic, (TopLevel) lscope));
         scope.defineUnboundIntrinsic(
                 ic,
                 TopLevel.Intrinsics.IteratorPrototype,
-                (lcx, lscope, lsealed) ->
+                (lic, lscope) ->
                         TopLevel.getBuiltinPrototype(
                                 (TopLevel) lscope, TopLevel.Builtins.Iterator));
         scope.defineUnboundIntrinsic(
                 ic,
                 TopLevel.Intrinsics.IteratorHelperPrototype,
-                (lcx, lscope, lsealed) -> initPrototype(lcx, lscope, lsealed, HELPER_DESCRIPTOR));
+                (lic, lscope) -> initPrototype(lic, lscope, HELPER_SPEC));
         scope.defineUnboundIntrinsic(
                 ic,
                 TopLevel.Intrinsics.WrapForValidIteratorPrototype,
-                (lcx, lscope, lsealed) -> initPrototype(lcx, lscope, lsealed, WRAP_DESCRIPTOR));
+                (lic, lscope) -> initPrototype(lic, lscope, WRAP_SPEC));
     }
 
-    private static JSFunction initConstructor(Context cx, TopLevel scope, boolean sealed) {
+    private static JSFunction initConstructor(InitContext ic, TopLevel scope) {
         NativeObject proto = new NativeObject();
-        return DESCRIPTOR.buildConstructor(
-                cx,
-                scope,
-                proto,
-                sealed,
-                (c, ctor) -> {
-                    proto.defineProperty(
-                            c,
-                            scope,
-                            "constructor",
-                            (thisObj) -> ctor,
-                            (owner, value) ->
-                                    setterThatIgnoresPrototypeProperties(
-                                            owner, proto, "constructor", value),
-                            DONTENUM);
-                    proto.defineProperty(
-                            c,
-                            scope,
-                            SymbolKey.TO_STRING_TAG,
-                            (thisObj) -> CLASS_NAME,
-                            (owner, value) ->
-                                    setterThatIgnoresPrototypeProperties(
-                                            owner, proto, SymbolKey.TO_STRING_TAG, value),
-                            DONTENUM);
-                });
+        return ic.resolve(SPEC)
+                .buildConstructor(
+                        ic,
+                        scope,
+                        proto,
+                        (c, ctor) -> {
+                            proto.defineProperty(
+                                    c,
+                                    scope,
+                                    "constructor",
+                                    (thisObj) -> ctor,
+                                    (owner, value) ->
+                                            setterThatIgnoresPrototypeProperties(
+                                                    owner, proto, "constructor", value),
+                                    DONTENUM);
+                            proto.defineProperty(
+                                    c,
+                                    scope,
+                                    SymbolKey.TO_STRING_TAG,
+                                    (thisObj) -> CLASS_NAME,
+                                    (owner, value) ->
+                                            setterThatIgnoresPrototypeProperties(
+                                                    owner, proto, SymbolKey.TO_STRING_TAG, value),
+                                    DONTENUM);
+                        });
     }
 
     private static ScriptableObject initPrototype(
-            Context cx, VarScope scope, boolean sealed, ClassDescriptor desc) {
-        var proto = desc.populateGlobal(cx, scope, new NativeObject(), sealed);
+            InitContext ic, VarScope scope, ClassSpec<NativeES2025Iterator> spec) {
+        var proto = ic.resolve(spec).populateGlobal(ic, scope, new NativeObject());
         proto.setPrototype(getIteratorPrototype(scope));
         return proto;
     }

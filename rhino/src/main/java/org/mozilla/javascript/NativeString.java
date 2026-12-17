@@ -46,7 +46,7 @@ final class NativeString extends ScriptableObject {
 
     private final CharSequence string;
 
-    private static final ClassDescriptor DESCRIPTOR;
+    private static final ClassSpec<NativeString> SPEC;
 
     private static final SlotMapDescriptor<Scriptable, NativeString> BASIC_MAP =
             startingWith(
@@ -58,7 +58,7 @@ final class NativeString extends ScriptableObject {
                     .build();
 
     static {
-        DESCRIPTOR =
+        SPEC =
                 new ClassDescriptor.Builder<NativeString>(
                                 CLASS_NAME,
                                 1,
@@ -160,7 +160,7 @@ final class NativeString extends ScriptableObject {
                         .withMethod(PROTO, "padEnd", 1, NativeString::js_padEnd)
                         .withMethod(PROTO, "isWellFormed", 0, NativeString::js_isWellFormed)
                         .withMethod(PROTO, "toWellFormed", 0, NativeString::js_toWellFormed)
-                        .build();
+                        .buildSpec();
     }
 
     private static BuiltInJSCodeExec<JSFunction> forCtor(BuiltInJSCodeExec<JSFunction> code) {
@@ -179,8 +179,8 @@ final class NativeString extends ScriptableObject {
         };
     }
 
-    static JSFunction init(Context cx, VarScope scope, boolean sealed) {
-        return DESCRIPTOR.buildConstructor(cx, scope, new NativeString(""), sealed);
+    static JSFunction init(InitContext ic, VarScope scope) {
+        return ic.resolve(SPEC).buildConstructor(ic, scope, new NativeString(""));
     }
 
     NativeString(CharSequence s) {

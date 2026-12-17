@@ -26,10 +26,10 @@ public class NativeWeakSet extends ScriptableObject {
 
     private static final String CLASS_NAME = "WeakSet";
 
-    private static final ClassDescriptor DESCRIPTOR;
+    private static final ClassSpec<NativeWeakSet> SPEC;
 
     static {
-        DESCRIPTOR =
+        SPEC =
                 new ClassDescriptor.Builder<NativeWeakSet>(
                                 CLASS_NAME,
                                 0,
@@ -43,15 +43,15 @@ public class NativeWeakSet extends ScriptableObject {
                                 SymbolKey.TO_STRING_TAG,
                                 value(CLASS_NAME, DONTENUM | READONLY))
                         .withProp(CTOR, SymbolKey.SPECIES, ScriptRuntimeES6::symbolSpecies)
-                        .build();
+                        .buildSpec();
     }
 
     private boolean instanceOfWeakSet = false;
 
     private transient WeakHashMap<Object, Boolean> map = new WeakHashMap<>();
 
-    static Object init(Context cx, VarScope scope, boolean sealed) {
-        return DESCRIPTOR.buildConstructor(cx, scope, new NativeObject(), sealed);
+    static Object init(InitContext ic, VarScope scope) {
+        return ic.resolve(SPEC).buildConstructor(ic, scope, new NativeObject());
     }
 
     @Override

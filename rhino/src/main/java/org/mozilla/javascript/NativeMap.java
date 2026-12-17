@@ -19,11 +19,11 @@ public class NativeMap extends ScriptableObject {
     private static final String CLASS_NAME = "Map";
     static final String ITERATOR_TAG = "Map Iterator";
 
-    private static final ClassDescriptor DESCRIPTOR;
-    private static final ClassDescriptor ITER_DESCRIPTOR = ES6Iterator.makeDescriptor(ITERATOR_TAG);
+    private static final ClassSpec<NativeMap> SPEC;
+    private static final ClassSpec<ES6Iterator> ITER_SPEC = ES6Iterator.makeSpec(ITERATOR_TAG);
 
     static {
-        DESCRIPTOR =
+        SPEC =
                 new ClassDescriptor.Builder<NativeMap>(
                                 CLASS_NAME,
                                 0,
@@ -57,7 +57,7 @@ public class NativeMap extends ScriptableObject {
                                 SymbolKey.TO_STRING_TAG,
                                 value(CLASS_NAME, DONTENUM | READONLY))
                         .withProp(CTOR, SymbolKey.SPECIES, ScriptRuntimeES6::symbolSpecies)
-                        .build();
+                        .buildSpec();
     }
 
     private final Hashtable entries = new Hashtable();
@@ -69,17 +69,16 @@ public class NativeMap extends ScriptableObject {
                 ic,
                 scope,
                 TopLevel.Intrinsics.MapIteratorPrototype,
-                (lcx, lscope, lsealed) ->
+                (lic, lscope) ->
                         ES6Iterator.initialize(
-                                ITER_DESCRIPTOR,
-                                lcx,
+                                lic,
+                                ITER_SPEC,
                                 (TopLevel) lscope,
-                                new NativeCollectionIterator(ITERATOR_TAG),
-                                lsealed));
+                                new NativeCollectionIterator(ITERATOR_TAG)));
     }
 
-    static Object init(Context cx, VarScope scope, boolean sealed) {
-        return DESCRIPTOR.buildConstructor(cx, scope, new NativeObject(), sealed);
+    static Object init(InitContext ic, VarScope scope) {
+        return ic.resolve(SPEC).buildConstructor(ic, scope, new NativeObject());
     }
 
     @Override

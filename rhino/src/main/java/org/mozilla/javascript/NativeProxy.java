@@ -43,17 +43,17 @@ class NativeProxy extends ScriptableObject {
     private static final String TRAP_APPLY = "apply";
     private static final String TRAP_CONSTRUCT = "construct";
 
-    private static final ClassDescriptor DESCRIPTOR;
+    private static final ClassSpec<NativeProxy> SPEC;
 
     static {
-        DESCRIPTOR =
+        SPEC =
                 new ClassDescriptor.Builder<NativeProxy>(
                                 PROXY_TAG,
                                 2,
                                 ClassDescriptor.typeError(),
                                 NativeProxy::js_constructor)
                         .withMethod(CTOR, "revocable", 2, NativeProxy::revocable)
-                        .build();
+                        .buildSpec();
     }
 
     private ScriptableObject targetObj;
@@ -96,8 +96,16 @@ class NativeProxy extends ScriptableObject {
         }
     }
 
+    public static Object init(InitContext ic, VarScope scope) {
+        return ic.resolve(SPEC).buildConstructor(ic, scope, null);
+    }
+
+    /**
+     * @deprecated Use {@link #init(InitContext, VarScope)} instead
+     */
+    @Deprecated
     public static Object init(Context cx, VarScope scope, boolean sealed) {
-        return DESCRIPTOR.buildConstructor(cx, scope, null, sealed);
+        return init(InitContext.forContext(cx, sealed), scope);
     }
 
     private NativeProxy(ScriptableObject target, Scriptable handler) {

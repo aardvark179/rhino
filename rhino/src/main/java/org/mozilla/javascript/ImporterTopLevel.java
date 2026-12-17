@@ -51,7 +51,7 @@ import java.util.ArrayList;
 public class ImporterTopLevel extends TopLevel {
     @Serial private static final long serialVersionUID = -9095380847465315412L;
 
-    private static final ClassDescriptor DESCRIPTOR;
+    private static final ClassSpec<NativeObject> SPEC;
 
     static {
         var builder =
@@ -63,7 +63,7 @@ public class ImporterTopLevel extends TopLevel {
                         .withMethod(PROTO, "importClass", 1, ImporterTopLevel::js_importClass)
                         .withMethod(PROTO, "importPackage", 1, ImporterTopLevel::js_importPackage);
 
-        DESCRIPTOR = builder.build();
+        SPEC = builder.buildSpec();
     }
 
     public static class ImporterGlobalThis extends TopLevel.GlobalThis {
@@ -145,7 +145,7 @@ public class ImporterTopLevel extends TopLevel {
     }
 
     public static void init(Context cx, VarScope scope, boolean sealed, boolean isTopScope) {
-        var ctor = initConstructor(cx, scope, sealed);
+        var ctor = initConstructor(InitContext.forContext(cx, sealed), scope);
         ScriptableObject.defineProperty(scope, "JavaImporter", ctor, ScriptableObject.DONTENUM);
         var proto = (Scriptable) ctor.getPrototypeProperty();
 
@@ -155,8 +155,8 @@ public class ImporterTopLevel extends TopLevel {
         }
     }
 
-    static JSFunction initConstructor(Context cx, VarScope scope, boolean sealed) {
-        return DESCRIPTOR.buildConstructor(cx, scope, new NativeObject(), sealed);
+    static JSFunction initConstructor(InitContext ic, VarScope scope) {
+        return ic.resolve(SPEC).buildConstructor(ic, scope, new NativeObject());
     }
 
     public void initStandardObjects(Context cx, boolean sealed) {

@@ -322,7 +322,8 @@ public class ScriptRuntime {
         }
 
         if (languageVersion >= Context.VERSION_ES6) {
-            scope.defineLazyBuiltin(ic, TopLevel.Builtins.Symbol, NativeSymbol::init);
+            scope.defineLazyBuiltin(
+                    ic, TopLevel.Builtins.Symbol, ConfigAwareInitializable.of(NativeSymbol::init));
             scope.defineLazyBuiltin(ic, TopLevel.Builtins.Map, NativeMap::init);
             NativeMap.initIterator(ic, scope);
             scope.defineLazyBuiltin(ic, TopLevel.Builtins.Promise, NativePromise::init);
@@ -375,14 +376,17 @@ public class ScriptRuntime {
 
         // These initializers define their properties themselves and return null, which is the
         // legacy initialization behavior of the lazy loading mechanism
-        Initializable topPackage =
-                (lcx, lscope, lsealed) -> {
-                    NativeJavaTopPackage.init(lcx, lscope, lsealed);
+        ConfigAwareInitializable topPackage =
+                (lic, lscope) -> {
+                    NativeJavaTopPackage.init(lic.getContext(), lscope, lic.isSealed());
                     return null;
                 };
         new LazilyLoadedCtor<>(ic, s, "Packages", true, topPackage);
         new LazilyLoadedCtor<>(ic, s, "getClass", true, topPackage);
-        s.defineLazyBuiltin(ic, TopLevel.Builtins.JavaAdapter, JavaAdapter::initLazily);
+        s.defineLazyBuiltin(
+                ic,
+                TopLevel.Builtins.JavaAdapter,
+                ConfigAwareInitializable.of(JavaAdapter::initLazily));
         new LazilyLoadedCtor<>(ic, s, "JavaImporter", true, ImporterTopLevel::initConstructor);
 
         for (String packageName : getTopPackageNames()) {

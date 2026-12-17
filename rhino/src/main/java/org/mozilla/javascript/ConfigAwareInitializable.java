@@ -14,6 +14,11 @@ package org.mozilla.javascript;
 public interface ConfigAwareInitializable extends Initializable {
     Object initialize(InitContext ic, VarScope scope);
 
+    /** Adapts an initializer which does not read the configuration. */
+    static ConfigAwareInitializable of(Initializable initializer) {
+        return (ic, scope) -> initializer.initialize(ic.getContext(), scope, ic.isSealed());
+    }
+
     @Override
     default Object initialize(Context cx, VarScope scope, boolean sealed) {
         return initialize(InitContext.forContext(cx, sealed), scope);
