@@ -2,6 +2,7 @@ package org.mozilla.javascript.benchmarks;
 
 import java.util.concurrent.TimeUnit;
 import org.mozilla.javascript.Context;
+import org.mozilla.javascript.ContextFactory;
 import org.mozilla.javascript.Function;
 import org.mozilla.javascript.ScriptRuntime;
 import org.mozilla.javascript.TopLevel;
@@ -50,6 +51,30 @@ public class StartupBenchmark {
         }
     }
 
+    @State(Scope.Thread)
+    public static class ThreadSafeState {
+        Context cx;
+
+        @Setup(Level.Trial)
+        public void setup() {
+            var factory =
+                    new ContextFactory() {
+                        @Override
+                        protected boolean hasFeature(Context c, int featureIndex) {
+                            return featureIndex == Context.FEATURE_THREAD_SAFE_OBJECTS
+                                    || super.hasFeature(c, featureIndex);
+                        }
+                    };
+            cx = factory.enterContext();
+            cx.setLanguageVersion(Context.VERSION_ES6);
+        }
+
+        @TearDown(Level.Trial)
+        public void tearDown() {
+            cx.close();
+        }
+    }
+
     @Benchmark
     public Object startUpRhino() {
         try (Context cx = Context.enter()) {
@@ -75,6 +100,16 @@ public class StartupBenchmark {
     @Benchmark
     public Object initSafeStandardObjectsSealed(VersionState state) {
         return state.cx.initSafeStandardObjects(null, true);
+    }
+
+    @Benchmark
+    public Object initStandardObjectsThreadSafe(ThreadSafeState state) {
+        return state.cx.initStandardObjects();
+    }
+
+    @Benchmark
+    public Object initSafeStandardObjectsThreadSafe(ThreadSafeState state) {
+        return state.cx.initSafeStandardObjects();
     }
 
     @Benchmark
