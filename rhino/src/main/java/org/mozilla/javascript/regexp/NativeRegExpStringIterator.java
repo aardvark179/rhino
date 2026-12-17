@@ -22,7 +22,7 @@ public final class NativeRegExpStringIterator extends ES6Iterator {
     private static final String ITERATOR_TAG = "RegExpStringIterator";
 
     private static final ClassDescriptor DESCRIPTOR =
-            ES6Iterator.makeDescriptor(ITERATOR_TAG, "RegExp String Iterator");
+            ES6Iterator.makeDescriptor("RegExp String Iterator");
 
     private Scriptable regexp;
     private String string;
@@ -34,7 +34,7 @@ public final class NativeRegExpStringIterator extends ES6Iterator {
     public static void init(Context cx, VarScope scope, boolean sealed) {
         ES6Iterator.defineLazily(
                 (TopLevel) scope,
-                ITERATOR_TAG,
+                TopLevel.Intrinsics.RegExpStringIteratorPrototype,
                 sealed,
                 (lcx, lscope, lsealed) ->
                         ES6Iterator.initialize(
@@ -42,8 +42,7 @@ public final class NativeRegExpStringIterator extends ES6Iterator {
                                 lcx,
                                 (TopLevel) lscope,
                                 new NativeRegExpStringIterator(),
-                                lsealed,
-                                ITERATOR_TAG));
+                                lsealed));
     }
 
     /** Only for constructing the prototype object. */
@@ -53,7 +52,7 @@ public final class NativeRegExpStringIterator extends ES6Iterator {
 
     public NativeRegExpStringIterator(
             VarScope scope, Scriptable regexp, String string, boolean global, boolean fullUnicode) {
-        super(scope, ITERATOR_TAG);
+        super(scope, ITERATOR_TAG, TopLevel.Intrinsics.RegExpStringIteratorPrototype);
 
         this.regexp = regexp;
         this.string = string;

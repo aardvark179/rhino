@@ -239,7 +239,9 @@ public class ScriptRuntime {
         typeFactory.associate(scope);
 
         JSFunction function = BaseFunction.init(cx, scope, sealed);
+        scope.defineProperty("Function", function, ScriptableObject.DONTENUM);
         JSFunction obj = NativeObject.init(cx, scope, sealed);
+        scope.defineProperty("Object", obj, ScriptableObject.DONTENUM);
 
         ScriptableObject objectPrototype = (ScriptableObject) obj.getPrototypeProperty();
         ScriptableObject functionPrototype = (ScriptableObject) function.getPrototypeProperty();
@@ -290,6 +292,8 @@ public class ScriptRuntime {
         if (((cx.getLanguageVersion() >= Context.VERSION_1_8)
                         && cx.hasFeature(Context.FEATURE_V8_EXTENSIONS))
                 || (cx.getLanguageVersion() >= Context.VERSION_ES6)) {
+            scope.defineUnboundBuiltin(
+                    TopLevel.Builtins.TypedArray, sealed, NativeTypedArrayView::init);
             scope.defineLazyBuiltin(TopLevel.Builtins.ArrayBuffer, sealed, NativeArrayBuffer::init);
             scope.defineLazyBuiltin(
                     TopLevel.Builtins.SharedArrayBuffer, sealed, NativeArrayBuffer::initShared);
@@ -317,8 +321,10 @@ public class ScriptRuntime {
         if (cx.getLanguageVersion() >= Context.VERSION_ES6) {
             scope.defineLazyBuiltin(TopLevel.Builtins.Symbol, sealed, NativeSymbol::init);
             scope.defineLazyBuiltin(TopLevel.Builtins.Map, sealed, NativeMap::init);
+            NativeMap.initIterator(scope, sealed);
             scope.defineLazyBuiltin(TopLevel.Builtins.Promise, sealed, NativePromise::init);
             scope.defineLazyBuiltin(TopLevel.Builtins.Set, sealed, NativeSet::init);
+            NativeSet.initIterator(scope, sealed);
             scope.defineLazyBuiltin(TopLevel.Builtins.WeakMap, sealed, NativeWeakMap::init);
             scope.defineLazyBuiltin(TopLevel.Builtins.WeakSet, sealed, NativeWeakSet::init);
             scope.defineLazyBuiltin(TopLevel.Builtins.BigInt, sealed, NativeBigInt::init);
@@ -368,15 +374,7 @@ public class ScriptRuntime {
         new LazilyLoadedCtor<>(s, "Packages", sealed, true, topPackage);
         new LazilyLoadedCtor<>(s, "getClass", sealed, true, topPackage);
         s.defineLazyBuiltin(TopLevel.Builtins.JavaAdapter, sealed, JavaAdapter::initLazily);
-        new LazilyLoadedCtor<>(
-                s,
-                "JavaImporter",
-                sealed,
-                true,
-                (lcx, lscope, lsealed) -> {
-                    ImporterTopLevel.init(lcx, lscope, lsealed);
-                    return null;
-                });
+        new LazilyLoadedCtor<>(s, "JavaImporter", sealed, true, ImporterTopLevel::initConstructor);
 
         for (String packageName : getTopPackageNames()) {
             new LazilyLoadedCtor<>(s, packageName, sealed, true, topPackage);

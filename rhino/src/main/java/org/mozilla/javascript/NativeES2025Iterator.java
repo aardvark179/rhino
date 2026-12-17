@@ -9,7 +9,6 @@ package org.mozilla.javascript;
 import static org.mozilla.javascript.ClassDescriptor.Builder.value;
 import static org.mozilla.javascript.ClassDescriptor.Destination.CTOR;
 import static org.mozilla.javascript.ClassDescriptor.Destination.PROTO;
-import static org.mozilla.javascript.SymbolKey.Kind.REGULAR;
 
 import java.io.IOException;
 import java.io.InvalidObjectException;
@@ -32,12 +31,6 @@ public final class NativeES2025Iterator extends ScriptableObject {
 
     private static final String CLASS_NAME = "Iterator";
     private static final String HELPER_TAG = "Iterator Helper";
-
-    static final SymbolKey ITERATOR_PROTOTYPE_TAG = new SymbolKey("IteratorPrototype", REGULAR);
-    private static final SymbolKey HELPER_PROTOTYPE_TAG =
-            new SymbolKey("IteratorHelperPrototype", REGULAR);
-    private static final SymbolKey WRAP_PROTOTYPE_TAG =
-            new SymbolKey("WrapForValidIteratorPrototype", REGULAR);
 
     private static final Object DONE = new Object();
 
@@ -69,11 +62,11 @@ public final class NativeES2025Iterator extends ScriptableObject {
                         .withMethod(PROTO, "find", 1, NativeES2025Iterator::js_find)
                         .build();
         HIDDEN_PROTO_DESCRIPTOR =
-                new ClassDescriptor.Builder(ITERATOR_PROTOTYPE_TAG)
+                new ClassDescriptor.Builder("IteratorPrototype")
                         .withMethod(CTOR, SymbolKey.ITERATOR, 0, NativeES2025Iterator::js_iterator)
                         .build();
         HELPER_DESCRIPTOR =
-                new ClassDescriptor.Builder(HELPER_PROTOTYPE_TAG)
+                new ClassDescriptor.Builder("IteratorHelperPrototype")
                         .withMethod(CTOR, "next", 0, NativeES2025Iterator::js_helperNext)
                         .withMethod(CTOR, "return", 0, NativeES2025Iterator::js_helperReturn)
                         .withProp(
@@ -82,7 +75,7 @@ public final class NativeES2025Iterator extends ScriptableObject {
                                 value(HELPER_TAG, DONTENUM | READONLY))
                         .build();
         WRAP_DESCRIPTOR =
-                new ClassDescriptor.Builder(WRAP_PROTOTYPE_TAG)
+                new ClassDescriptor.Builder("WrapForValidIteratorPrototype")
                         .withMethod(CTOR, "next", 0, NativeES2025Iterator::js_wrapNext)
                         .withMethod(CTOR, "return", 0, NativeES2025Iterator::js_wrapReturn)
                         .build();
@@ -90,9 +83,8 @@ public final class NativeES2025Iterator extends ScriptableObject {
 
     static void init(Context cx, TopLevel scope, boolean sealed) {
         if (cx.getLanguageVersion() < Context.VERSION_ECMASCRIPT) {
-            scope.defineLazyValue(
-                    ITERATOR_PROTOTYPE_TAG,
-                    ITERATOR_PROTOTYPE_TAG.toString(),
+            scope.defineUnboundIntrinsic(
+                    TopLevel.Intrinsics.IteratorPrototype,
                     sealed,
                     (lcx, lscope, lsealed) ->
                             HIDDEN_PROTO_DESCRIPTOR.populateGlobal(
@@ -104,20 +96,18 @@ public final class NativeES2025Iterator extends ScriptableObject {
                 TopLevel.Builtins.Iterator,
                 sealed,
                 (lcx, lscope, lsealed) -> initConstructor(lcx, (TopLevel) lscope, lsealed));
-        scope.defineUnboundValue(
-                ITERATOR_PROTOTYPE_TAG,
+        scope.defineUnboundIntrinsic(
+                TopLevel.Intrinsics.IteratorPrototype,
                 sealed,
                 (lcx, lscope, lsealed) ->
                         TopLevel.getBuiltinPrototype(
                                 (TopLevel) lscope, TopLevel.Builtins.Iterator));
-        scope.defineLazyValue(
-                HELPER_PROTOTYPE_TAG,
-                HELPER_PROTOTYPE_TAG.toString(),
+        scope.defineUnboundIntrinsic(
+                TopLevel.Intrinsics.IteratorHelperPrototype,
                 sealed,
                 (lcx, lscope, lsealed) -> initPrototype(lcx, lscope, lsealed, HELPER_DESCRIPTOR));
-        scope.defineLazyValue(
-                WRAP_PROTOTYPE_TAG,
-                WRAP_PROTOTYPE_TAG.toString(),
+        scope.defineUnboundIntrinsic(
+                TopLevel.Intrinsics.WrapForValidIteratorPrototype,
                 sealed,
                 (lcx, lscope, lsealed) -> initPrototype(lcx, lscope, lsealed, WRAP_DESCRIPTOR));
     }
@@ -161,7 +151,7 @@ public final class NativeES2025Iterator extends ScriptableObject {
     /** Returns %Iterator.prototype% of the given scope, or null if it has not been initialized. */
     static Scriptable getIteratorPrototype(VarScope scope) {
         TopLevel top = ScriptableObject.getTopLevelScope(scope);
-        return (Scriptable) ScriptableObject.getTopScopeValue(top, ITERATOR_PROTOTYPE_TAG);
+        return (Scriptable) TopLevel.getIntrinsic(top, TopLevel.Intrinsics.IteratorPrototype);
     }
 
     private NativeES2025Iterator() {}
@@ -227,7 +217,9 @@ public final class NativeES2025Iterator extends ScriptableObject {
         TopLevel top = ScriptableObject.getTopLevelScope(s);
         wrapper.setParentScope(top);
         wrapper.setPrototype(
-                (Scriptable) ScriptableObject.getTopScopeValue(top, WRAP_PROTOTYPE_TAG));
+                (Scriptable)
+                        TopLevel.getIntrinsic(
+                                top, TopLevel.Intrinsics.WrapForValidIteratorPrototype));
         return wrapper;
     }
 
@@ -593,7 +585,8 @@ public final class NativeES2025Iterator extends ScriptableObject {
         TopLevel top = ScriptableObject.getTopLevelScope(s);
         helper.setParentScope(top);
         helper.setPrototype(
-                (Scriptable) ScriptableObject.getTopScopeValue(top, HELPER_PROTOTYPE_TAG));
+                (Scriptable)
+                        TopLevel.getIntrinsic(top, TopLevel.Intrinsics.IteratorHelperPrototype));
         return helper;
     }
 

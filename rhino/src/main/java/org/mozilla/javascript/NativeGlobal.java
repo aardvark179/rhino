@@ -93,6 +93,7 @@ public class NativeGlobal implements Serializable {
     public static void init(Context cx, TopLevel scope, boolean sealed) {
         var globalThis = scope.getGlobalThis();
         DESCRIPTOR.populateGlobal(cx, scope, globalThis, false);
+        scope.defineProperty("globalThis", globalThis, ScriptableObject.DONTENUM);
 
         var obj = (Scriptable) scope.get("Object", scope);
         var objProto = (Scriptable) obj.get("prototype", obj);

@@ -2826,7 +2826,7 @@ public abstract class ScriptableObject extends SlotMapOwner<Scriptable>
      */
     public static Object getTopScopeValue(VarScope scope, Object key) {
         var topScope = ScriptableObject.getTopLevelScope(scope);
-        return TopLevel.resolveValue(topScope.getAssociatedValue(key));
+        return topScope.getAssociatedValue(key);
     }
 
     /**

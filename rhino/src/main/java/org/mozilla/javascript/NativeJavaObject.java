@@ -937,12 +937,12 @@ public class NativeJavaObject implements Scriptable, Wrapper, Serializable {
         private static final String ITERATOR_TAG = "JavaIterableIterator";
 
         private static final ClassDescriptor DESCRIPTOR =
-                ES6Iterator.makeDescriptor(ITERATOR_TAG, "Java Iterable Iterator");
+                ES6Iterator.makeDescriptor("Java Iterable Iterator");
 
         static void init(Context cx, TopLevel scope, boolean sealed) {
             ES6Iterator.defineLazily(
                     scope,
-                    ITERATOR_TAG,
+                    TopLevel.Intrinsics.JavaIterableIteratorPrototype,
                     sealed,
                     (lcx, lscope, lsealed) ->
                             ES6Iterator.initialize(
@@ -950,8 +950,7 @@ public class NativeJavaObject implements Scriptable, Wrapper, Serializable {
                                     lcx,
                                     (TopLevel) lscope,
                                     new JavaIterableIterator(),
-                                    lsealed,
-                                    ITERATOR_TAG));
+                                    lsealed));
         }
 
         /** Only for constructing the prototype object. */
@@ -960,7 +959,7 @@ public class NativeJavaObject implements Scriptable, Wrapper, Serializable {
         }
 
         JavaIterableIterator(VarScope scope, Iterable iterable) {
-            super(scope, ITERATOR_TAG);
+            super(scope, ITERATOR_TAG, TopLevel.Intrinsics.JavaIterableIteratorPrototype);
             this.iterator = iterable.iterator();
         }
 

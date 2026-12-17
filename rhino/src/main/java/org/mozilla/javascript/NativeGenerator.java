@@ -7,7 +7,6 @@
 package org.mozilla.javascript;
 
 import static org.mozilla.javascript.ClassDescriptor.Destination.CTOR;
-import static org.mozilla.javascript.SymbolKey.Kind.REGULAR;
 
 import java.io.Serial;
 
@@ -20,12 +19,11 @@ import java.io.Serial;
 public final class NativeGenerator extends ScriptableObject {
     @Serial private static final long serialVersionUID = -1383456283657974338L;
 
-    private static final SymbolKey GENERATOR_TAG = new SymbolKey("GeneratorPrototype", REGULAR);
     private static final ClassDescriptor DESCRIPTOR;
 
     static {
         DESCRIPTOR =
-                new ClassDescriptor.Builder(GENERATOR_TAG)
+                new ClassDescriptor.Builder("LegacyGeneratorPrototype")
                         .withMethod(CTOR, "close", 1, NativeGenerator::js_close)
                         .withMethod(CTOR, "next", 1, NativeGenerator::js_next)
                         .withMethod(CTOR, "send", 0, NativeGenerator::js_send)
@@ -35,9 +33,8 @@ public final class NativeGenerator extends ScriptableObject {
     }
 
     static void init(Context cx, TopLevel scope, boolean sealed) {
-        scope.defineLazyValue(
-                GENERATOR_TAG,
-                GENERATOR_TAG.toString(),
+        scope.defineUnboundIntrinsic(
+                TopLevel.Intrinsics.LegacyGeneratorPrototype,
                 sealed,
                 (lcx, lscope, lsealed) ->
                         DESCRIPTOR.populateGlobal(lcx, lscope, new NativeGenerator(), lsealed));
@@ -55,7 +52,8 @@ public final class NativeGenerator extends ScriptableObject {
         TopLevel top = ScriptableObject.getTopLevelScope(scope);
         this.setParentScope(top);
         NativeGenerator prototype =
-                (NativeGenerator) ScriptableObject.getTopScopeValue(top, GENERATOR_TAG);
+                (NativeGenerator)
+                        TopLevel.getIntrinsic(top, TopLevel.Intrinsics.LegacyGeneratorPrototype);
         this.setPrototype(prototype);
     }
 

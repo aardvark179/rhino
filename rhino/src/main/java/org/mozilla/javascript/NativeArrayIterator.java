@@ -19,15 +19,14 @@ public final class NativeArrayIterator extends ES6Iterator {
     @Serial private static final long serialVersionUID = 3370645355934941865L;
     private static final String ITERATOR_TAG = "ArrayIterator";
 
-    private static final ClassDescriptor DESCRIPTOR =
-            ES6Iterator.makeDescriptor(ITERATOR_TAG, "Array Iterator");
+    private static final ClassDescriptor DESCRIPTOR = ES6Iterator.makeDescriptor("Array Iterator");
 
     private ARRAY_ITERATOR_TYPE type;
 
     static void init(Context cx, TopLevel scope, boolean sealed) {
         ES6Iterator.defineLazily(
                 scope,
-                ITERATOR_TAG,
+                TopLevel.Intrinsics.ArrayIteratorPrototype,
                 sealed,
                 (lcx, lscope, lsealed) ->
                         ES6Iterator.initialize(
@@ -35,8 +34,7 @@ public final class NativeArrayIterator extends ES6Iterator {
                                 lcx,
                                 (TopLevel) lscope,
                                 new NativeArrayIterator(),
-                                lsealed,
-                                ITERATOR_TAG));
+                                lsealed));
     }
 
     /** Only for constructing the prototype object. */
@@ -45,7 +43,7 @@ public final class NativeArrayIterator extends ES6Iterator {
     }
 
     public NativeArrayIterator(VarScope scope, Object arrayLike, ARRAY_ITERATOR_TYPE type) {
-        super(scope, ITERATOR_TAG);
+        super(scope, ITERATOR_TAG, TopLevel.Intrinsics.ArrayIteratorPrototype);
         this.index = 0;
         this.arrayLike = (Scriptable) arrayLike;
         this.type = type;

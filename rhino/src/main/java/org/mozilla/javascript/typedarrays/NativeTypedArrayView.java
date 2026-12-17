@@ -8,7 +8,6 @@ package org.mozilla.javascript.typedarrays;
 
 import static org.mozilla.javascript.ClassDescriptor.Destination.CTOR;
 import static org.mozilla.javascript.ClassDescriptor.Destination.PROTO;
-import static org.mozilla.javascript.SymbolKey.Kind.REGULAR;
 
 import java.io.Serial;
 import java.lang.reflect.Array;
@@ -26,6 +25,7 @@ import org.mozilla.javascript.AbstractEcmaObjectOperations;
 import org.mozilla.javascript.ArrayLikeAbstractOperations;
 import org.mozilla.javascript.ArrayLikeAbstractOperations.IterativeOperation;
 import org.mozilla.javascript.ArrayLikeAbstractOperations.ReduceOperation;
+import org.mozilla.javascript.BaseFunction;
 import org.mozilla.javascript.Callable;
 import org.mozilla.javascript.ClassDescriptor;
 import org.mozilla.javascript.Constructable;
@@ -58,13 +58,10 @@ public abstract class NativeTypedArrayView<T> extends NativeArrayBufferView
     @Serial private static final long serialVersionUID = -4963053773152251274L;
 
     private static final ClassDescriptor DESCRIPTOR;
-    private static final String TYPED_ARRAY_TAG = "%TypedArray%";
-    private static final SymbolKey TYPED_ARRAY = new SymbolKey(TYPED_ARRAY_TAG, REGULAR);
 
     static {
         DESCRIPTOR =
                 new ClassDescriptor.Builder(
-                                TYPED_ARRAY,
                                 "TypedArray",
                                 0,
                                 NativeTypedArrayView::typeError,
@@ -347,17 +344,18 @@ public abstract class NativeTypedArrayView<T> extends NativeArrayBufferView
 
     // Actual functions
 
-    static JSFunction init(Context cx, VarScope scope, boolean sealed) {
-        var res = scope.get(TYPED_ARRAY, scope);
-        if (res == NOT_FOUND) {
-            res = DESCRIPTOR.buildConstructor(cx, scope, new NativeObject(), false);
-        }
-        return (JSFunction) res;
+    public static JSFunction init(Context cx, VarScope scope, boolean sealed) {
+        return DESCRIPTOR.buildConstructor(cx, scope, new NativeObject(), false);
     }
 
     static JSFunction initSubClass(
             Context cx, VarScope scope, ClassDescriptor desc, boolean sealed) {
-        var ta = init(cx, scope, sealed);
+        var ta =
+                (BaseFunction)
+                        TopLevel.getBuiltinCtor(
+                                cx,
+                                ScriptableObject.getTopLevelScope(scope),
+                                TopLevel.Builtins.TypedArray);
         var proto = new NativeObject();
         var ctor = desc.buildConstructor(cx, scope, proto, sealed);
         proto.setPrototype((Scriptable) ta.getPrototypeProperty());

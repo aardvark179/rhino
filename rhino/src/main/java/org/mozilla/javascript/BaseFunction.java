@@ -127,11 +127,17 @@ public class BaseFunction extends ScriptableObject implements Function {
                 new LambdaFunction(
                         scope, "", 0, null, (lcx, lscope, lthisObj, largs) -> Undefined.instance);
 
-        if (cx.getLanguageVersion() < Context.VERSION_ES6) {
-            return DESCRIPTOR.buildConstructor(cx, scope, proto, sealed);
-        } else {
-            return ES6_DESCRIPTOR.buildConstructor(cx, scope, proto, sealed);
-        }
+        var desc = cx.getLanguageVersion() < Context.VERSION_ES6 ? DESCRIPTOR : ES6_DESCRIPTOR;
+        // The methods of Function need to find Function.prototype while they are built.
+        return desc.buildConstructor(
+                cx,
+                scope,
+                proto,
+                sealed,
+                (c, ctor) ->
+                        ScriptableObject.getTopLevelScope(scope)
+                                .defineBuiltin(TopLevel.Builtins.Function, ctor),
+                (c, ctor) -> {});
     }
 
     /**
@@ -156,7 +162,7 @@ public class BaseFunction extends ScriptableObject implements Function {
                     proto.setPrototype(ScriptableObject.getFunctionPrototype(top));
 
                     var generatorProto =
-                            ScriptableObject.getTopScopeValue(top, ES6Generator.GENERATOR_TAG);
+                            TopLevel.getIntrinsic(top, TopLevel.Intrinsics.GeneratorPrototype);
 
                     proto.setAttributes("constructor", DONTENUM | READONLY);
                     proto.defineProperty("prototype", generatorProto, READONLY | DONTENUM);
@@ -719,7 +725,7 @@ public class BaseFunction extends ScriptableObject implements Function {
             // should be %GeneratorPrototype%, not Object.prototype
             VarScope top = ScriptableObject.getTopLevelScope(scope);
             Object generatorProto =
-                    ScriptableObject.getTopScopeValue(top, ES6Generator.GENERATOR_TAG);
+                    TopLevel.getIntrinsic(top, TopLevel.Intrinsics.GeneratorPrototype);
             if (generatorProto instanceof Scriptable) {
                 proto = (Scriptable) generatorProto;
             } else {

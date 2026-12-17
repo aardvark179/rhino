@@ -8,20 +8,17 @@ package org.mozilla.javascript;
 
 import static org.mozilla.javascript.ClassDescriptor.Builder.value;
 import static org.mozilla.javascript.ClassDescriptor.Destination.CTOR;
-import static org.mozilla.javascript.SymbolKey.Kind.REGULAR;
 
 import java.io.Serial;
 
 public final class ES6Generator extends ScriptableObject {
     @Serial private static final long serialVersionUID = -1617667918827493330L;
 
-    static final SymbolKey GENERATOR_TAG = new SymbolKey("GeneratorPrototype", REGULAR);
-
     private static final ClassDescriptor DESCRIPTOR;
 
     static {
         DESCRIPTOR =
-                new ClassDescriptor.Builder(GENERATOR_TAG)
+                new ClassDescriptor.Builder("GeneratorPrototype")
                         .withMethod(CTOR, "next", 1, ES6Generator::js_next)
                         .withMethod(CTOR, "return", 1, ES6Generator::js_return)
                         .withMethod(CTOR, "throw", 1, ES6Generator::js_throw)
@@ -44,9 +41,8 @@ public final class ES6Generator extends ScriptableObject {
         // Need to access Generator prototype when constructing
         // Generator instances, but don't have a generator constructor
         // to use to find the prototype. Use an associated value instead.
-        scope.defineLazyValue(
-                GENERATOR_TAG,
-                GENERATOR_TAG.toString(),
+        scope.defineUnboundIntrinsic(
+                TopLevel.Intrinsics.GeneratorPrototype,
                 sealed,
                 (lcx, lscope, lsealed) -> initPrototype(lcx, (TopLevel) lscope, lsealed));
     }
@@ -77,7 +73,8 @@ public final class ES6Generator extends ScriptableObject {
             // Ref: Ecma 2026, 10.1.14 GetPrototypeFromConstructor step 4.
             // See test262: language/statements/generators/default-proto.js
             ScriptableObject prototype =
-                    (ScriptableObject) ScriptableObject.getTopScopeValue(top, GENERATOR_TAG);
+                    (ScriptableObject)
+                            TopLevel.getIntrinsic(top, TopLevel.Intrinsics.GeneratorPrototype);
             this.setPrototype(prototype);
         }
     }

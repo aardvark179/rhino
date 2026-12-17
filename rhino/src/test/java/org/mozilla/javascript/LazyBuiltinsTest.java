@@ -123,11 +123,6 @@ class LazyBuiltinsTest {
                         "Script",
                         "Iterator",
                         "StopIteration",
-                        "ArrayIterator",
-                        "StringIterator",
-                        "RegExpStringIterator",
-                        "JavaIterableIterator",
-                        "JavaMapIterator",
                         "Continuation"
                     }) {
                 assertInstanceOf(LazilyLoadedCtor.class, rawGlobalValue(scope, name), name);
@@ -398,6 +393,122 @@ class LazyBuiltinsTest {
                     assertEquals("true:1", cx.evaluateString(scope, "r", "test", 1, null));
                     return null;
                 });
+    }
+
+    @Test
+    void eagerBuiltinsAreDefinedAsNonEnumerableGlobals() {
+        Utils.assertWithAllModes_ES6(
+                "function,function,object,false,false,false",
+                "[typeof Function, typeof Object, typeof globalThis,"
+                        + " Object.keys(globalThis).indexOf('Function') >= 0,"
+                        + " Object.keys(globalThis).indexOf('Object') >= 0,"
+                        + " Object.keys(globalThis).indexOf('globalThis') >= 0].join()");
+    }
+
+    @Test
+    void functionMethodsHaveFunctionPrototype() {
+        Utils.assertWithAllModes_ES6(
+                true,
+                "Object.getPrototypeOf(Function.prototype.call) === Function.prototype"
+                        + " && Object.getPrototypeOf(Function.call) === Function.prototype");
+    }
+
+    @Test
+    void typedArraysShareOneTypedArrayConstructor() {
+        Utils.assertWithAllModes_ES6(
+                "true,0",
+                "[Object.getPrototypeOf(Int8Array) === Object.getPrototypeOf(Float64Array),"
+                        + " Object.getOwnPropertySymbols(globalThis).length].join()");
+    }
+
+    @Test
+    void typedArrayIsABuiltin() {
+        try (Context cx = Context.enter()) {
+            cx.setLanguageVersion(Context.VERSION_ES6);
+            TopLevel shared = cx.initStandardObjects();
+            TopLevel child = new TopLevel();
+            child.getGlobalThis().setPrototype(shared.getGlobalThis());
+            child.cacheBuiltins(false);
+
+            Object typedArray =
+                    cx.evaluateString(shared, "Object.getPrototypeOf(Int8Array)", "test", 1, null);
+            assertSame(
+                    typedArray, TopLevel.getBuiltinCtor(cx, shared, TopLevel.Builtins.TypedArray));
+            assertSame(
+                    typedArray, TopLevel.getBuiltinCtor(cx, child, TopLevel.Builtins.TypedArray));
+        }
+    }
+
+    @Test
+    void collectionIteratorPrototypesAreNotGlobals() {
+        Utils.assertWithAllModes_ES6(
+                "undefined,undefined,true",
+                "var mi = Object.getPrototypeOf(new Map().entries());\n"
+                        + "[typeof globalThis['Map Iterator'], typeof globalThis['Set Iterator'],"
+                        + " mi === Object.getPrototypeOf(new Map().keys())].join()");
+    }
+
+    @Test
+    void intrinsicPrototypesAreNotGlobals() {
+        Utils.assertWithAllModes_ES6(
+                "0,true",
+                "var names = ['ArrayIterator', 'StringIterator', 'RegExpStringIterator',"
+                        + " 'JavaIterableIterator', 'JavaMapIterator', 'Symbol(GeneratorPrototype)',"
+                        + " 'Symbol(IteratorPrototype)', 'Symbol(IteratorHelperPrototype)',"
+                        + " 'Symbol(WrapForValidIteratorPrototype)'];\n"
+                        + "[names.filter(function(n) { return n in globalThis; }).length,"
+                        + " 'StopIteration' in globalThis].join()");
+    }
+
+    @Test
+    void intrinsicPrototypesAreUsed() {
+        Utils.assertWithAllModes_ES6(
+                "true,true,true,true",
+                "var IP = Object.getPrototypeOf(Object.getPrototypeOf([][Symbol.iterator]()));\n"
+                        + "function* g() {}\n"
+                        + "[typeof IP[Symbol.iterator] === 'function',"
+                        + " Object.getPrototypeOf(''[Symbol.iterator]()) !== IP,"
+                        + " Object.getPrototypeOf(Object.getPrototypeOf(new Map().keys())) === IP,"
+                        + " Object.getPrototypeOf(g.prototype) ==="
+                        + " Object.getPrototypeOf(Object.getPrototypeOf(g()))].join()");
+    }
+
+    @Test
+    void stopIterationIsAGlobalIntrinsic() {
+        Utils.assertWithAllModes_1_8(
+                "true,true",
+                "var SI = StopIteration; StopIteration = null;\n"
+                        + "function g() { yield 1; }\n"
+                        + "var it = g(); it.next(); var caught;\n"
+                        + "try { it.next(); } catch (e) { caught = e; }\n"
+                        + "[caught === SI, Object.keys(this).indexOf('StopIteration') < 0].join()");
+    }
+
+    @Test
+    void isolateSharesIntrinsics() {
+        try (Context cx = Context.enter()) {
+            cx.setLanguageVersion(Context.VERSION_ES6);
+            TopLevel parent = cx.initStandardObjects();
+            TopLevel isolate = TopLevel.createIsolate(parent);
+            assertSame(
+                    TopLevel.getIntrinsic(parent, TopLevel.Intrinsics.ArrayIteratorPrototype),
+                    TopLevel.getIntrinsic(isolate, TopLevel.Intrinsics.ArrayIteratorPrototype));
+        }
+    }
+
+    @Test
+    void javaImporterIsDefinedOnImporterTopLevel() {
+        try (Context cx = Context.enter()) {
+            var scope = new ImporterTopLevel(cx);
+            assertEquals(
+                    "function,function",
+                    cx.evaluateString(
+                            scope,
+                            "[typeof JavaImporter, typeof importPackage].join()",
+                            "test",
+                            1,
+                            null));
+        }
     }
 
     private static Object rawGlobalValue(TopLevel scope, String name) {

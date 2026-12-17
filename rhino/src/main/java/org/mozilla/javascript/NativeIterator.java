@@ -19,7 +19,6 @@ import java.util.Iterator;
  */
 public final class NativeIterator extends ScriptableObject {
     @Serial private static final long serialVersionUID = -4136968203581667681L;
-    private static final Object ITERATOR_TAG = "Iterator";
     private static final String CLASS_NAME = "Iterator";
 
     private Object objectIterator;
@@ -64,9 +63,8 @@ public final class NativeIterator extends ScriptableObject {
         // StopIteration is also an associated value so that generators can
         // continue to throw it even if the property of the global scope is
         // replaced or deleted.
-        scope.defineLazyValue(
-                ITERATOR_TAG,
-                STOP_ITERATION,
+        scope.defineLazyIntrinsic(
+                TopLevel.Intrinsics.StopIteration,
                 sealed,
                 (lcx, lscope, lsealed) ->
                         STOP_ITER_DESCRIPTOR.populateGlobal(
@@ -90,7 +88,7 @@ public final class NativeIterator extends ScriptableObject {
      */
     public static Object getStopIterationObject(VarScope scope) {
         TopLevel top = ScriptableObject.getTopLevelScope(scope);
-        return ScriptableObject.getTopScopeValue(top, ITERATOR_TAG);
+        return TopLevel.getIntrinsic(top, TopLevel.Intrinsics.StopIteration);
     }
 
     public static class StopIteration extends NativeObject {

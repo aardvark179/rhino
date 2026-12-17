@@ -87,6 +87,8 @@ public class TopLevel extends ScopeObject {
         Float16Array,
         Float32Array,
         Float64Array,
+        /** The %TypedArray% intrinsic, which is not bound to a global property. */
+        TypedArray,
         DataView,
         Iterator,
         Script,
@@ -99,6 +101,36 @@ public class TopLevel extends ScopeObject {
         Namespace,
         QName,
         JavaAdapter
+    }
+
+    /** An enumeration of built-in objects which are not constructors. */
+    public enum Intrinsics {
+        /** %GeneratorPrototype% */
+        GeneratorPrototype,
+        /** The prototype of legacy generators. */
+        LegacyGeneratorPrototype,
+        /** %IteratorPrototype% */
+        IteratorPrototype,
+        /** %IteratorHelperPrototype% */
+        IteratorHelperPrototype,
+        /** %WrapForValidIteratorPrototype% */
+        WrapForValidIteratorPrototype,
+        /** %ArrayIteratorPrototype% */
+        ArrayIteratorPrototype,
+        /** %StringIteratorPrototype% */
+        StringIteratorPrototype,
+        /** %RegExpStringIteratorPrototype% */
+        RegExpStringIteratorPrototype,
+        /** %MapIteratorPrototype% */
+        MapIteratorPrototype,
+        /** %SetIteratorPrototype% */
+        SetIteratorPrototype,
+        /** The prototype of iterators over Java iterables. */
+        JavaIterableIteratorPrototype,
+        /** The prototype of iterators over Java maps. */
+        JavaMapIteratorPrototype,
+        /** The legacy StopIteration object. */
+        StopIteration
     }
 
     /** An enumeration of built-in native errors. [ECMAScript 5 - 15.11.6] */
@@ -221,6 +253,7 @@ public class TopLevel extends ScopeObject {
 
     private EnumMap<Builtins, BuiltinEntry> ctors;
     private EnumMap<NativeErrors, BuiltinEntry> errors;
+    private EnumMap<Intrinsics, BuiltinEntry> intrinsics = new EnumMap<>(Intrinsics.class);
     private transient ScriptableObject globalThis;
 
     @Serial
@@ -312,6 +345,16 @@ public class TopLevel extends ScopeObject {
         ctors.put(type, BuiltinEntry.lazy(lazy));
     }
 
+    /** Define a built-in constructor which is not bound to any property in the scope. */
+    public void defineUnboundBuiltin(Builtins type, boolean sealed, Initializable init) {
+        ctors.put(type, BuiltinEntry.unbound(this, sealed, init));
+    }
+
+    /** Register an already built constructor in the builtin cache. */
+    void defineBuiltin(Builtins type, BaseFunction ctor) {
+        ctors.put(type, BuiltinEntry.resolved(ctor));
+    }
+
     /** Define a lazily initialized native error constructor. */
     void defineLazyError(NativeErrors type, boolean sealed, Initializable init) {
         var lazy = new LazilyLoadedCtor<>(this, type.name(), sealed, true, init);
@@ -319,22 +362,27 @@ public class TopLevel extends ScopeObject {
     }
 
     /**
-     * Define a global property and an associated value of this scope which share one initializer,
-     * so that both are only built when either is first used. The associated value is resolved by
-     * {@link ScriptableObject#getTopScopeValue(VarScope, Object)}.
+     * Define a lazily initialized intrinsic which is also bound to a global property of the same
+     * name. The global property and the cache share the same initializer, so the value is only
+     * built once, when either is first used.
      */
-    void defineLazyValue(Object key, String propertyName, boolean sealed, Initializable init) {
-        var lazy = new LazilyLoadedCtor<>(this, propertyName, sealed, true, init);
-        associateValue(key, BuiltinEntry.lazy(lazy));
+    void defineLazyIntrinsic(Intrinsics type, boolean sealed, Initializable init) {
+        var lazy = new LazilyLoadedCtor<>(this, type.name(), sealed, true, init);
+        intrinsics.put(type, BuiltinEntry.lazy(lazy));
     }
 
-    /** Define an associated value of this scope which is built when first used. */
-    void defineUnboundValue(Object key, boolean sealed, Initializable init) {
-        associateValue(key, BuiltinEntry.unbound(this, sealed, init));
+    /** Define an intrinsic which is not bound to any property in the scope. */
+    public void defineUnboundIntrinsic(Intrinsics type, boolean sealed, Initializable init) {
+        intrinsics.put(type, BuiltinEntry.unbound(this, sealed, init));
     }
 
-    static Object resolveValue(Object value) {
-        return value instanceof BuiltinEntry ? ((BuiltinEntry) value).getValue() : value;
+    /**
+     * Get the intrinsic with the given {@code type} from the top-level scope of {@code scope},
+     * building it if it has not been used yet. Returns null if it has not been defined.
+     */
+    public static Object getIntrinsic(VarScope scope, Intrinsics type) {
+        BuiltinEntry entry = ScriptableObject.getTopLevelScope(scope).intrinsics.get(type);
+        return entry != null ? entry.getValue() : null;
     }
 
     /** Add cache entries for any built-ins which were not defined with defineLazyBuiltin. */
@@ -354,6 +402,16 @@ public class TopLevel extends ScopeObject {
                 ctors.put(
                         builtin,
                         BuiltinEntry.unbound(this, sealed, BaseFunction::initAsGeneratorFunction));
+            } else if (builtin == Builtins.TypedArray && ctors.containsKey(Builtins.Int8Array)) {
+                // %TypedArray% is never registered in the top-level scope, so find it from one
+                // of its subclasses to make sure we share the same one
+                ctors.put(
+                        builtin,
+                        BuiltinEntry.unbound(
+                                this,
+                                sealed,
+                                (lcx, lscope, lsealed) ->
+                                        getBuiltinCtor(Builtins.Int8Array).getPrototype()));
             }
         }
         for (NativeErrors error : NativeErrors.values()) {
@@ -389,6 +447,7 @@ public class TopLevel extends ScopeObject {
     public void copyBuiltins(TopLevel other, boolean sealed) {
         ctors = other.ctors;
         errors = other.errors;
+        intrinsics = other.intrinsics;
     }
 
     /** Resets the cache; this is necessary, when standard objects are reinitialized. */

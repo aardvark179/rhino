@@ -145,13 +145,18 @@ public class ImporterTopLevel extends TopLevel {
     }
 
     public static void init(Context cx, VarScope scope, boolean sealed, boolean isTopScope) {
-        var ctor = DESCRIPTOR.buildConstructor(cx, scope, new NativeObject(), sealed);
+        var ctor = initConstructor(cx, scope, sealed);
+        ScriptableObject.defineProperty(scope, "JavaImporter", ctor, ScriptableObject.DONTENUM);
         var proto = (Scriptable) ctor.getPrototypeProperty();
 
         if (isTopScope) {
             scope.put("importClass", scope, proto.get("importClass", proto));
             scope.put("importPackage", scope, proto.get("importPackage", proto));
         }
+    }
+
+    static JSFunction initConstructor(Context cx, VarScope scope, boolean sealed) {
+        return DESCRIPTOR.buildConstructor(cx, scope, new NativeObject(), sealed);
     }
 
     public void initStandardObjects(Context cx, boolean sealed) {

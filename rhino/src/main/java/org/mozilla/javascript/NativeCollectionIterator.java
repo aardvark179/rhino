@@ -26,8 +26,12 @@ public class NativeCollectionIterator extends ES6Iterator {
     }
 
     public NativeCollectionIterator(
-            VarScope scope, String className, Type type, Iterator<Hashtable.Entry> iterator) {
-        super(scope, className);
+            VarScope scope,
+            String className,
+            TopLevel.Intrinsics prototype,
+            Type type,
+            Iterator<Hashtable.Entry> iterator) {
+        super(scope, className, prototype);
         this.className = className;
         this.iterator = iterator;
         this.type = type;

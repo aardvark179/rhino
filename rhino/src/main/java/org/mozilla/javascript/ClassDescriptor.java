@@ -159,19 +159,22 @@ public class ClassDescriptor {
         }
     }
 
-    private final FuncPropDesc ctorDesc;
+    private final JSDescriptor<JSFunction> ctorDesc;
+    private final int protoAttrs;
     private final List<FuncPropDesc> ctorDescs;
     private final List<PropDesc> ctorProps;
     private final List<FuncPropDesc> protoDescs;
     private final List<PropDesc> protoProps;
 
     private ClassDescriptor(
-            FuncPropDesc ctorDesc,
+            JSDescriptor<JSFunction> ctorDesc,
+            int protoAttrs,
             List<FuncPropDesc> ctorDescs,
             List<PropDesc> ctorProps,
             List<FuncPropDesc> protoDescs,
             List<PropDesc> protoProps) {
         this.ctorDesc = ctorDesc;
+        this.protoAttrs = protoAttrs;
         this.ctorDescs = ctorDescs;
         this.ctorProps = ctorProps;
         this.protoDescs = protoDescs;
@@ -188,8 +191,6 @@ public class ClassDescriptor {
             Context cx, VarScope scope, ScriptableObject global, boolean sealed) {
         var objProto = ScriptableObject.getObjectPrototype(scope);
         global.setPrototype(objProto);
-        ScriptableObject.defineProperty(
-                scope, ctorDesc.name.toString(), global, ctorDesc.attributes);
         for (var e : ctorDescs) {
             var f = new JSFunction(scope, e.funcDesc, null, Undefined.instance, null);
             f.setStandardPropertyAttributes(e.stdAttrs);
@@ -221,21 +222,29 @@ public class ClassDescriptor {
             ScriptableObject proto,
             boolean sealed,
             BiConsumer<Context, JSFunction> customStep) {
-        var ctor = new JSFunction(scope, ctorDesc.funcDesc, null, Undefined.instance, null);
+        return buildConstructor(cx, scope, proto, sealed, (c, f) -> {}, customStep);
+    }
+
+    /**
+     * Build a constructor from this descriptor. The createdStep will be called once the constructor
+     * and its prototype property exist, before any methods or properties are added, and the
+     * customStep will be called just before the objects would be sealed.
+     */
+    public JSFunction buildConstructor(
+            Context cx,
+            VarScope scope,
+            ScriptableObject proto,
+            boolean sealed,
+            BiConsumer<Context, JSFunction> createdStep,
+            BiConsumer<Context, JSFunction> customStep) {
+        var ctor = new JSFunction(scope, ctorDesc, null, Undefined.instance, null);
 
         if (proto != null) {
             ctor.setPrototypeProperty(proto);
-            ctor.setPrototypePropertyAttributes(ctorDesc.stdAttrs);
+            ctor.setPrototypePropertyAttributes(protoAttrs);
             proto.put("constructor", proto, ctor);
         }
-
-        if (ctorDesc.name instanceof String) {
-            ScriptableObject.defineProperty(
-                    scope, (String) ctorDesc.name, ctor, ctorDesc.attributes);
-        } else {
-            ScriptableObject.defineProperty(
-                    scope, (SymbolKey) ctorDesc.name, ctor, ctorDesc.attributes);
-        }
+        createdStep.accept(cx, ctor);
 
         for (var e : ctorDescs) {
             var f = new JSFunction(scope, e.funcDesc, null, Undefined.instance, null);
@@ -304,7 +313,7 @@ public class ClassDescriptor {
     }
 
     public JSDescriptor<JSFunction> ctorDesc() {
-        return ctorDesc.funcDesc;
+        return ctorDesc;
     }
 
     /**
@@ -331,11 +340,6 @@ public class ClassDescriptor {
     private static class Props {
         final List<FuncPropDesc> funcs = new ArrayList<>();
         final List<PropDesc> props = new ArrayList<>();
-        final int attrs;
-
-        Props(int attrs) {
-            this.attrs = attrs;
-        }
     }
 
     /**
@@ -345,22 +349,18 @@ public class ClassDescriptor {
      */
     public static class Builder {
         private final JSDescriptor<JSFunction> ctor;
-        private final Props ctorProps;
-        private final Props protoProps;
-        private final Object name;
+        private final int protoAttrs;
+        private final Props ctorProps = new Props();
+        private final Props protoProps = new Props();
 
         public Builder(String name) {
-            this.name = name;
             this.ctor = null;
-            this.ctorProps = new Props(DONTENUM);
-            this.protoProps = new Props(DONTENUM | READONLY | PERMANENT);
+            this.protoAttrs = DONTENUM | READONLY | PERMANENT;
         }
 
         public Builder(SymbolKey name) {
-            this.name = name;
             this.ctor = null;
-            this.ctorProps = new Props(DONTENUM);
-            this.protoProps = new Props(DONTENUM | READONLY | PERMANENT);
+            this.protoAttrs = DONTENUM | READONLY | PERMANENT;
         }
 
         /**
@@ -373,17 +373,13 @@ public class ClassDescriptor {
          *     JSCodeExec<JSFunction>}
          */
         public Builder(String name, int length, BuiltInJSCodeExec<JSFunction> ctor) {
-            this.name = name;
             this.ctor = buildDescriptor(name, length, JSCode.NOT_CALLABLE, buildOptJSCode(ctor));
-            this.ctorProps = new Props(DONTENUM);
-            this.protoProps = new Props(DONTENUM | READONLY | PERMANENT);
+            this.protoAttrs = DONTENUM | READONLY | PERMANENT;
         }
 
         public Builder(SymbolKey name, int length, BuiltInJSCodeExec<JSFunction> ctor) {
-            this.name = name;
             this.ctor = buildDescriptor(name, length, JSCode.NOT_CALLABLE, buildOptJSCode(ctor));
-            this.ctorProps = new Props(DONTENUM);
-            this.protoProps = new Props(DONTENUM | READONLY | PERMANENT);
+            this.protoAttrs = DONTENUM | READONLY | PERMANENT;
         }
 
         /**
@@ -394,19 +390,12 @@ public class ClassDescriptor {
          * @param length the constructor's length property
          * @param ctor should usually be a static method reference that can be cast as a {@link
          *     JSCodeExec<JSFunction>}
-         * @param ctorAttrs the attributes for the constructor property in its owning scope
          * @param protoAttrs the attributes for the constructor's prototype property
          */
         public Builder(
-                String name,
-                int length,
-                BuiltInJSCodeExec<JSFunction> ctor,
-                int ctorAttrs,
-                int protoAttrs) {
-            this.name = name;
+                String name, int length, BuiltInJSCodeExec<JSFunction> ctor, int protoAttrs) {
             this.ctor = buildDescriptor(name, length, buildOptJSCode(ctor));
-            this.ctorProps = new Props(ctorAttrs);
-            this.protoProps = new Props(protoAttrs);
+            this.protoAttrs = protoAttrs;
         }
 
         /**
@@ -428,7 +417,7 @@ public class ClassDescriptor {
                 int length,
                 BuiltInJSCodeExec<JSFunction> call,
                 BuiltInJSCodeExec<JSFunction> construct) {
-            this(name, length, call, construct, DONTENUM, READONLY | DONTENUM | PERMANENT);
+            this(name, length, call, construct, READONLY | DONTENUM | PERMANENT);
         }
 
         public Builder(
@@ -436,7 +425,7 @@ public class ClassDescriptor {
                 int length,
                 BuiltInJSCodeExec<JSFunction> call,
                 BuiltInJSCodeExec<JSFunction> construct) {
-            this(name, length, call, construct, DONTENUM, READONLY | DONTENUM | PERMANENT);
+            this(name, length, call, construct, READONLY | DONTENUM | PERMANENT);
         }
 
         public Builder(
@@ -445,14 +434,7 @@ public class ClassDescriptor {
                 int length,
                 BuiltInJSCodeExec<JSFunction> call,
                 BuiltInJSCodeExec<JSFunction> construct) {
-            this(
-                    name,
-                    ctorName,
-                    length,
-                    call,
-                    construct,
-                    DONTENUM,
-                    READONLY | DONTENUM | PERMANENT);
+            this(name, ctorName, length, call, construct, READONLY | DONTENUM | PERMANENT);
         }
 
         /**
@@ -467,7 +449,6 @@ public class ClassDescriptor {
          * @param construct should usually be a static method reference that can be cast as a {@link
          *     JSCodeExec<JSFunction>} This is what will be executed if the constructor is used as a
          *     constructor.
-         * @param ctorAttrs the attributes for the constructor property in its owning scope
          * @param protoAttrs the attributes for the constructor's prototype property
          */
         public Builder(
@@ -475,13 +456,10 @@ public class ClassDescriptor {
                 int length,
                 BuiltInJSCodeExec<JSFunction> call,
                 BuiltInJSCodeExec<JSFunction> construct,
-                int ctorAttrs,
                 int protoAttrs) {
-            this.name = name;
             this.ctor =
                     buildDescriptor(name, length, buildOptJSCode(call), buildOptJSCode(construct));
-            this.ctorProps = new Props(ctorAttrs);
-            this.protoProps = new Props(protoAttrs);
+            this.protoAttrs = protoAttrs;
         }
 
         public Builder(
@@ -489,13 +467,10 @@ public class ClassDescriptor {
                 int length,
                 BuiltInJSCodeExec<JSFunction> call,
                 BuiltInJSCodeExec<JSFunction> construct,
-                int ctorAttrs,
                 int protoAttrs) {
-            this.name = name;
             this.ctor =
                     buildDescriptor(name, length, buildOptJSCode(call), buildOptJSCode(construct));
-            this.ctorProps = new Props(ctorAttrs);
-            this.protoProps = new Props(protoAttrs);
+            this.protoAttrs = protoAttrs;
         }
 
         public Builder(
@@ -504,14 +479,11 @@ public class ClassDescriptor {
                 int length,
                 BuiltInJSCodeExec<JSFunction> call,
                 BuiltInJSCodeExec<JSFunction> construct,
-                int ctorAttrs,
                 int protoAttrs) {
-            this.name = name;
             this.ctor =
                     buildDescriptor(
                             ctorName, length, buildOptJSCode(call), buildOptJSCode(construct));
-            this.ctorProps = new Props(ctorAttrs);
-            this.protoProps = new Props(protoAttrs);
+            this.protoAttrs = protoAttrs;
         }
 
         /**
@@ -754,7 +726,8 @@ public class ClassDescriptor {
 
         public ClassDescriptor build() {
             return new ClassDescriptor(
-                    new FuncPropDesc(name, ctor, ctorProps.attrs, protoProps.attrs),
+                    ctor,
+                    protoAttrs,
                     List.copyOf(ctorProps.funcs),
                     List.copyOf(ctorProps.props),
                     List.copyOf(protoProps.funcs),

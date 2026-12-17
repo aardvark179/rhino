@@ -21,11 +21,8 @@ public abstract class ES6Iterator extends ScriptableObject {
     public static final String VALUE_PROPERTY = "value";
     public static final String RETURN_METHOD = "return";
 
-    public static ClassDescriptor makeDescriptor(String name, String tag) {
-        // Need a way to associate the built object with the tag. We
-        // kind of need this in general, and at the top level, but we
-        // can bodge it for now.
-        return new ClassDescriptor.Builder(name)
+    public static ClassDescriptor makeDescriptor(String tag) {
+        return new ClassDescriptor.Builder(tag)
                 .withMethod(CTOR, "next", 0, ES6Iterator::js_next)
                 .withProp(CTOR, SymbolKey.TO_STRING_TAG, value(tag, DONTENUM | READONLY))
                 .build();
@@ -36,26 +33,23 @@ public abstract class ES6Iterator extends ScriptableObject {
             Context cx,
             TopLevel scope,
             ScriptableObject obj,
-            boolean sealed,
-            String name) {
-        var global = desc.populateGlobal(cx, scope, obj, sealed);
+            boolean sealed) {
+        var proto = desc.populateGlobal(cx, scope, obj, sealed);
         var iteratorPrototype = NativeES2025Iterator.getIteratorPrototype(scope);
         if (iteratorPrototype != null) {
-            global.setPrototype(iteratorPrototype);
+            proto.setPrototype(iteratorPrototype);
         }
-        scope.associateValue(name, global);
-        return global;
+        return proto;
     }
 
     /**
-     * Define the prototype of an iterator type, identified by {@code name}, so that it is only
-     * built by {@code init} when it is first used. {@code init} should call {@link
-     * #initialize(ClassDescriptor, Context, TopLevel, ScriptableObject, boolean, String)} with the
-     * same name and return its result.
+     * Define the prototype of an iterator type so that it is only built by {@code init} when it is
+     * first used. {@code init} should return the result of {@link #initialize(ClassDescriptor,
+     * Context, TopLevel, ScriptableObject, boolean)}.
      */
     public static void defineLazily(
-            TopLevel scope, String name, boolean sealed, Initializable init) {
-        scope.defineLazyValue(name, name, sealed, init);
+            TopLevel scope, TopLevel.Intrinsics type, boolean sealed, Initializable init) {
+        scope.defineUnboundIntrinsic(type, sealed, init);
     }
 
     protected boolean exhausted = false;
@@ -63,15 +57,11 @@ public abstract class ES6Iterator extends ScriptableObject {
 
     protected ES6Iterator() {}
 
-    protected ES6Iterator(VarScope scope, String tag) {
-        // Set parent and prototype properties. Since we don't have a
-        // "Iterator" constructor in the top scope, we stash the
-        // prototype in the top scope's associated value.
+    protected ES6Iterator(VarScope scope, String tag, TopLevel.Intrinsics prototype) {
         this.tag = tag;
         TopLevel top = ScriptableObject.getTopLevelScope(scope);
         this.setParentScope(top);
-        ScriptableObject prototype = (ScriptableObject) ScriptableObject.getTopScopeValue(top, tag);
-        setPrototype(prototype);
+        setPrototype((Scriptable) TopLevel.getIntrinsic(top, prototype));
     }
 
     private static ES6Iterator realThis(Object thisObj) {

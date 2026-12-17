@@ -175,12 +175,12 @@ public class NativeJavaMap extends NativeJavaObject {
         private static final String ITERATOR_TAG = "JavaMapIterator";
 
         private static final ClassDescriptor DESCRIPTOR =
-                ES6Iterator.makeDescriptor(ITERATOR_TAG, "Java Map Iterator");
+                ES6Iterator.makeDescriptor("Java Map Iterator");
 
         static void init(Context cx, TopLevel scope, boolean sealed) {
             ES6Iterator.defineLazily(
                     scope,
-                    ITERATOR_TAG,
+                    TopLevel.Intrinsics.JavaMapIteratorPrototype,
                     sealed,
                     (lcx, lscope, lsealed) ->
                             ES6Iterator.initialize(
@@ -188,8 +188,7 @@ public class NativeJavaMap extends NativeJavaObject {
                                     lcx,
                                     (TopLevel) lscope,
                                     new NativeJavaMapIterator(),
-                                    lsealed,
-                                    ITERATOR_TAG));
+                                    lsealed));
         }
 
         /** Only for constructing the prototype object. */
@@ -198,7 +197,7 @@ public class NativeJavaMap extends NativeJavaObject {
         }
 
         NativeJavaMapIterator(VarScope scope, NativeJavaMap map) {
-            super(scope, ITERATOR_TAG);
+            super(scope, ITERATOR_TAG, TopLevel.Intrinsics.JavaMapIteratorPrototype);
             this.iterator = map.map.entrySet().iterator();
             this.keyType = map.keyType;
             this.valueType = map.valueType;

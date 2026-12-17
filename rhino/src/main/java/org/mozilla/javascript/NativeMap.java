@@ -20,8 +20,7 @@ public class NativeMap extends ScriptableObject {
     static final String ITERATOR_TAG = "Map Iterator";
 
     private static final ClassDescriptor DESCRIPTOR;
-    private static final ClassDescriptor ITER_DESCRIPTOR =
-            ES6Iterator.makeDescriptor(ITERATOR_TAG, ITERATOR_TAG);
+    private static final ClassDescriptor ITER_DESCRIPTOR = ES6Iterator.makeDescriptor(ITERATOR_TAG);
 
     static {
         DESCRIPTOR =
@@ -65,14 +64,21 @@ public class NativeMap extends ScriptableObject {
 
     private boolean instanceOfMap = false;
 
-    static Object init(Context cx, VarScope scope, boolean sealed) {
-        ES6Iterator.initialize(
-                ITER_DESCRIPTOR,
-                cx,
-                (TopLevel) scope,
-                new NativeCollectionIterator(ITERATOR_TAG),
+    static void initIterator(TopLevel scope, boolean sealed) {
+        ES6Iterator.defineLazily(
+                scope,
+                TopLevel.Intrinsics.MapIteratorPrototype,
                 sealed,
-                ITERATOR_TAG);
+                (lcx, lscope, lsealed) ->
+                        ES6Iterator.initialize(
+                                ITER_DESCRIPTOR,
+                                lcx,
+                                (TopLevel) lscope,
+                                new NativeCollectionIterator(ITERATOR_TAG),
+                                lsealed));
+    }
+
+    static Object init(Context cx, VarScope scope, boolean sealed) {
         return DESCRIPTOR.buildConstructor(cx, scope, new NativeObject(), sealed);
     }
 
@@ -188,7 +194,12 @@ public class NativeMap extends ScriptableObject {
     }
 
     private Object js_iterator(VarScope scope, NativeCollectionIterator.Type type) {
-        return new NativeCollectionIterator(scope, ITERATOR_TAG, type, entries.iterator());
+        return new NativeCollectionIterator(
+                scope,
+                ITERATOR_TAG,
+                TopLevel.Intrinsics.MapIteratorPrototype,
+                type,
+                entries.iterator());
     }
 
     private static Object js_clear(
