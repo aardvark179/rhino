@@ -438,7 +438,9 @@ public class TopLevel extends ScopeObject {
             slot = ((ScriptableObject) obj).getMap().query(name, 0);
             obj = obj.getPrototype();
         }
-        if (slot.getDescriptor() instanceof LazySlotDescriptor && slot.getRawValue() instanceof LazilyLoadedCtor) {
+        if (slot != null
+                && slot.getDescriptor() instanceof LazySlotDescriptor
+                && slot.getRawValue() instanceof LazilyLoadedCtor) {
             return slot.getRawValue();
         }
         return ScriptableObject.getProperty(this, name);

@@ -2544,7 +2544,7 @@ public abstract class ScriptableObject extends SlotMapOwner<Scriptable>
         Scriptable base;
         if (obj.getClass() == NativeObject.class) {
             ScriptableObject so = (ScriptableObject) obj;
-            Slot<Scriptable> slot = so.getMap().query(name, 0);
+            Slot<?, Scriptable, ?> slot = so.getMap().query(name, 0);
             if (slot != null) {
                 if (so.isExtensible && !so.isSealed) {
                     // own property: what getBase(), put() and putImpl() do for this == start
