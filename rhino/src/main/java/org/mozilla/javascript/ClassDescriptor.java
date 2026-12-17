@@ -69,7 +69,11 @@ public class ClassDescriptor<T extends ScriptableObject> {
      * Holds the information required to turn a function descriptor into a property on an object or
      * scope.
      */
-    private static class FuncPropDesc<T extends ScriptableObject> {
+    abstract static class Gated {
+        int minVersion;
+    }
+
+    static class FuncPropDesc<T extends ScriptableObject> extends Gated {
         private final Object name;
         private final JSDescriptor<JSFunction> funcDesc;
         private final int attributes;
@@ -87,7 +91,7 @@ public class ClassDescriptor<T extends ScriptableObject> {
         }
     }
 
-    private abstract static class PropDesc<T extends ScriptableObject> {
+    abstract static class PropDesc<T extends ScriptableObject> extends Gated {
         final Object name;
         final int attributes;
 
@@ -101,7 +105,7 @@ public class ClassDescriptor<T extends ScriptableObject> {
         abstract SlotDescriptor<?, Scriptable, T> makeSlotDescriptor();
     }
 
-    private static class LambdaGetSetPropDesc<T extends ScriptableObject> extends PropDesc<T> {
+    static class LambdaGetSetPropDesc<T extends ScriptableObject> extends PropDesc<T> {
         private final ScriptableObject.LambdaGetterFunction getter;
         private final ScriptableObject.LambdaSetterFunction setter;
 
@@ -129,7 +133,7 @@ public class ClassDescriptor<T extends ScriptableObject> {
         }
     }
 
-    private static class BuiltInPropDesc<T extends ScriptableObject> extends PropDesc<T> {
+    static class BuiltInPropDesc<T extends ScriptableObject> extends PropDesc<T> {
         private final BuiltInDescriptor<T> desc;
 
         BuiltInPropDesc(Object name, BuiltInDescriptor.Getter<T> getter, int attributes) {
@@ -182,7 +186,7 @@ public class ClassDescriptor<T extends ScriptableObject> {
         PropertyDescriptor apply(Context cx, VarScope scope, ScriptableObject obj);
     }
 
-    private static class CreateValuePropDesc<T extends ScriptableObject> extends PropDesc<T> {
+    static class CreateValuePropDesc<T extends ScriptableObject> extends PropDesc<T> {
         private final ValueCreator creator;
 
         CreateValuePropDesc(Object name, ValueCreator creator) {
@@ -230,6 +234,42 @@ public class ClassDescriptor<T extends ScriptableObject> {
         this.protoProps = protoProps;
         this.ctorMap = ctorMap;
         this.protoMap = protoMap;
+    }
+
+    /** Build a constructor from this descriptor, sealing it if {@code ic} says so. */
+    public JSFunction buildConstructor(InitContext ic, VarScope scope, ScriptableObject proto) {
+        return buildConstructor(ic.getContext(), scope, proto, ic.isSealed());
+    }
+
+    /**
+     * As {@link #buildConstructor(Context, VarScope, ScriptableObject, boolean, BiConsumer)},
+     * sealing if {@code ic} says so.
+     */
+    public JSFunction buildConstructor(
+            InitContext ic,
+            VarScope scope,
+            ScriptableObject proto,
+            BiConsumer<Context, JSFunction> customStep) {
+        return buildConstructor(ic.getContext(), scope, proto, ic.isSealed(), customStep);
+    }
+
+    /**
+     * As {@link #buildConstructor(Context, VarScope, ScriptableObject, boolean, BiConsumer,
+     * BiConsumer)}, sealing if {@code ic} says so.
+     */
+    public JSFunction buildConstructor(
+            InitContext ic,
+            VarScope scope,
+            ScriptableObject proto,
+            BiConsumer<Context, JSFunction> createdStep,
+            BiConsumer<Context, JSFunction> customStep) {
+        return buildConstructor(
+                ic.getContext(), scope, proto, ic.isSealed(), createdStep, customStep);
+    }
+
+    public ScriptableObject populateGlobal(
+            InitContext ic, VarScope scope, ScriptableObject global) {
+        return populateGlobal(ic.getContext(), scope, global, ic.isSealed());
     }
 
     /** Build a constructor from this descriptor. */
@@ -388,23 +428,54 @@ public class ClassDescriptor<T extends ScriptableObject> {
         public abstract Props<?> get(Builder<?> builder);
     }
 
-    private static class Props<O extends ScriptableObject> {
+    static class Props<O extends ScriptableObject> {
         final List<FuncPropDesc<O>> funcs = new ArrayList<>();
         final List<PropDesc<O>> props = new ArrayList<>();
+        final List<Gated> entries = new ArrayList<>();
         final CompactDescriptorMap.Builder<Scriptable, O> map;
+        int minVersion;
 
         Props() {
             map = new CompactDescriptorMap.Builder<>();
         }
 
         void addFunction(FuncPropDesc<O> func) {
-            funcs.add(func);
-            map.withDescriptor(func.makeSlotDescriptor());
+            func.minVersion = minVersion;
+            addEntry(func);
         }
 
         void addProp(PropDesc<O> prop) {
-            props.add(prop);
-            map.withDescriptor(prop.makeSlotDescriptor());
+            prop.minVersion = minVersion;
+            addEntry(prop);
+        }
+
+        @SuppressWarnings("unchecked")
+        private void addEntry(Gated entry) {
+            entries.add(entry);
+            SlotDescriptor<?, Scriptable, O> descriptor;
+            if (entry instanceof FuncPropDesc) {
+                var func = (FuncPropDesc<O>) entry;
+                funcs.add(func);
+                descriptor = func.makeSlotDescriptor();
+            } else {
+                var prop = (PropDesc<O>) entry;
+                props.add(prop);
+                descriptor = prop.makeSlotDescriptor();
+            }
+            if (descriptor != null) {
+                map.withDescriptor(descriptor);
+            }
+        }
+
+        /** The entries which apply to {@code version}, in their original order. */
+        Props<O> forVersion(int version) {
+            var result = new Props<O>();
+            for (var entry : entries) {
+                if (entry.minVersion <= version) {
+                    result.addEntry(entry);
+                }
+            }
+            return result;
         }
     }
 
@@ -730,7 +801,7 @@ public class ClassDescriptor<T extends ScriptableObject> {
          * setter.
          */
         public Builder<P> withProp(Destination dest, String name, ValueCreator creator) {
-            dest.get(this).props.add(new CreateValuePropDesc<>(name, creator));
+            dest.get(this).addProp(new CreateValuePropDesc<>(name, creator));
             return this;
         }
 
@@ -740,7 +811,7 @@ public class ClassDescriptor<T extends ScriptableObject> {
          * setter.
          */
         public Builder<P> withProp(Destination dest, SymbolKey name, ValueCreator creator) {
-            dest.get(this).props.add(new CreateValuePropDesc<>(name, creator));
+            dest.get(this).addProp(new CreateValuePropDesc<>(name, creator));
             return this;
         }
 
@@ -813,28 +884,61 @@ public class ClassDescriptor<T extends ScriptableObject> {
             return builder.build(desc -> {});
         }
 
-        public ClassDescriptor<P> build() {
-            var ctorMap = new CompactDescriptorMap.Builder<Scriptable, JSFunction>();
-            var ctorIter = ctorProps.map.build().iterator();
-            while (ctorIter.hasNext()) {
-                ctorMap.withDescriptor(ctorIter.next());
-            }
-            var protoMap = new CompactDescriptorMap.Builder<Scriptable, P>();
-            var protoIter = protoProps.map.build().iterator();
-            while (protoIter.hasNext()) {
-                protoMap.withDescriptor(protoIter.next());
-            }
+        /**
+         * Members added after this call only exist when the language version is at least {@code
+         * version}. Use {@code 0} to go back to adding members that always exist. Gated members are
+         * only meaningful for a {@link ClassSpec}, and a descriptor from {@link #build()} contains
+         * all of them.
+         */
+        public Builder<P> fromVersion(int version) {
+            ctorProps.minVersion = version;
+            protoProps.minVersion = version;
+            return this;
+        }
 
-            return new ClassDescriptor<P>(
+        public ClassDescriptor<P> build() {
+            return ClassDescriptor.create(ctor, protoAttrs, ctorProps, protoProps);
+        }
+
+        /**
+         * Builds a {@link ClassSpec}, which keeps every member added so far along with the version
+         * from which it applies, to be resolved into a {@link ClassDescriptor} for each
+         * configuration.
+         */
+        public ClassSpec<P> buildSpec() {
+            return new ClassSpec<>(
                     ctor,
                     protoAttrs,
-                    List.copyOf(ctorProps.funcs),
-                    List.copyOf(ctorProps.props),
-                    List.copyOf(protoProps.funcs),
-                    List.copyOf(protoProps.props),
-                    ctorMap.build(),
-                    protoMap.build());
+                    ctorProps.forVersion(Integer.MAX_VALUE),
+                    protoProps.forVersion(Integer.MAX_VALUE));
         }
+    }
+
+    static <P extends ScriptableObject> ClassDescriptor<P> create(
+            JSDescriptor<JSFunction> ctor,
+            int protoAttrs,
+            Props<JSFunction> ctorProps,
+            Props<P> protoProps) {
+        var ctorMap = new CompactDescriptorMap.Builder<Scriptable, JSFunction>();
+        var ctorIter = ctorProps.map.build().iterator();
+        while (ctorIter.hasNext()) {
+            ctorMap.withDescriptor(ctorIter.next());
+        }
+        var protoMap = new CompactDescriptorMap.Builder<Scriptable, P>();
+        var protoIter = protoProps.map.build().iterator();
+        while (protoIter.hasNext()) {
+            protoMap.withDescriptor(protoIter.next());
+        }
+
+        return new ClassDescriptor<P>(
+                ctor,
+                protoAttrs,
+                List.copyOf(ctorProps.funcs),
+                List.copyOf(ctorProps.props),
+                List.copyOf(protoProps.funcs),
+                List.copyOf(protoProps.props),
+                ctorMap.build(),
+                protoMap.build());
     }
 
     static boolean isBuiltIn(JSCode<?> code) {

@@ -415,6 +415,10 @@ public class TopLevel extends ScopeObject {
 
     /** Add cache entries for any built-ins which were not defined with defineLazyBuiltin. */
     void cacheRemainingBuiltins(boolean sealed) {
+        cacheRemainingBuiltins(null, sealed);
+    }
+
+    void cacheRemainingBuiltins(ContextTemplate template, boolean sealed) {
         for (Builtins builtin : Builtins.values()) {
             if (ctors.containsKey(builtin)) {
                 continue;
@@ -430,7 +434,10 @@ public class TopLevel extends ScopeObject {
                 ctors.put(
                         builtin,
                         BuiltinEntry.unbound(
-                                this, sealed, null, BaseFunction::initAsGeneratorFunction));
+                                this,
+                                sealed,
+                                template,
+                                (ConfigAwareInitializable) BaseFunction::initAsGeneratorFunction));
             } else if (builtin == Builtins.TypedArray && ctors.containsKey(Builtins.Int8Array)) {
                 // %TypedArray% is never registered in the top-level scope, so find it from one
                 // of its subclasses to make sure we share the same one
@@ -439,7 +446,7 @@ public class TopLevel extends ScopeObject {
                         BuiltinEntry.unbound(
                                 this,
                                 sealed,
-                                null,
+                                template,
                                 (lcx, lscope, lsealed) ->
                                         getBuiltinCtor(Builtins.Int8Array).getPrototype()));
             }

@@ -246,7 +246,7 @@ public class ScriptRuntime {
 
         JSFunction function = BaseFunction.init(ic, scope);
         scope.defineProperty("Function", function, ScriptableObject.DONTENUM);
-        JSFunction obj = NativeObject.init(cx, scope, sealed);
+        JSFunction obj = NativeObject.init(ic, scope);
         scope.defineProperty("Object", obj, ScriptableObject.DONTENUM);
 
         ScriptableObject objectPrototype = (ScriptableObject) obj.getPrototypeProperty();
@@ -338,7 +338,7 @@ public class ScriptRuntime {
                     ic, TopLevel.Builtins.FinalizationRegistry, NativeFinalizationRegistry::init);
         }
 
-        scope.cacheRemainingBuiltins(sealed);
+        scope.cacheRemainingBuiltins(ic.getTemplate(), sealed);
 
         return scope;
     }

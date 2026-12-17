@@ -52,6 +52,11 @@ public final class InitContext {
         return template.getConfig().hasFeature(feature);
     }
 
+    /** The descriptor for {@code spec} in this context's configuration. */
+    public <T extends ScriptableObject> ClassDescriptor<T> resolve(ClassSpec<T> spec) {
+        return template.resolve(spec);
+    }
+
     Object run(Initializable initializer, VarScope scope) {
         if (initializer instanceof ConfigAwareInitializable) {
             return ((ConfigAwareInitializable) initializer).initialize(this, scope);

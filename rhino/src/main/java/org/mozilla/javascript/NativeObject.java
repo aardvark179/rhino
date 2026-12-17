@@ -38,8 +38,7 @@ public class NativeObject extends ScriptableObject implements Map {
     public static final String PROTO_PROPERTY = "__proto__";
     public static final String PARENT_PROPERTY = "__parent__";
 
-    private static ClassDescriptor LEGACY_DESCRIPTOR;
-    private static ClassDescriptor ES6_DESCRIPTOR;
+    private static final ClassSpec<NativeObject> SPEC;
 
     static {
         var builder =
@@ -80,9 +79,9 @@ public class NativeObject extends ScriptableObject implements Map {
         builder.withMethod(PROTO, "isPrototypeOf", 1, NativeObject::js_isPrototypeOf);
         builder.withMethod(PROTO, "toSource", 0, ScriptRuntime::defaultObjectToSource);
 
-        LEGACY_DESCRIPTOR = builder.build();
-        ES6_DESCRIPTOR =
-                builder.withMethod(CTOR, "setPrototypeOf", 2, NativeObject::js_setPrototypeOf)
+        SPEC =
+                builder.fromVersion(Context.VERSION_ES6)
+                        .withMethod(CTOR, "setPrototypeOf", 2, NativeObject::js_setPrototypeOf)
                         .withMethod(CTOR, "entries", 1, NativeObject::js_entries)
                         .withMethod(CTOR, "fromEntries", 1, NativeObject::js_fromEntries)
                         .withMethod(CTOR, "values", 1, NativeObject::js_values)
@@ -93,12 +92,11 @@ public class NativeObject extends ScriptableObject implements Map {
                                 NativeObject::js_protoGetter,
                                 NativeObject::js_protoSetter,
                                 DONTENUM | READONLY)
-                        .build();
+                        .buildSpec();
     }
 
-    static JSFunction init(Context cx, VarScope s, boolean sealed) {
-        var desc = cx.version >= Context.VERSION_ES6 ? ES6_DESCRIPTOR : LEGACY_DESCRIPTOR;
-        return desc.buildConstructor(cx, s, new NativeObject(), sealed);
+    static JSFunction init(InitContext ic, VarScope s) {
+        return ic.resolve(SPEC).buildConstructor(ic, s, new NativeObject());
     }
 
     @Override

@@ -38,9 +38,8 @@ public class BaseFunction extends ScriptableObject implements Function {
     private static final String CALL_TAG = "CALL_TAG";
     private static final String PROTOTYPE_PROPERTY_NAME = "prototype";
 
-    private static final ClassDescriptor<BaseFunction> DESCRIPTOR;
-    private static final ClassDescriptor<BaseFunction> ES6_DESCRIPTOR;
-    private static final ClassDescriptor<BaseFunction> GENERATOR_DESCRIPTOR;
+    private static final ClassSpec<BaseFunction> SPEC;
+    private static final ClassSpec<BaseFunction> GENERATOR_SPEC;
     private static final JSDescriptor<JSFunction> APPLY_DESCRIPTOR;
     private static final JSDescriptor<JSFunction> CALL_DESCRIPTOR;
 
@@ -104,20 +103,20 @@ public class BaseFunction extends ScriptableObject implements Function {
                                 DONTENUM | READONLY | PERMANENT,
                                 DONTENUM | READONLY);
 
-        DESCRIPTOR = builder.build();
-        ES6_DESCRIPTOR =
-                builder.withProp(
+        SPEC =
+                builder.fromVersion(Context.VERSION_ES6)
+                        .withProp(
                                 PROTO,
                                 "arguments",
                                 BaseFunction::js_protoArgumentsGetter,
                                 BaseFunction::js_protoArgumentsSetter,
                                 DONTENUM | READONLY)
-                        .build();
+                        .buildSpec();
 
-        APPLY_DESCRIPTOR = DESCRIPTOR.findProtoDesc("apply");
-        CALL_DESCRIPTOR = DESCRIPTOR.findProtoDesc("call");
+        APPLY_DESCRIPTOR = SPEC.findProtoDesc("apply");
+        CALL_DESCRIPTOR = SPEC.findProtoDesc("call");
 
-        GENERATOR_DESCRIPTOR =
+        GENERATOR_SPEC =
                 new ClassDescriptor.Builder<BaseFunction>(
                                 GENERATOR_FUNCTION_CLASS,
                                 "GeneratorFunction",
@@ -128,27 +127,24 @@ public class BaseFunction extends ScriptableObject implements Function {
                                 PROTO,
                                 SymbolKey.TO_STRING_TAG,
                                 value("GeneratorFunction", READONLY | DONTENUM))
-                        .build();
+                        .buildSpec();
     }
 
     static JSFunction init(InitContext ic, VarScope scope) {
-        Context cx = ic.getContext();
-        boolean sealed = ic.isSealed();
         var proto =
                 new LambdaFunction(
                         scope, "", 0, null, (lcx, lscope, lthisObj, largs) -> Undefined.instance);
 
-        var desc = ic.getLanguageVersion() < Context.VERSION_ES6 ? DESCRIPTOR : ES6_DESCRIPTOR;
         // The methods of Function need to find Function.prototype while they are built.
-        return desc.buildConstructor(
-                cx,
-                scope,
-                proto,
-                sealed,
-                (c, ctor) ->
-                        ScriptableObject.getTopLevelScope(scope)
-                                .defineBuiltin(TopLevel.Builtins.Function, ctor),
-                (c, ctor) -> {});
+        return ic.resolve(SPEC)
+                .buildConstructor(
+                        ic,
+                        scope,
+                        proto,
+                        (c, ctor) ->
+                                ScriptableObject.getTopLevelScope(scope)
+                                        .defineBuiltin(TopLevel.Builtins.Function, ctor),
+                        (c, ctor) -> {});
     }
 
     /**
@@ -159,25 +155,26 @@ public class BaseFunction extends ScriptableObject implements Function {
         init(InitContext.forContext(Context.getContext(), sealed), scope);
     }
 
-    static Object initAsGeneratorFunction(Context cx, VarScope scope, boolean sealed) {
+    static Object initAsGeneratorFunction(InitContext ic, VarScope scope) {
         var proto = new NativeObject();
 
-        return GENERATOR_DESCRIPTOR.buildConstructor(
-                cx,
-                scope,
-                proto,
-                sealed,
-                (c, ctor) -> {
-                    VarScope top = ScriptableObject.getTopLevelScope(scope);
+        return ic.resolve(GENERATOR_SPEC)
+                .buildConstructor(
+                        ic,
+                        scope,
+                        proto,
+                        (c, ctor) -> {
+                            VarScope top = ScriptableObject.getTopLevelScope(scope);
 
-                    proto.setPrototype(ScriptableObject.getFunctionPrototype(top));
+                            proto.setPrototype(ScriptableObject.getFunctionPrototype(top));
 
-                    var generatorProto =
-                            TopLevel.getIntrinsic(top, TopLevel.Intrinsics.GeneratorPrototype);
+                            var generatorProto =
+                                    TopLevel.getIntrinsic(
+                                            top, TopLevel.Intrinsics.GeneratorPrototype);
 
-                    proto.setAttributes("constructor", DONTENUM | READONLY);
-                    proto.defineProperty("prototype", generatorProto, READONLY | DONTENUM);
-                });
+                            proto.setAttributes("constructor", DONTENUM | READONLY);
+                            proto.defineProperty("prototype", generatorProto, READONLY | DONTENUM);
+                        });
     }
 
     public BaseFunction(VarScope scope) {

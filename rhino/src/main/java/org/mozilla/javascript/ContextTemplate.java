@@ -12,6 +12,7 @@ import java.io.ObjectInputStream;
 import java.io.ObjectOutputStream;
 import java.io.Serial;
 import java.io.Serializable;
+import java.util.Arrays;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
@@ -26,6 +27,8 @@ public final class ContextTemplate implements Serializable {
 
     private final ContextConfig config;
 
+    private transient volatile ClassDescriptor<?>[] descriptors = new ClassDescriptor<?>[0];
+
     private ContextTemplate(ContextConfig config) {
         this.config = config;
     }
@@ -36,6 +39,29 @@ public final class ContextTemplate implements Serializable {
 
     public ContextConfig getConfig() {
         return config;
+    }
+
+    /**
+     * The descriptor for {@code spec} in this configuration, resolved the first time it is used.
+     */
+    @SuppressWarnings("unchecked")
+    <T extends ScriptableObject> ClassDescriptor<T> resolve(ClassSpec<T> spec) {
+        int id = spec.id();
+        var current = descriptors;
+        if (id < current.length && current[id] != null) {
+            return (ClassDescriptor<T>) current[id];
+        }
+        var resolved = spec.resolve(config);
+        synchronized (this) {
+            current = descriptors;
+            if (id < current.length && current[id] != null) {
+                return (ClassDescriptor<T>) current[id];
+            }
+            var next = Arrays.copyOf(current, Math.max(id + 1, ClassSpec.count()));
+            next[id] = resolved;
+            descriptors = next;
+        }
+        return resolved;
     }
 
     /**
