@@ -9,12 +9,12 @@ package org.mozilla.javascript;
 import static org.mozilla.javascript.BuiltInDescriptor.builtInDesc;
 import static org.mozilla.javascript.ClassDescriptor.Builder.value;
 import static org.mozilla.javascript.ClassDescriptor.Destination.PROTO;
-import static org.mozilla.javascript.SlotMapDescriptor.Builder.extending;
 import static org.mozilla.javascript.SlotMapDescriptor.Builder.startingWith;
 import static org.mozilla.javascript.SymbolKey.Kind.REGULAR;
 
 import java.io.Serial;
 import java.util.EnumSet;
+import java.util.concurrent.ConcurrentHashMap;
 import org.mozilla.javascript.xml.XMLObject;
 
 /**
@@ -43,36 +43,84 @@ public class BaseFunction extends ScriptableObject implements Function {
     private static final JSDescriptor<JSFunction> APPLY_DESCRIPTOR;
     private static final JSDescriptor<JSFunction> CALL_DESCRIPTOR;
 
+    private static final BuiltInDescriptor<BaseFunction> LENGTH_DESCRIPTOR =
+            builtInDesc("length", BaseFunction::lengthGetter, DONTENUM | READONLY);
+    private static final BuiltInDescriptor<BaseFunction> NAME_DESCRIPTOR =
+            builtInDesc(
+                    "name",
+                    BaseFunction::nameGetter,
+                    BaseFunction::nameSetter,
+                    DONTENUM | READONLY);
+    private static final BuiltInDescriptor<BaseFunction> ARITY_DESCRIPTOR =
+            builtInDesc("arity", BaseFunction::arityGetter, DONTENUM | READONLY);
+    private static final BuiltInDescriptor<BaseFunction> ARGUMENTS_DESCRIPTOR =
+            builtInDesc(
+                    "arguments",
+                    BaseFunction::argumentsGetter,
+                    BaseFunction::argumentsSetter,
+                    PERMANENT | DONTENUM);
+
     private static final SlotMapDescriptor<Scriptable, BaseFunction> BASIC_MAP =
-            startingWith(
-                            builtInDesc("length", BaseFunction::lengthGetter, DONTENUM | READONLY),
-                            DONTENUM | READONLY)
-                    .withSlot(
-                            builtInDesc(
-                                    "name",
-                                    BaseFunction::nameGetter,
-                                    BaseFunction::nameSetter,
-                                    DONTENUM | READONLY),
-                            DONTENUM | READONLY)
-                    .build();
-
+            standardMap(DONTENUM | READONLY, false, false);
     private static final SlotMapDescriptor<Scriptable, BaseFunction> ARITY_MAP =
-            extending(BASIC_MAP)
-                    .withSlot(
-                            builtInDesc("arity", BaseFunction::arityGetter, DONTENUM | READONLY),
-                            DONTENUM | READONLY)
-                    .build();
-
+            standardMap(DONTENUM | READONLY, true, false);
     private static final SlotMapDescriptor<Scriptable, BaseFunction> ARGUMENTS_MAP =
-            extending(ARITY_MAP)
-                    .withSlot(
-                            builtInDesc(
-                                    "arguments",
-                                    BaseFunction::argumentsGetter,
-                                    BaseFunction::argumentsSetter,
-                                    PERMANENT | DONTENUM),
-                            PERMANENT | DONTENUM)
-                    .build();
+            standardMap(DONTENUM | READONLY, true, true);
+
+    /** Index of the map {@link #createProperties()} installs in strict mode. */
+    static final int BASIC_VARIANT = 0;
+
+    /** Index of the map {@link #createProperties()} installs from ES6. */
+    static final int ARITY_VARIANT = 1;
+
+    /** Index of the map {@link #createProperties()} installs before ES6. */
+    static final int ARGUMENTS_VARIANT = 2;
+
+    private static final ConcurrentHashMap<
+                    Integer, CompactDescriptorMap<Scriptable, BaseFunction>[]>
+            STANDARD_MAPS = new ConcurrentHashMap<>();
+
+    private static SlotMapDescriptor<Scriptable, BaseFunction> standardMap(
+            int stdAttrs, boolean arity, boolean arguments) {
+        var builder =
+                startingWith(LENGTH_DESCRIPTOR.withAttributes(stdAttrs), stdAttrs)
+                        .withSlot(NAME_DESCRIPTOR.withAttributes(stdAttrs), stdAttrs);
+        if (arity) {
+            builder.withSlot(ARITY_DESCRIPTOR.withAttributes(stdAttrs), stdAttrs);
+        }
+        if (arguments) {
+            builder.withSlot(ARGUMENTS_DESCRIPTOR, PERMANENT | DONTENUM);
+        }
+        return builder.build();
+    }
+
+    /**
+     * The maps {@link #createProperties()} would install, indexed by variant, with {@code name},
+     * {@code length} and {@code arity} given {@code stdAttrs} as {@link
+     * #setStandardPropertyAttributes(int)} would.
+     */
+    @SuppressWarnings("unchecked")
+    static CompactDescriptorMap<Scriptable, BaseFunction>[] standardMaps(int stdAttrs) {
+        if (stdAttrs == (DONTENUM | READONLY)) {
+            return DEFAULT_MAPS;
+        }
+        return STANDARD_MAPS.computeIfAbsent(
+                stdAttrs,
+                a ->
+                        new CompactDescriptorMap[] {
+                            standardMap(a, false, false).getDescriptors(),
+                            standardMap(a, true, false).getDescriptors(),
+                            standardMap(a, true, true).getDescriptors()
+                        });
+    }
+
+    @SuppressWarnings("unchecked")
+    private static final CompactDescriptorMap<Scriptable, BaseFunction>[] DEFAULT_MAPS =
+            new CompactDescriptorMap[] {
+                BASIC_MAP.getDescriptors(),
+                ARITY_MAP.getDescriptors(),
+                ARGUMENTS_MAP.getDescriptors()
+            };
 
     private static final BuiltInDescriptor<BaseFunction> PROTOTYPE_DESCRIPTOR =
             builtInDesc(
@@ -180,6 +228,22 @@ public class BaseFunction extends ScriptableObject implements Function {
     public BaseFunction(VarScope scope) {
         declarationScope = scope;
         createProperties();
+    }
+
+    /**
+     * For built-in functions made while a scope is initialized: installs {@code map}, one of {@link
+     * #standardMaps(int)}, without consulting the current {@link Context}.
+     */
+    BaseFunction(
+            VarScope scope,
+            Scriptable functionPrototype,
+            CompactDescriptorMap<Scriptable, BaseFunction> map,
+            boolean threadSafe) {
+        super(null);
+        declarationScope = scope;
+        setMap(SlotMapOwner.createSlotMap(scope, map, this, threadSafe));
+        setParentScope(scope);
+        setPrototype(functionPrototype);
     }
 
     public BaseFunction(VarScope scope, Scriptable prototype) {

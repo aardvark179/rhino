@@ -173,6 +173,11 @@ public abstract class ScriptableObject extends SlotMapOwner<Scriptable>
         super(0);
     }
 
+    /** For subclasses which install their slot map themselves straight away. */
+    ScriptableObject(SlotMap<Scriptable> map) {
+        super(map);
+    }
+
     public ScriptableObject(VarScope scope, Scriptable prototype) {
         super(0);
         if (scope == null) throw new IllegalArgumentException();

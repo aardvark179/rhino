@@ -26,11 +26,18 @@ public final class ContextTemplate implements Serializable {
             new ConcurrentHashMap<>();
 
     private final ContextConfig config;
+    private final int functionMapVariant;
+    private final boolean threadSafe;
 
     private transient volatile ClassDescriptor<?>[] descriptors = new ClassDescriptor<?>[0];
 
     private ContextTemplate(ContextConfig config) {
         this.config = config;
+        this.functionMapVariant =
+                config.getLanguageVersion() < Context.VERSION_ES6
+                        ? BaseFunction.ARGUMENTS_VARIANT
+                        : BaseFunction.ARITY_VARIANT;
+        this.threadSafe = config.hasFeature(Context.FEATURE_THREAD_SAFE_OBJECTS);
     }
 
     static ContextTemplate forConfig(ContextConfig config) {
@@ -39,6 +46,16 @@ public final class ContextTemplate implements Serializable {
 
     public ContextConfig getConfig() {
         return config;
+    }
+
+    /** Which of {@link BaseFunction#standardMaps(int)} built-in functions start with. */
+    int functionMapVariant() {
+        return functionMapVariant;
+    }
+
+    /** Whether objects made from this template have thread safe slot maps. */
+    boolean isThreadSafe() {
+        return threadSafe;
     }
 
     /**

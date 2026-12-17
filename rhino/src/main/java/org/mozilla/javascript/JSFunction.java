@@ -47,6 +47,20 @@ public class JSFunction extends BaseFunction implements ScriptOrFn<JSFunction> {
         setPrototype(ScriptableObject.getFunctionPrototype(scope));
     }
 
+    /** A built-in function, made with one of {@link BaseFunction#standardMaps(int)}. */
+    JSFunction(
+            VarScope scope,
+            JSDescriptor<JSFunction> descriptor,
+            Scriptable functionPrototype,
+            CompactDescriptorMap<Scriptable, BaseFunction> map,
+            boolean threadSafe) {
+        super(scope, functionPrototype, map, threadSafe);
+        this.descriptor = descriptor;
+        this.lexicalThis = null;
+        this.lexicalNewTarget = Undefined.instance;
+        this.homeObject = null;
+    }
+
     @Override
     protected void setPrototypeProperty(Object prototype) {
         super.setPrototypeProperty(prototype);

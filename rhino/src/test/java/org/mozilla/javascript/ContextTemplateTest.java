@@ -152,6 +152,24 @@ class ContextTemplateTest {
     }
 
     @Test
+    void strictModeContextGivesBuiltinsTheirFunctionLayout() {
+        try (Context cx = Context.enter()) {
+            cx.setLanguageVersion(Context.VERSION_ES6);
+            cx.setIsStrictMode(true);
+            var scope = cx.initStandardObjects();
+            Object keys =
+                    cx.evaluateString(
+                            scope,
+                            "Object.getOwnPropertyNames(Array.prototype.push) + ' / '"
+                                    + " + Object.getOwnPropertyNames(Object.keys)",
+                            "t",
+                            1,
+                            null);
+            assertEquals("length,name,arity / length,name,arity", keys);
+        }
+    }
+
+    @Test
     void templateSurvivesSerialization() throws Exception {
         var factory =
                 new ContextFactory() {

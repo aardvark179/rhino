@@ -79,7 +79,13 @@ public abstract class SlotMapOwner<T extends PropHolder<T>> implements PropHolde
     protected static <T extends PropHolder<T>, O extends SlotMapOwner<T>> SlotMap<T> createSlotMap(
             VarScope scope, CompactDescriptorMap<T, O> descriptors, O owner) {
         Context cx = Context.getCurrentContext();
-        if ((cx != null) && cx.hasFeature(Context.FEATURE_THREAD_SAFE_OBJECTS)) {
+        boolean threadSafe = (cx != null) && cx.hasFeature(Context.FEATURE_THREAD_SAFE_OBJECTS);
+        return createSlotMap(scope, descriptors, owner, threadSafe);
+    }
+
+    static <T extends PropHolder<T>, O extends SlotMapOwner<T>> SlotMap<T> createSlotMap(
+            VarScope scope, CompactDescriptorMap<T, O> descriptors, O owner, boolean threadSafe) {
+        if (threadSafe) {
             return new ThreadSafeCompactSlotMap<>(scope, descriptors, owner);
         } else {
             return new CompactSlotMap<>(scope, descriptors, owner);

@@ -19,6 +19,10 @@ public class SlotMapDescriptor<T extends PropHolder<T>, O extends SlotMapOwner<T
         this.descriptors = builder.build();
     }
 
+    CompactDescriptorMap<T, O> getDescriptors() {
+        return descriptors;
+    }
+
     SlotMap<T> buildMap(VarScope scope, O owner) {
         return SlotMapOwner.createSlotMap(scope, descriptors, owner);
     }

@@ -95,6 +95,18 @@ public class BuiltInDescriptor<T extends ScriptableObject>
                 .apply(((T) slot.getOwner()), value, owner, start, isThrow);
     }
 
+    /** This descriptor with different attributes, as {@link #setAttributes} would produce. */
+    BuiltInDescriptor<T> withAttributes(int value) {
+        return new BuiltInDescriptor<>(
+                getName(),
+                getIndexOrHash(),
+                getter,
+                setter,
+                attrUpdater,
+                propDescSetter,
+                (short) value);
+    }
+
     static boolean isBuiltIn(Slot<?, ?, ?> slot) {
         return slot != null && slot.getDescriptor() instanceof BuiltInDescriptor;
     }

@@ -94,6 +94,24 @@ public class ClassDescriptor<T extends ScriptableObject> {
         SlotDescriptor<?, Scriptable, T> makeSlotDescriptor() {
             return new SimpleDescriptor<>(name, 0, (short) attributes);
         }
+
+        JSFunction create(VarScope scope, Scriptable functionPrototype, ContextTemplate template) {
+            return newFunction(scope, funcDesc, functionPrototype, stdAttrs, template);
+        }
+    }
+
+    private static JSFunction newFunction(
+            VarScope scope,
+            JSDescriptor<JSFunction> desc,
+            Scriptable functionPrototype,
+            int stdAttrs,
+            ContextTemplate template) {
+        return new JSFunction(
+                scope,
+                desc,
+                functionPrototype,
+                BaseFunction.standardMaps(stdAttrs)[template.functionMapVariant()],
+                template.isThreadSafe());
     }
 
     abstract static class PropDesc<T extends ScriptableObject> extends Gated {
@@ -243,7 +261,7 @@ public class ClassDescriptor<T extends ScriptableObject> {
 
     /** Build a constructor from this descriptor, sealing it if {@code ic} says so. */
     public JSFunction buildConstructor(InitContext ic, VarScope scope, ScriptableObject proto) {
-        return buildConstructor(ic.getContext(), scope, proto, ic.isSealed());
+        return buildConstructor(ic, scope, proto, (c, f) -> {}, (c, s) -> {});
     }
 
     /**
@@ -255,7 +273,7 @@ public class ClassDescriptor<T extends ScriptableObject> {
             VarScope scope,
             ScriptableObject proto,
             BiConsumer<Context, JSFunction> customStep) {
-        return buildConstructor(ic.getContext(), scope, proto, ic.isSealed(), customStep);
+        return buildConstructor(ic, scope, proto, (c, f) -> {}, customStep);
     }
 
     /**
@@ -268,28 +286,79 @@ public class ClassDescriptor<T extends ScriptableObject> {
             ScriptableObject proto,
             BiConsumer<Context, JSFunction> createdStep,
             BiConsumer<Context, JSFunction> customStep) {
-        return buildConstructor(
-                ic.getContext(), scope, proto, ic.isSealed(), createdStep, customStep);
+        var cx = ic.getContext();
+        var template = ic.getTemplate();
+        var ctor =
+                newFunction(
+                        scope,
+                        ctorDesc,
+                        ScriptableObject.getFunctionPrototype(scope),
+                        DONTENUM | READONLY,
+                        template);
+
+        if (proto != null) {
+            ctor.setPrototypeProperty(proto);
+            ctor.setPrototypePropertyAttributes(protoAttrs);
+            proto.put("constructor", proto, ctor);
+        }
+        createdStep.accept(cx, ctor);
+
+        var functionPrototype = ScriptableObject.getFunctionPrototype(scope);
+        for (var e : ctorDescs) {
+            var f = e.create(scope, functionPrototype, template);
+            if (e.name instanceof String) {
+                ctor.put((String) e.name, ctor, f);
+                ctor.setAttributes((String) e.name, e.attributes);
+            } else {
+                ctor.put((SymbolKey) e.name, ctor, f); // , e.attributes);
+                ctor.setAttributes((SymbolKey) e.name, e.attributes);
+            }
+        }
+
+        for (var p : ctorProps) {
+            p.makeProp(cx, scope, ctor);
+        }
+
+        if (proto != null) {
+            var objProto = ScriptableObject.getObjectPrototype(scope);
+            if (proto != objProto) {
+                proto.setPrototype(objProto);
+            }
+            proto.setAttributes("constructor", DONTENUM);
+            for (var e : protoDescs) {
+                var f = e.create(scope, functionPrototype, template);
+                if (e.name instanceof String) {
+                    proto.put((String) e.name, proto, f);
+                    proto.setAttributes((String) e.name, e.attributes);
+                } else {
+                    proto.put((SymbolKey) e.name, proto, f);
+                    proto.setAttributes((SymbolKey) e.name, e.attributes);
+                }
+            }
+            for (var p : protoProps) {
+                p.makeProp(cx, scope, proto);
+            }
+        }
+
+        customStep.accept(cx, ctor);
+        if (ic.isSealed()) {
+            ctor.sealObject();
+            if (proto != null) {
+                proto.sealObject();
+            }
+        }
+        return ctor;
     }
 
     public ScriptableObject populateGlobal(
             InitContext ic, VarScope scope, ScriptableObject global) {
-        return populateGlobal(ic.getContext(), scope, global, ic.isSealed());
-    }
-
-    /** Build a constructor from this descriptor. */
-    public JSFunction buildConstructor(
-            Context cx, VarScope scope, ScriptableObject proto, boolean sealed) {
-        return buildConstructor(cx, scope, proto, sealed, (c, s) -> {});
-    }
-
-    public ScriptableObject populateGlobal(
-            Context cx, VarScope scope, ScriptableObject global, boolean sealed) {
+        var cx = ic.getContext();
+        var template = ic.getTemplate();
         var objProto = ScriptableObject.getObjectPrototype(scope);
         global.setPrototype(objProto);
+        var functionPrototype = ScriptableObject.getFunctionPrototype(scope);
         for (var e : ctorDescs) {
-            var f = new JSFunction(scope, e.funcDesc, null, Undefined.instance, null);
-            f.setStandardPropertyAttributes(e.stdAttrs);
+            var f = e.create(scope, functionPrototype, template);
             if (e.name instanceof String) {
                 global.put((String) e.name, global, f);
                 global.setAttributes((String) e.name, e.attributes);
@@ -302,10 +371,21 @@ public class ClassDescriptor<T extends ScriptableObject> {
         for (var p : ctorProps) {
             p.makeProp(cx, scope, global);
         }
-        if (sealed) {
+        if (ic.isSealed()) {
             global.sealObject();
         }
         return global;
+    }
+
+    /** Build a constructor from this descriptor. */
+    public JSFunction buildConstructor(
+            Context cx, VarScope scope, ScriptableObject proto, boolean sealed) {
+        return buildConstructor(cx, scope, proto, sealed, (c, s) -> {});
+    }
+
+    public ScriptableObject populateGlobal(
+            Context cx, VarScope scope, ScriptableObject global, boolean sealed) {
+        return populateGlobal(InitContext.forContext(cx, sealed), scope, global);
     }
 
     /**
@@ -333,61 +413,8 @@ public class ClassDescriptor<T extends ScriptableObject> {
             boolean sealed,
             BiConsumer<Context, JSFunction> createdStep,
             BiConsumer<Context, JSFunction> customStep) {
-        var ctor = new JSFunction(scope, ctorDesc, null, Undefined.instance, null);
-
-        if (proto != null) {
-            ctor.setPrototypeProperty(proto);
-            ctor.setPrototypePropertyAttributes(protoAttrs);
-            proto.put("constructor", proto, ctor);
-        }
-        createdStep.accept(cx, ctor);
-
-        for (var e : ctorDescs) {
-            var f = new JSFunction(scope, e.funcDesc, null, Undefined.instance, null);
-            f.setStandardPropertyAttributes(e.stdAttrs);
-            if (e.name instanceof String) {
-                ctor.put((String) e.name, ctor, f);
-                ctor.setAttributes((String) e.name, e.attributes);
-            } else {
-                ctor.put((SymbolKey) e.name, ctor, f); // , e.attributes);
-                ctor.setAttributes((SymbolKey) e.name, e.attributes);
-            }
-        }
-
-        for (var p : ctorProps) {
-            p.makeProp(cx, scope, ctor);
-        }
-
-        if (proto != null) {
-            var objProto = ScriptableObject.getObjectPrototype(scope);
-            if (proto != objProto) {
-                proto.setPrototype(objProto);
-            }
-            proto.setAttributes("constructor", DONTENUM);
-            for (var e : protoDescs) {
-                var f = new JSFunction(scope, e.funcDesc, null, Undefined.instance, null);
-                f.setStandardPropertyAttributes(e.stdAttrs);
-                if (e.name instanceof String) {
-                    proto.put((String) e.name, proto, f);
-                    proto.setAttributes((String) e.name, e.attributes);
-                } else {
-                    proto.put((SymbolKey) e.name, proto, f);
-                    proto.setAttributes((SymbolKey) e.name, e.attributes);
-                }
-            }
-            for (var p : protoProps) {
-                p.makeProp(cx, scope, proto);
-            }
-        }
-
-        customStep.accept(cx, ctor);
-        if (sealed) {
-            ctor.sealObject();
-            if (proto != null) {
-                proto.sealObject();
-            }
-        }
-        return ctor;
+        return buildConstructor(
+                InitContext.forContext(cx, sealed), scope, proto, createdStep, customStep);
     }
 
     public JSDescriptor<JSFunction> findProtoDesc(Object name) {
