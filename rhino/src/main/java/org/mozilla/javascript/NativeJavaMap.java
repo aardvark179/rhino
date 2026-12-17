@@ -31,8 +31,8 @@ public class NativeJavaMap extends NativeJavaObject {
     private final TypeInfo keyType;
     private final TypeInfo valueType;
 
-    static void init(Context cx, TopLevel scope, boolean sealed) {
-        NativeJavaMapIterator.init(cx, scope, sealed);
+    static void init(InitContext ic, TopLevel scope) {
+        NativeJavaMapIterator.init(ic, scope);
     }
 
     @SuppressWarnings("unchecked")
@@ -177,11 +177,11 @@ public class NativeJavaMap extends NativeJavaObject {
         private static final ClassDescriptor DESCRIPTOR =
                 ES6Iterator.makeDescriptor("Java Map Iterator");
 
-        static void init(Context cx, TopLevel scope, boolean sealed) {
+        static void init(InitContext ic, TopLevel scope) {
             ES6Iterator.defineLazily(
+                    ic,
                     scope,
                     TopLevel.Intrinsics.JavaMapIteratorPrototype,
-                    sealed,
                     (lcx, lscope, lsealed) ->
                             ES6Iterator.initialize(
                                     DESCRIPTOR,

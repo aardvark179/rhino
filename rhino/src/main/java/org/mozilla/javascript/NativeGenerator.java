@@ -32,10 +32,10 @@ public final class NativeGenerator extends ScriptableObject {
                         .build();
     }
 
-    static void init(Context cx, TopLevel scope, boolean sealed) {
+    static void init(InitContext ic, TopLevel scope) {
         scope.defineUnboundIntrinsic(
+                ic,
                 TopLevel.Intrinsics.LegacyGeneratorPrototype,
-                sealed,
                 (lcx, lscope, lsealed) ->
                         DESCRIPTOR.populateGlobal(lcx, lscope, new NativeGenerator(), lsealed));
     }

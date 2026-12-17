@@ -1,5 +1,7 @@
 package org.mozilla.javascript.xmlimpl;
 
+import org.mozilla.javascript.Context;
+import org.mozilla.javascript.InitContext;
 import org.mozilla.javascript.TopLevel;
 import org.mozilla.javascript.xml.XMLLib;
 import org.mozilla.javascript.xml.XMLLoader;
@@ -7,15 +9,19 @@ import org.mozilla.javascript.xml.XMLLoader;
 public class XMLLoaderImpl implements XMLLoader {
     @Override
     public void load(TopLevel scope, boolean sealed) {
-        defineBuiltin(scope, sealed, TopLevel.Builtins.XML);
-        defineBuiltin(scope, sealed, TopLevel.Builtins.XMLList);
-        defineBuiltin(scope, sealed, TopLevel.Builtins.Namespace);
-        defineBuiltin(scope, sealed, TopLevel.Builtins.QName);
+        load(InitContext.forContext(Context.getCurrentContext(), sealed), scope);
     }
 
-    private static void defineBuiltin(TopLevel scope, boolean sealed, TopLevel.Builtins type) {
-        scope.defineLazyBuiltin(
-                type, sealed, (cx, s, sl) -> XMLLibImpl.initBuiltin(cx, s, sl, type));
+    @Override
+    public void load(InitContext ic, TopLevel scope) {
+        defineBuiltin(ic, scope, TopLevel.Builtins.XML);
+        defineBuiltin(ic, scope, TopLevel.Builtins.XMLList);
+        defineBuiltin(ic, scope, TopLevel.Builtins.Namespace);
+        defineBuiltin(ic, scope, TopLevel.Builtins.QName);
+    }
+
+    private static void defineBuiltin(InitContext ic, TopLevel scope, TopLevel.Builtins type) {
+        scope.defineLazyBuiltin(ic, type, (cx, s, sl) -> XMLLibImpl.initBuiltin(cx, s, sl, type));
     }
 
     @Override

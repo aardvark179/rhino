@@ -73,11 +73,11 @@ public class NativeSet extends ScriptableObject {
 
     private boolean instanceOfSet = false;
 
-    static void initIterator(TopLevel scope, boolean sealed) {
+    static void initIterator(InitContext ic, TopLevel scope) {
         ES6Iterator.defineLazily(
+                ic,
                 scope,
                 TopLevel.Intrinsics.SetIteratorPrototype,
-                sealed,
                 (lcx, lscope, lsealed) ->
                         ES6Iterator.initialize(
                                 ITER_DESCRIPTOR,

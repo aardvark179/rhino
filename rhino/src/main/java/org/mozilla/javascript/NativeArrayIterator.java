@@ -23,11 +23,11 @@ public final class NativeArrayIterator extends ES6Iterator {
 
     private ARRAY_ITERATOR_TYPE type;
 
-    static void init(Context cx, TopLevel scope, boolean sealed) {
+    static void init(InitContext ic, TopLevel scope) {
         ES6Iterator.defineLazily(
+                ic,
                 scope,
                 TopLevel.Intrinsics.ArrayIteratorPrototype,
-                sealed,
                 (lcx, lscope, lsealed) ->
                         ES6Iterator.initialize(
                                 DESCRIPTOR,

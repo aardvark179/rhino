@@ -34,6 +34,7 @@ import org.mozilla.javascript.ClassDescriptor;
 import org.mozilla.javascript.Constructable;
 import org.mozilla.javascript.Context;
 import org.mozilla.javascript.Function;
+import org.mozilla.javascript.InitContext;
 import org.mozilla.javascript.JSDescriptor;
 import org.mozilla.javascript.JSFunction;
 import org.mozilla.javascript.Kit;
@@ -263,12 +264,12 @@ public class NativeRegExp extends ScriptableObject {
         EXEC_DESCRIPTOR = DESCRIPTOR.findProtoDesc("exec");
     }
 
-    static Object init(Context cx, VarScope scope, boolean sealed) {
-
-        NativeRegExp proto = NativeRegExpInstantiator.withLanguageVersion(cx.getLanguageVersion());
+    static Object init(InitContext ic, VarScope scope) {
+        Context cx = ic.getContext();
+        NativeRegExp proto = NativeRegExpInstantiator.withLanguageVersion(ic.getLanguageVersion());
         proto.re = compileRE(cx, "", null, false);
 
-        return DESCRIPTOR.buildConstructor(cx, scope, proto, sealed);
+        return DESCRIPTOR.buildConstructor(cx, scope, proto, ic.isSealed());
     }
 
     static ClassDescriptor.Builder<NativeRegExp> makeCtorBuilder() {

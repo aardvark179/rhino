@@ -131,12 +131,14 @@ public class BaseFunction extends ScriptableObject implements Function {
                         .build();
     }
 
-    static JSFunction init(Context cx, VarScope scope, boolean sealed) {
+    static JSFunction init(InitContext ic, VarScope scope) {
+        Context cx = ic.getContext();
+        boolean sealed = ic.isSealed();
         var proto =
                 new LambdaFunction(
                         scope, "", 0, null, (lcx, lscope, lthisObj, largs) -> Undefined.instance);
 
-        var desc = cx.getLanguageVersion() < Context.VERSION_ES6 ? DESCRIPTOR : ES6_DESCRIPTOR;
+        var desc = ic.getLanguageVersion() < Context.VERSION_ES6 ? DESCRIPTOR : ES6_DESCRIPTOR;
         // The methods of Function need to find Function.prototype while they are built.
         return desc.buildConstructor(
                 cx,
@@ -150,11 +152,11 @@ public class BaseFunction extends ScriptableObject implements Function {
     }
 
     /**
-     * @deprecated Use {@link #init(Context, VarScope, boolean)} instead
+     * @deprecated Use {@link #init(InitContext, VarScope)} instead
      */
     @Deprecated
     static void init(VarScope scope, boolean sealed) {
-        init(Context.getContext(), scope, sealed);
+        init(InitContext.forContext(Context.getContext(), sealed), scope);
     }
 
     static Object initAsGeneratorFunction(Context cx, VarScope scope, boolean sealed) {

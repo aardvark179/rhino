@@ -32,6 +32,7 @@ public final class LazilyLoadedCtor<T extends PropHolder<T>> implements Serializ
     private final String propertyName;
     private final boolean sealed;
     private final boolean privileged;
+    private final ContextTemplate template;
     private Object initializedValue;
     private int state;
 
@@ -48,6 +49,30 @@ public final class LazilyLoadedCtor<T extends PropHolder<T>> implements Serializ
             boolean sealed,
             boolean privileged,
             Initializable initializer) {
+        this(null, scope, propertyName, sealed, privileged, initializer);
+    }
+
+    /**
+     * As above, but the initializer will see the configuration of {@code ic} when it runs, rather
+     * than that of whichever {@link Context} is current.
+     */
+    public LazilyLoadedCtor(
+            InitContext ic,
+            SlotMapOwner<T> scope,
+            String propertyName,
+            boolean privileged,
+            Initializable initializer) {
+        this(ic.getTemplate(), scope, propertyName, ic.isSealed(), privileged, initializer);
+    }
+
+    private LazilyLoadedCtor(
+            ContextTemplate template,
+            SlotMapOwner<T> scope,
+            String propertyName,
+            boolean sealed,
+            boolean privileged,
+            Initializable initializer) {
+        this.template = template;
         this.scope = scope;
         this.propertyName = propertyName;
         this.sealed = sealed;
@@ -143,8 +168,8 @@ public final class LazilyLoadedCtor<T extends PropHolder<T>> implements Serializ
 
     @SuppressWarnings("unchecked")
     private Object buildValueInternal() {
-        Context cx = Context.getCurrentContext();
-        Object value = initializer.initialize(cx, (VarScope) scope, sealed);
+        var ic = InitContext.forLazy(initializer, template, sealed);
+        Object value = ic.run(initializer, (VarScope) scope);
         if (value != null) {
             return value;
         }

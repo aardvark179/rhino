@@ -37,13 +37,13 @@ public final class ES6Generator extends ScriptableObject {
     private State state = State.SUSPENDED_START;
     private Object delegee;
 
-    static void init(Context cx, TopLevel scope, boolean sealed) {
+    static void init(InitContext ic, TopLevel scope) {
         // Need to access Generator prototype when constructing
         // Generator instances, but don't have a generator constructor
         // to use to find the prototype. Use an associated value instead.
         scope.defineUnboundIntrinsic(
+                ic,
                 TopLevel.Intrinsics.GeneratorPrototype,
-                sealed,
                 (lcx, lscope, lsealed) -> initPrototype(lcx, (TopLevel) lscope, lsealed));
     }
 

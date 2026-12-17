@@ -52,6 +52,12 @@ public abstract class ES6Iterator extends ScriptableObject {
         scope.defineUnboundIntrinsic(type, sealed, init);
     }
 
+    /** As above, but the initializer will see the configuration of {@code ic}. */
+    public static void defineLazily(
+            InitContext ic, TopLevel scope, TopLevel.Intrinsics type, Initializable init) {
+        scope.defineUnboundIntrinsic(ic, type, init);
+    }
+
     protected boolean exhausted = false;
     private String tag;
 

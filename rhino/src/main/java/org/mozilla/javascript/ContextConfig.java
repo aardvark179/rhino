@@ -6,13 +6,21 @@
 
 package org.mozilla.javascript;
 
+import java.io.IOException;
+import java.io.InvalidObjectException;
+import java.io.ObjectInputStream;
+import java.io.ObjectOutputStream;
+import java.io.Serial;
+import java.io.Serializable;
 import java.util.Objects;
 
 /**
  * An immutable snapshot of everything that determines which standard objects are created by {@link
  * ContextTemplate#initStandardObjects}, and so the key under which templates are cached.
  */
-public final class ContextConfig {
+public final class ContextConfig implements Serializable {
+    @Serial private static final long serialVersionUID = 1L;
+
     private static final int[] FEATURES = {
         Context.FEATURE_E4X, Context.FEATURE_V8_EXTENSIONS, Context.FEATURE_THREAD_SAFE_OBJECTS
     };
@@ -80,5 +88,22 @@ public final class ContextConfig {
     @Override
     public int hashCode() {
         return Objects.hash(languageVersion, features, safe, regExpProxyClass);
+    }
+
+    @Serial
+    private void readObject(ObjectInputStream stream) throws IOException, ClassNotFoundException {
+        Context.checkDeserializationEnabled();
+        stream.defaultReadObject();
+    }
+
+    @Serial
+    private void writeObject(ObjectOutputStream stream) throws IOException {
+        Context.checkSerializationEnabled();
+        stream.defaultWriteObject();
+    }
+
+    @Serial
+    private void readObjectNoData() throws InvalidObjectException {
+        throw new InvalidObjectException("Missing serialized Rhino object data");
     }
 }

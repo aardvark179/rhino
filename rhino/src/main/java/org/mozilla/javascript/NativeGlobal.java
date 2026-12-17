@@ -91,7 +91,16 @@ public class NativeGlobal implements Serializable {
         ERROR_DESCRIPTORS = Map.copyOf(errorDescs);
     }
 
+    /**
+     * @deprecated Use {@link #init(InitContext, TopLevel)} instead
+     */
+    @Deprecated
     public static void init(Context cx, TopLevel scope, boolean sealed) {
+        init(InitContext.forContext(cx, sealed), scope);
+    }
+
+    public static void init(InitContext ic, TopLevel scope) {
+        Context cx = ic.getContext();
         var globalThis = scope.getGlobalThis();
         DESCRIPTOR.populateGlobal(cx, scope, globalThis, false);
         scope.defineProperty("globalThis", globalThis, ScriptableObject.DONTENUM);
@@ -103,8 +112,8 @@ public class NativeGlobal implements Serializable {
         for (var type : TopLevel.NativeErrors.values()) {
             if (ERROR_DESCRIPTORS.containsKey(type)) {
                 scope.defineLazyError(
+                        ic,
                         type,
-                        sealed,
                         (lcx, lscope, lsealed) -> initError(lcx, (TopLevel) lscope, lsealed, type));
             }
         }

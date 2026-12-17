@@ -1,12 +1,17 @@
 package org.mozilla.javascript;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNotSame;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
+import java.io.ObjectInputStream;
+import java.io.ObjectOutputStream;
 import org.junit.jupiter.api.Test;
 
 class ContextTemplateTest {
@@ -108,6 +113,63 @@ class ContextTemplateTest {
             cx.setLanguageVersion(Context.VERSION_1_8);
             TopLevel scope = cx.initSafeStandardObjects();
             assertSame(Scriptable.NOT_FOUND, scope.get("Map", scope));
+        }
+    }
+
+    @Test
+    void lazyBuiltinsUseTheTemplateTheScopeWasBuiltFrom() {
+        try (Context cx = Context.enter()) {
+            cx.setLanguageVersion(Context.VERSION_ES6);
+            TopLevel scope = cx.initSafeStandardObjects();
+            cx.setLanguageVersion(Context.VERSION_1_8);
+            Object proto = cx.evaluateString(scope, "RegExp.prototype", "t", 1, null);
+            assertFalse(proto instanceof Callable);
+        }
+    }
+
+    @Test
+    void lazyBuiltinsFollowTheTemplateForOlderLanguageVersions() {
+        try (Context cx = Context.enter()) {
+            cx.setLanguageVersion(Context.VERSION_1_8);
+            TopLevel scope = cx.initSafeStandardObjects();
+            cx.setLanguageVersion(Context.VERSION_ES6);
+            Object proto = cx.evaluateString(scope, "RegExp.prototype", "t", 1, null);
+            assertTrue(proto instanceof Callable);
+        }
+    }
+
+    @Test
+    void initContextExposesTheTemplateConfig() {
+        try (Context cx = Context.enter()) {
+            cx.setLanguageVersion(Context.VERSION_ES6);
+            var template = ContextBuilder.from(cx, true).build();
+            var ic = new InitContext(cx, template, true);
+            assertSame(cx, ic.getContext());
+            assertSame(template.getConfig(), ic.getConfig());
+            assertEquals(Context.VERSION_ES6, ic.getLanguageVersion());
+            assertTrue(ic.isSealed());
+        }
+    }
+
+    @Test
+    void templateSurvivesSerialization() throws Exception {
+        var factory =
+                new ContextFactory() {
+                    @Override
+                    protected boolean hasFeature(Context cx, int featureIndex) {
+                        return featureIndex == Context.FEATURE_JAVA_SERIALIZATION
+                                || super.hasFeature(cx, featureIndex);
+                    }
+                };
+        try (Context cx = factory.enterContext()) {
+            var template = new ContextBuilder().languageVersion(Context.VERSION_ES6).build();
+            var bytes = new ByteArrayOutputStream();
+            try (var out = new ObjectOutputStream(bytes)) {
+                out.writeObject(template);
+            }
+            try (var in = new ObjectInputStream(new ByteArrayInputStream(bytes.toByteArray()))) {
+                assertSame(template, in.readObject());
+            }
         }
     }
 }

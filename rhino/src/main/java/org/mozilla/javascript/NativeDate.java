@@ -104,11 +104,11 @@ final class NativeDate extends ScriptableObject {
                         .build();
     }
 
-    static void init(Context cx, TopLevel scope, boolean sealed) {
-        boolean es6 = cx.getLanguageVersion() >= Context.VERSION_ES6;
+    static void init(InitContext ic, TopLevel scope) {
+        boolean es6 = ic.getLanguageVersion() >= Context.VERSION_ES6;
         scope.defineLazyBuiltin(
+                ic,
                 TopLevel.Builtins.Date,
-                sealed,
                 (lcx, lscope, lsealed) ->
                         DESCRIPTOR.buildConstructor(
                                 lcx,

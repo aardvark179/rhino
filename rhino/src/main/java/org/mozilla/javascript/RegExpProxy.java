@@ -20,7 +20,7 @@ public interface RegExpProxy {
     public static final int RA_REPLACE_ALL = 3;
     public static final int RA_SEARCH = 4;
 
-    public void register(Context cx, TopLevel scope, boolean sealed);
+    public void register(InitContext ic, TopLevel scope);
 
     public boolean isRegExp(Scriptable obj);
 

@@ -179,18 +179,21 @@ public class TopLevel extends ScopeObject {
         private final Initializable initializer;
         private final VarScope scope;
         private final boolean sealed;
+        private final ContextTemplate template;
 
         private BuiltinEntry(
                 Object value,
                 LazilyLoadedCtor<?> lazy,
                 Initializable initializer,
                 VarScope scope,
-                boolean sealed) {
+                boolean sealed,
+                ContextTemplate template) {
             this.value = value;
             this.lazy = lazy;
             this.initializer = initializer;
             this.scope = scope;
             this.sealed = sealed;
+            this.template = template;
         }
 
         @Serial
@@ -211,16 +214,20 @@ public class TopLevel extends ScopeObject {
         }
 
         static BuiltinEntry resolved(Object value) {
-            return new BuiltinEntry(value, null, null, null, false);
+            return new BuiltinEntry(value, null, null, null, false, null);
         }
 
         static BuiltinEntry lazy(LazilyLoadedCtor<?> lazy) {
-            return new BuiltinEntry(null, lazy, null, null, false);
+            return new BuiltinEntry(null, lazy, null, null, false, null);
         }
 
         /** An entry which is not bound to any property in the scope. */
-        static BuiltinEntry unbound(VarScope scope, boolean sealed, Initializable initializer) {
-            return new BuiltinEntry(null, null, initializer, scope, sealed);
+        static BuiltinEntry unbound(
+                VarScope scope,
+                boolean sealed,
+                ContextTemplate template,
+                Initializable initializer) {
+            return new BuiltinEntry(null, null, initializer, scope, sealed, template);
         }
 
         BaseFunction get() {
@@ -246,7 +253,9 @@ public class TopLevel extends ScopeObject {
             }
             synchronized (this) {
                 if (value == null) {
-                    value = initializer.initialize(Context.getCurrentContext(), scope, sealed);
+                    value =
+                            InitContext.forLazy(initializer, template, sealed)
+                                    .run(initializer, scope);
                 }
                 return value;
             }
@@ -348,9 +357,20 @@ public class TopLevel extends ScopeObject {
         ctors.put(type, BuiltinEntry.lazy(lazy));
     }
 
+    /** As above, but the initializer will see the configuration of {@code ic}. */
+    public void defineLazyBuiltin(InitContext ic, Builtins type, Initializable init) {
+        var lazy = new LazilyLoadedCtor<>(ic, this, type.name(), true, init);
+        ctors.put(type, BuiltinEntry.lazy(lazy));
+    }
+
     /** Define a built-in constructor which is not bound to any property in the scope. */
     public void defineUnboundBuiltin(Builtins type, boolean sealed, Initializable init) {
-        ctors.put(type, BuiltinEntry.unbound(this, sealed, init));
+        ctors.put(type, BuiltinEntry.unbound(this, sealed, null, init));
+    }
+
+    /** As above, but the initializer will see the configuration of {@code ic}. */
+    public void defineUnboundBuiltin(InitContext ic, Builtins type, Initializable init) {
+        ctors.put(type, BuiltinEntry.unbound(this, ic.isSealed(), ic.getTemplate(), init));
     }
 
     /** Register an already built constructor in the builtin cache. */
@@ -359,8 +379,8 @@ public class TopLevel extends ScopeObject {
     }
 
     /** Define a lazily initialized native error constructor. */
-    void defineLazyError(NativeErrors type, boolean sealed, Initializable init) {
-        var lazy = new LazilyLoadedCtor<>(this, type.name(), sealed, true, init);
+    void defineLazyError(InitContext ic, NativeErrors type, Initializable init) {
+        var lazy = new LazilyLoadedCtor<>(ic, this, type.name(), true, init);
         errors.put(type, BuiltinEntry.lazy(lazy));
     }
 
@@ -369,14 +389,19 @@ public class TopLevel extends ScopeObject {
      * name. The global property and the cache share the same initializer, so the value is only
      * built once, when either is first used.
      */
-    void defineLazyIntrinsic(Intrinsics type, boolean sealed, Initializable init) {
-        var lazy = new LazilyLoadedCtor<>(this, type.name(), sealed, true, init);
+    void defineLazyIntrinsic(InitContext ic, Intrinsics type, Initializable init) {
+        var lazy = new LazilyLoadedCtor<>(ic, this, type.name(), true, init);
         intrinsics.put(type, BuiltinEntry.lazy(lazy));
     }
 
     /** Define an intrinsic which is not bound to any property in the scope. */
     public void defineUnboundIntrinsic(Intrinsics type, boolean sealed, Initializable init) {
-        intrinsics.put(type, BuiltinEntry.unbound(this, sealed, init));
+        intrinsics.put(type, BuiltinEntry.unbound(this, sealed, null, init));
+    }
+
+    /** As above, but the initializer will see the configuration of {@code ic}. */
+    public void defineUnboundIntrinsic(InitContext ic, Intrinsics type, Initializable init) {
+        intrinsics.put(type, BuiltinEntry.unbound(this, ic.isSealed(), ic.getTemplate(), init));
     }
 
     /**
@@ -404,7 +429,8 @@ public class TopLevel extends ScopeObject {
                 // which is never registered in the top-level scope
                 ctors.put(
                         builtin,
-                        BuiltinEntry.unbound(this, sealed, BaseFunction::initAsGeneratorFunction));
+                        BuiltinEntry.unbound(
+                                this, sealed, null, BaseFunction::initAsGeneratorFunction));
             } else if (builtin == Builtins.TypedArray && ctors.containsKey(Builtins.Int8Array)) {
                 // %TypedArray% is never registered in the top-level scope, so find it from one
                 // of its subclasses to make sure we share the same one
@@ -413,6 +439,7 @@ public class TopLevel extends ScopeObject {
                         BuiltinEntry.unbound(
                                 this,
                                 sealed,
+                                null,
                                 (lcx, lscope, lsealed) ->
                                         getBuiltinCtor(Builtins.Int8Array).getPrototype()));
             }

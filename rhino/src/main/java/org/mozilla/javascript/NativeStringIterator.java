@@ -14,11 +14,11 @@ public final class NativeStringIterator extends ES6Iterator {
 
     private static final ClassDescriptor DESCRIPTOR = ES6Iterator.makeDescriptor("String Iterator");
 
-    static void init(Context cx, TopLevel scope, boolean sealed) {
+    static void init(InitContext ic, TopLevel scope) {
         ES6Iterator.defineLazily(
+                ic,
                 scope,
                 TopLevel.Intrinsics.StringIteratorPrototype,
-                sealed,
                 (lcx, lscope, lsealed) ->
                         ES6Iterator.initialize(
                                 DESCRIPTOR,

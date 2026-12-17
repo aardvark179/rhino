@@ -216,18 +216,18 @@ public class ScriptRuntime {
         return ContextBuilder.from(cx, true).build().initStandardObjects(cx, scope, sealed);
     }
 
-    static TopLevel initSafeStandardObjects(
-            Context cx, ContextConfig config, TopLevel scope, boolean sealed) {
+    static TopLevel initSafeStandardObjects(InitContext ic, TopLevel scope) {
         var event = InstrumentEmitter.emitter.startEvent(InstrumentEmitter.Type.SAFE_OBJECTS_INIT);
         try {
-            return initSafeStandardObjectsInt(cx, config, scope, sealed);
+            return initSafeStandardObjectsInt(ic, scope);
         } finally {
             InstrumentEmitter.emitter.endEvent(event);
         }
     }
 
-    private static TopLevel initSafeStandardObjectsInt(
-            Context cx, ContextConfig config, TopLevel scope, boolean sealed) {
+    private static TopLevel initSafeStandardObjectsInt(InitContext ic, TopLevel scope) {
+        Context cx = ic.getContext();
+        boolean sealed = ic.isSealed();
         if (scope == null) {
             scope = new TopLevel();
         }
@@ -244,7 +244,7 @@ public class ScriptRuntime {
                         : new LegacyCacheFactory.Concurrent();
         typeFactory.associate(scope);
 
-        JSFunction function = BaseFunction.init(cx, scope, sealed);
+        JSFunction function = BaseFunction.init(ic, scope);
         scope.defineProperty("Function", function, ScriptableObject.DONTENUM);
         JSFunction obj = NativeObject.init(cx, scope, sealed);
         scope.defineProperty("Object", obj, ScriptableObject.DONTENUM);
@@ -257,91 +257,85 @@ public class ScriptRuntime {
         function.setPrototype(functionPrototype);
         obj.setPrototype(functionPrototype);
 
-        scope.defineLazyBuiltin(TopLevel.Builtins.Error, sealed, NativeError::init);
-        scope.defineLazyBuiltin(TopLevel.Builtins.CallSite, sealed, NativeCallSite::init);
-        NativeGlobal.init(cx, scope, sealed);
+        scope.defineLazyBuiltin(ic, TopLevel.Builtins.Error, NativeError::init);
+        scope.defineLazyBuiltin(ic, TopLevel.Builtins.CallSite, NativeCallSite::init);
+        NativeGlobal.init(ic, scope);
 
-        scope.defineLazyBuiltin(TopLevel.Builtins.Array, sealed, NativeArray::init);
+        scope.defineLazyBuiltin(ic, TopLevel.Builtins.Array, NativeArray::init);
         if (!cx.isInterpretedMode()) {
             // When optimizing, attempt to fulfill all requests for new Array(N)
             // with a higher threshold before switching to a sparse
             // representation
             NativeArray.setMaximumInitialCapacity(200000);
         }
-        scope.defineLazyBuiltin(TopLevel.Builtins.String, sealed, NativeString::init);
-        scope.defineLazyBuiltin(TopLevel.Builtins.Boolean, sealed, NativeBoolean::init);
-        scope.defineLazyBuiltin(TopLevel.Builtins.Number, sealed, NativeNumber::init);
-        NativeDate.init(cx, scope, sealed);
-        new LazilyLoadedCtor<>(scope, "Math", sealed, true, NativeMath::init);
-        new LazilyLoadedCtor<>(scope, "JSON", sealed, true, NativeJSON::init);
+        scope.defineLazyBuiltin(ic, TopLevel.Builtins.String, NativeString::init);
+        scope.defineLazyBuiltin(ic, TopLevel.Builtins.Boolean, NativeBoolean::init);
+        scope.defineLazyBuiltin(ic, TopLevel.Builtins.Number, NativeNumber::init);
+        NativeDate.init(ic, scope);
+        new LazilyLoadedCtor<>(ic, scope, "Math", true, NativeMath::init);
+        new LazilyLoadedCtor<>(ic, scope, "JSON", true, NativeJSON::init);
 
-        scope.defineLazyBuiltin(TopLevel.Builtins.Script, sealed, NativeScript::initLambda);
+        scope.defineLazyBuiltin(ic, TopLevel.Builtins.Script, NativeScript::initLambda);
 
-        NativeES2025Iterator.init(cx, scope, sealed);
-        NativeIterator.init(cx, scope, sealed); // Also initializes NativeGenerator & ES6Generator
+        NativeES2025Iterator.init(ic, scope);
+        NativeIterator.init(ic, scope); // Also initializes NativeGenerator & ES6Generator
 
-        NativeArrayIterator.init(cx, scope, sealed);
-        NativeStringIterator.init(cx, scope, sealed);
-        registerRegExp(cx, config, scope, sealed);
+        NativeArrayIterator.init(ic, scope);
+        NativeStringIterator.init(ic, scope);
+        registerRegExp(ic, scope);
 
-        NativeJavaObject.init(cx, scope, sealed);
-        NativeJavaMap.init(cx, scope, sealed);
+        NativeJavaObject.init(ic, scope);
+        NativeJavaMap.init(ic, scope);
 
-        scope.defineLazyBuiltin(TopLevel.Builtins.Continuation, sealed, NativeContinuation::init);
+        scope.defineLazyBuiltin(ic, TopLevel.Builtins.Continuation, NativeContinuation::init);
 
-        if (config.hasFeature(Context.FEATURE_E4X)) {
+        if (ic.hasFeature(Context.FEATURE_E4X)) {
             if (xmlLoaderImpl != null) {
-                xmlLoaderImpl.load(scope, sealed);
+                xmlLoaderImpl.load(ic, scope);
             }
         }
 
-        int languageVersion = config.getLanguageVersion();
+        int languageVersion = ic.getLanguageVersion();
         if (((languageVersion >= Context.VERSION_1_8)
-                        && config.hasFeature(Context.FEATURE_V8_EXTENSIONS))
+                        && ic.hasFeature(Context.FEATURE_V8_EXTENSIONS))
                 || (languageVersion >= Context.VERSION_ES6)) {
             scope.defineUnboundBuiltin(
-                    TopLevel.Builtins.TypedArray, sealed, NativeTypedArrayView::init);
-            scope.defineLazyBuiltin(TopLevel.Builtins.ArrayBuffer, sealed, NativeArrayBuffer::init);
+                    ic, TopLevel.Builtins.TypedArray, NativeTypedArrayView::init);
+            scope.defineLazyBuiltin(ic, TopLevel.Builtins.ArrayBuffer, NativeArrayBuffer::init);
             scope.defineLazyBuiltin(
-                    TopLevel.Builtins.SharedArrayBuffer, sealed, NativeArrayBuffer::initShared);
-            scope.defineLazyBuiltin(TopLevel.Builtins.Int8Array, sealed, NativeInt8Array::init);
-            scope.defineLazyBuiltin(TopLevel.Builtins.Uint8Array, sealed, NativeUint8Array::init);
+                    ic, TopLevel.Builtins.SharedArrayBuffer, NativeArrayBuffer::initShared);
+            scope.defineLazyBuiltin(ic, TopLevel.Builtins.Int8Array, NativeInt8Array::init);
+            scope.defineLazyBuiltin(ic, TopLevel.Builtins.Uint8Array, NativeUint8Array::init);
             scope.defineLazyBuiltin(
-                    TopLevel.Builtins.Uint8ClampedArray, sealed, NativeUint8ClampedArray::init);
-            scope.defineLazyBuiltin(TopLevel.Builtins.Int16Array, sealed, NativeInt16Array::init);
-            scope.defineLazyBuiltin(TopLevel.Builtins.Uint16Array, sealed, NativeUint16Array::init);
-            scope.defineLazyBuiltin(TopLevel.Builtins.Int32Array, sealed, NativeInt32Array::init);
-            scope.defineLazyBuiltin(TopLevel.Builtins.Uint32Array, sealed, NativeUint32Array::init);
+                    ic, TopLevel.Builtins.Uint8ClampedArray, NativeUint8ClampedArray::init);
+            scope.defineLazyBuiltin(ic, TopLevel.Builtins.Int16Array, NativeInt16Array::init);
+            scope.defineLazyBuiltin(ic, TopLevel.Builtins.Uint16Array, NativeUint16Array::init);
+            scope.defineLazyBuiltin(ic, TopLevel.Builtins.Int32Array, NativeInt32Array::init);
+            scope.defineLazyBuiltin(ic, TopLevel.Builtins.Uint32Array, NativeUint32Array::init);
+            scope.defineLazyBuiltin(ic, TopLevel.Builtins.BigInt64Array, NativeBigInt64Array::init);
             scope.defineLazyBuiltin(
-                    TopLevel.Builtins.BigInt64Array, sealed, NativeBigInt64Array::init);
-            scope.defineLazyBuiltin(
-                    TopLevel.Builtins.BigUint64Array, sealed, NativeBigUint64Array::init);
-            scope.defineLazyBuiltin(
-                    TopLevel.Builtins.Float16Array, sealed, NativeFloat16Array::init);
-            scope.defineLazyBuiltin(
-                    TopLevel.Builtins.Float32Array, sealed, NativeFloat32Array::init);
-            scope.defineLazyBuiltin(
-                    TopLevel.Builtins.Float64Array, sealed, NativeFloat64Array::init);
-            scope.defineLazyBuiltin(TopLevel.Builtins.DataView, sealed, NativeDataView::init);
+                    ic, TopLevel.Builtins.BigUint64Array, NativeBigUint64Array::init);
+            scope.defineLazyBuiltin(ic, TopLevel.Builtins.Float16Array, NativeFloat16Array::init);
+            scope.defineLazyBuiltin(ic, TopLevel.Builtins.Float32Array, NativeFloat32Array::init);
+            scope.defineLazyBuiltin(ic, TopLevel.Builtins.Float64Array, NativeFloat64Array::init);
+            scope.defineLazyBuiltin(ic, TopLevel.Builtins.DataView, NativeDataView::init);
         }
 
         if (languageVersion >= Context.VERSION_ES6) {
-            scope.defineLazyBuiltin(TopLevel.Builtins.Symbol, sealed, NativeSymbol::init);
-            scope.defineLazyBuiltin(TopLevel.Builtins.Map, sealed, NativeMap::init);
-            NativeMap.initIterator(scope, sealed);
-            scope.defineLazyBuiltin(TopLevel.Builtins.Promise, sealed, NativePromise::init);
-            scope.defineLazyBuiltin(TopLevel.Builtins.Set, sealed, NativeSet::init);
-            NativeSet.initIterator(scope, sealed);
-            scope.defineLazyBuiltin(TopLevel.Builtins.WeakMap, sealed, NativeWeakMap::init);
-            scope.defineLazyBuiltin(TopLevel.Builtins.WeakSet, sealed, NativeWeakSet::init);
-            scope.defineLazyBuiltin(TopLevel.Builtins.BigInt, sealed, NativeBigInt::init);
-            scope.defineLazyBuiltin(TopLevel.Builtins.Proxy, sealed, NativeProxy::init);
-            new LazilyLoadedCtor<>(scope, "Reflect", sealed, true, NativeReflect::init);
-            scope.defineLazyBuiltin(TopLevel.Builtins.WeakRef, sealed, NativeWeakRef::init);
+            scope.defineLazyBuiltin(ic, TopLevel.Builtins.Symbol, NativeSymbol::init);
+            scope.defineLazyBuiltin(ic, TopLevel.Builtins.Map, NativeMap::init);
+            NativeMap.initIterator(ic, scope);
+            scope.defineLazyBuiltin(ic, TopLevel.Builtins.Promise, NativePromise::init);
+            scope.defineLazyBuiltin(ic, TopLevel.Builtins.Set, NativeSet::init);
+            NativeSet.initIterator(ic, scope);
+            scope.defineLazyBuiltin(ic, TopLevel.Builtins.WeakMap, NativeWeakMap::init);
+            scope.defineLazyBuiltin(ic, TopLevel.Builtins.WeakSet, NativeWeakSet::init);
+            scope.defineLazyBuiltin(ic, TopLevel.Builtins.BigInt, NativeBigInt::init);
+            scope.defineLazyBuiltin(ic, TopLevel.Builtins.Proxy, NativeProxy::init);
+            new LazilyLoadedCtor<>(ic, scope, "Reflect", true, NativeReflect::init);
+            scope.defineLazyBuiltin(ic, TopLevel.Builtins.WeakRef, NativeWeakRef::init);
             scope.defineLazyBuiltin(
-                    TopLevel.Builtins.FinalizationRegistry,
-                    sealed,
-                    NativeFinalizationRegistry::init);
+                    ic, TopLevel.Builtins.FinalizationRegistry, NativeFinalizationRegistry::init);
         }
 
         scope.cacheRemainingBuiltins(sealed);
@@ -349,11 +343,13 @@ public class ScriptRuntime {
         return scope;
     }
 
-    private static void registerRegExp(
-            Context cx, ContextConfig config, TopLevel scope, boolean sealed) {
-        RegExpProxy regExpProxy = config.getRegExpProxyClass() == null ? null : getRegExpProxy(cx);
+    private static void registerRegExp(InitContext ic, TopLevel scope) {
+        RegExpProxy regExpProxy =
+                ic.getConfig().getRegExpProxyClass() == null
+                        ? null
+                        : getRegExpProxy(ic.getContext());
         if (regExpProxy != null) {
-            regExpProxy.register(cx, scope, sealed);
+            regExpProxy.register(ic, scope);
         }
     }
 
@@ -361,19 +357,18 @@ public class ScriptRuntime {
         return ContextBuilder.from(cx, false).build().initStandardObjects(cx, scope, sealed);
     }
 
-    static TopLevel initStandardObjects(
-            Context cx, ContextConfig config, TopLevel scope, boolean sealed) {
+    static TopLevel initStandardObjects(InitContext ic, TopLevel scope) {
         var event = InstrumentEmitter.emitter.startEvent(InstrumentEmitter.Type.OBJECTS_INIT);
         try {
-            return initStandardObjectsInt(cx, config, scope, sealed);
+            return initStandardObjectsInt(ic, scope);
         } finally {
             InstrumentEmitter.emitter.endEvent(event);
         }
     }
 
-    private static TopLevel initStandardObjectsInt(
-            Context cx, ContextConfig config, TopLevel scope, boolean sealed) {
-        TopLevel s = initSafeStandardObjects(cx, config, scope, sealed);
+    private static TopLevel initStandardObjectsInt(InitContext ic, TopLevel scope) {
+        boolean sealed = ic.isSealed();
+        TopLevel s = initSafeStandardObjects(ic, scope);
         // Mark scopes with direct access to Java classes so that error objects may expose the
         // underlying Java exception; see javaAccessAllowed().
         s.associateValue(JAVA_ACCESS_KEY, Boolean.TRUE);
@@ -385,13 +380,13 @@ public class ScriptRuntime {
                     NativeJavaTopPackage.init(lcx, lscope, lsealed);
                     return null;
                 };
-        new LazilyLoadedCtor<>(s, "Packages", sealed, true, topPackage);
-        new LazilyLoadedCtor<>(s, "getClass", sealed, true, topPackage);
-        s.defineLazyBuiltin(TopLevel.Builtins.JavaAdapter, sealed, JavaAdapter::initLazily);
-        new LazilyLoadedCtor<>(s, "JavaImporter", sealed, true, ImporterTopLevel::initConstructor);
+        new LazilyLoadedCtor<>(ic, s, "Packages", true, topPackage);
+        new LazilyLoadedCtor<>(ic, s, "getClass", true, topPackage);
+        s.defineLazyBuiltin(ic, TopLevel.Builtins.JavaAdapter, JavaAdapter::initLazily);
+        new LazilyLoadedCtor<>(ic, s, "JavaImporter", true, ImporterTopLevel::initConstructor);
 
         for (String packageName : getTopPackageNames()) {
-            new LazilyLoadedCtor<>(s, packageName, sealed, true, topPackage);
+            new LazilyLoadedCtor<>(ic, s, packageName, true, topPackage);
         }
 
         return s;

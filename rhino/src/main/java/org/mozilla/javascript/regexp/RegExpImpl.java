@@ -7,8 +7,10 @@
 package org.mozilla.javascript.regexp;
 
 import org.mozilla.classfile.DynamicDescriberRegistry;
+import org.mozilla.javascript.ConfigAwareInitializable;
 import org.mozilla.javascript.Context;
 import org.mozilla.javascript.Function;
+import org.mozilla.javascript.InitContext;
 import org.mozilla.javascript.Kit;
 import org.mozilla.javascript.RegExpProxy;
 import org.mozilla.javascript.ScriptRuntime;
@@ -22,9 +24,10 @@ import org.mozilla.javascript.VarScope;
 public class RegExpImpl implements RegExpProxy {
 
     @Override
-    public void register(Context cx, TopLevel scope, boolean sealed) {
-        NativeRegExpStringIterator.init(cx, scope, sealed);
-        scope.defineLazyBuiltin(TopLevel.Builtins.RegExp, sealed, NativeRegExp::init);
+    public void register(InitContext ic, TopLevel scope) {
+        NativeRegExpStringIterator.init(ic, scope);
+        scope.defineLazyBuiltin(
+                ic, TopLevel.Builtins.RegExp, (ConfigAwareInitializable) NativeRegExp::init);
     }
 
     @Override

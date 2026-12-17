@@ -44,28 +44,28 @@ public final class NativeIterator extends ScriptableObject {
         STOP_ITER_DESCRIPTOR = new ClassDescriptor.Builder(STOP_ITERATION, 0, null, null).build();
     }
 
-    static void init(Context cx, TopLevel scope, boolean sealed) {
-        if (cx.getLanguageVersion() < Context.VERSION_ECMASCRIPT) {
+    static void init(InitContext ic, TopLevel scope) {
+        if (ic.getLanguageVersion() < Context.VERSION_ECMASCRIPT) {
             scope.defineLazyBuiltin(
+                    ic,
                     TopLevel.Builtins.Iterator,
-                    sealed,
                     (lcx, lscope, lsealed) ->
                             DESCRIPTOR.buildConstructor(lcx, lscope, new NativeObject(), lsealed));
         }
 
         // Generator
-        if (cx.getLanguageVersion() >= Context.VERSION_ES6) {
-            ES6Generator.init(cx, scope, sealed);
+        if (ic.getLanguageVersion() >= Context.VERSION_ES6) {
+            ES6Generator.init(ic, scope);
         } else {
-            NativeGenerator.init(cx, scope, sealed);
+            NativeGenerator.init(ic, scope);
         }
 
         // StopIteration is also an associated value so that generators can
         // continue to throw it even if the property of the global scope is
         // replaced or deleted.
         scope.defineLazyIntrinsic(
+                ic,
                 TopLevel.Intrinsics.StopIteration,
-                sealed,
                 (lcx, lscope, lsealed) ->
                         STOP_ITER_DESCRIPTOR.populateGlobal(
                                 lcx, lscope, new StopIteration(), lsealed));

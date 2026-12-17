@@ -64,11 +64,11 @@ public class NativeMap extends ScriptableObject {
 
     private boolean instanceOfMap = false;
 
-    static void initIterator(TopLevel scope, boolean sealed) {
+    static void initIterator(InitContext ic, TopLevel scope) {
         ES6Iterator.defineLazily(
+                ic,
                 scope,
                 TopLevel.Intrinsics.MapIteratorPrototype,
-                sealed,
                 (lcx, lscope, lsealed) ->
                         ES6Iterator.initialize(
                                 ITER_DESCRIPTOR,

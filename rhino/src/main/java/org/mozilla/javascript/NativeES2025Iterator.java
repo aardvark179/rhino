@@ -81,11 +81,11 @@ public final class NativeES2025Iterator extends ScriptableObject {
                         .build();
     }
 
-    static void init(Context cx, TopLevel scope, boolean sealed) {
-        if (cx.getLanguageVersion() < Context.VERSION_ECMASCRIPT) {
+    static void init(InitContext ic, TopLevel scope) {
+        if (ic.getLanguageVersion() < Context.VERSION_ECMASCRIPT) {
             scope.defineUnboundIntrinsic(
+                    ic,
                     TopLevel.Intrinsics.IteratorPrototype,
-                    sealed,
                     (lcx, lscope, lsealed) ->
                             HIDDEN_PROTO_DESCRIPTOR.populateGlobal(
                                     lcx, lscope, new NativeObject(), lsealed));
@@ -93,22 +93,22 @@ public final class NativeES2025Iterator extends ScriptableObject {
         }
 
         scope.defineLazyBuiltin(
+                ic,
                 TopLevel.Builtins.Iterator,
-                sealed,
                 (lcx, lscope, lsealed) -> initConstructor(lcx, (TopLevel) lscope, lsealed));
         scope.defineUnboundIntrinsic(
+                ic,
                 TopLevel.Intrinsics.IteratorPrototype,
-                sealed,
                 (lcx, lscope, lsealed) ->
                         TopLevel.getBuiltinPrototype(
                                 (TopLevel) lscope, TopLevel.Builtins.Iterator));
         scope.defineUnboundIntrinsic(
+                ic,
                 TopLevel.Intrinsics.IteratorHelperPrototype,
-                sealed,
                 (lcx, lscope, lsealed) -> initPrototype(lcx, lscope, lsealed, HELPER_DESCRIPTOR));
         scope.defineUnboundIntrinsic(
+                ic,
                 TopLevel.Intrinsics.WrapForValidIteratorPrototype,
-                sealed,
                 (lcx, lscope, lsealed) -> initPrototype(lcx, lscope, lsealed, WRAP_DESCRIPTOR));
     }
 

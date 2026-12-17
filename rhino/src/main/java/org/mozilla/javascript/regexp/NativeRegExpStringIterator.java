@@ -10,6 +10,7 @@ import java.io.Serial;
 import org.mozilla.javascript.ClassDescriptor;
 import org.mozilla.javascript.Context;
 import org.mozilla.javascript.ES6Iterator;
+import org.mozilla.javascript.InitContext;
 import org.mozilla.javascript.ScriptRuntime;
 import org.mozilla.javascript.Scriptable;
 import org.mozilla.javascript.TopLevel;
@@ -31,11 +32,11 @@ public final class NativeRegExpStringIterator extends ES6Iterator {
     private boolean nextDone;
     private Object next = null;
 
-    public static void init(Context cx, VarScope scope, boolean sealed) {
+    public static void init(InitContext ic, VarScope scope) {
         ES6Iterator.defineLazily(
+                ic,
                 (TopLevel) scope,
                 TopLevel.Intrinsics.RegExpStringIteratorPrototype,
-                sealed,
                 (lcx, lscope, lsealed) ->
                         ES6Iterator.initialize(
                                 DESCRIPTOR,
