@@ -129,7 +129,7 @@ public class NativeGlobal implements Serializable {
                         errorProto,
                         sealed,
                         (c, ctor) -> {
-                            ((JSFunction)ctor).setPrototype(nativeError);
+                            ((JSFunction) ctor).setPrototype(nativeError);
                             errorProto.setPrototype(nativeErrorProto);
                         });
     }

@@ -15,6 +15,8 @@ import java.io.ObjectOutputStream;
 import java.io.Serial;
 import java.io.Serializable;
 import java.util.EnumMap;
+import java.util.HashSet;
+import java.util.Set;
 
 /**
  * A top-level scope object that provides special means to cache and preserve the initial values of
@@ -255,6 +257,7 @@ public class TopLevel extends ScopeObject {
     private EnumMap<NativeErrors, BuiltinEntry> errors;
     private EnumMap<Intrinsics, BuiltinEntry> intrinsics = new EnumMap<>(Intrinsics.class);
     private transient ScriptableObject globalThis;
+    private transient Set<String> detachedDefinitions;
 
     @Serial
     private void writeObject(ObjectOutputStream out) throws IOException {
@@ -674,7 +677,33 @@ public class TopLevel extends ScopeObject {
 
     @Override
     public void defineProperty(String propertyName, Object value, int attributes) {
+        if (detachedDefinitions != null && detachedDefinitions.contains(propertyName)) {
+            return;
+        }
         globalThis.defineProperty(propertyName, value, attributes);
+    }
+
+    /**
+     * Called before the initializer of a lazily loaded global runs. If the global no longer holds
+     * that initializer, because it was replaced or deleted, the initializer must not define it
+     * again, so its definitions of the property are ignored until {@link
+     * #reattachDefinition(String)} is called. Returns whether the definition was detached.
+     */
+    synchronized boolean detachDefinition(String name, LazilyLoadedCtor<?> lazy) {
+        Slot<?, ?, ?> slot = globalThis.getMap().query(name, 0);
+        if (slot != null
+                && slot.getDescriptor() instanceof LazySlotDescriptor
+                && slot.getRawValue() == lazy) {
+            return false;
+        }
+        if (detachedDefinitions == null) {
+            detachedDefinitions = new HashSet<>();
+        }
+        return detachedDefinitions.add(name);
+    }
+
+    synchronized void reattachDefinition(String name) {
+        detachedDefinitions.remove(name);
     }
 
     @Override

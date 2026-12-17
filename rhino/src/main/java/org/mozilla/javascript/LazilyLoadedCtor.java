@@ -111,9 +111,15 @@ public final class LazilyLoadedCtor<T extends PropHolder<T>> implements Serializ
                 // Set value now to have something to set in finally block if
                 // buildValue throws.
                 Object value = Scriptable.NOT_FOUND;
+                boolean detached =
+                        scope instanceof TopLevel
+                                && ((TopLevel) scope).detachDefinition(propertyName, this);
                 try {
                     value = buildValue();
                 } finally {
+                    if (detached) {
+                        ((TopLevel) scope).reattachDefinition(propertyName);
+                    }
                     initializedValue = value;
                     state = STATE_WITH_VALUE;
                 }
