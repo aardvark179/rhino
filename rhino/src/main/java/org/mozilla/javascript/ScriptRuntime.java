@@ -213,15 +213,21 @@ public class ScriptRuntime {
     }
 
     public static TopLevel initSafeStandardObjects(Context cx, TopLevel scope, boolean sealed) {
+        return ContextBuilder.from(cx, true).build().initStandardObjects(cx, scope, sealed);
+    }
+
+    static TopLevel initSafeStandardObjects(
+            Context cx, ContextConfig config, TopLevel scope, boolean sealed) {
         var event = InstrumentEmitter.emitter.startEvent(InstrumentEmitter.Type.SAFE_OBJECTS_INIT);
         try {
-            return initSafeStandardObjectsInt(cx, scope, sealed);
+            return initSafeStandardObjectsInt(cx, config, scope, sealed);
         } finally {
             InstrumentEmitter.emitter.endEvent(event);
         }
     }
 
-    private static TopLevel initSafeStandardObjectsInt(Context cx, TopLevel scope, boolean sealed) {
+    private static TopLevel initSafeStandardObjectsInt(
+            Context cx, ContextConfig config, TopLevel scope, boolean sealed) {
         if (scope == null) {
             scope = new TopLevel();
         }
@@ -276,22 +282,23 @@ public class ScriptRuntime {
 
         NativeArrayIterator.init(cx, scope, sealed);
         NativeStringIterator.init(cx, scope, sealed);
-        registerRegExp(cx, scope, sealed);
+        registerRegExp(cx, config, scope, sealed);
 
         NativeJavaObject.init(cx, scope, sealed);
         NativeJavaMap.init(cx, scope, sealed);
 
         scope.defineLazyBuiltin(TopLevel.Builtins.Continuation, sealed, NativeContinuation::init);
 
-        if (cx.hasFeature(Context.FEATURE_E4X)) {
+        if (config.hasFeature(Context.FEATURE_E4X)) {
             if (xmlLoaderImpl != null) {
                 xmlLoaderImpl.load(scope, sealed);
             }
         }
 
-        if (((cx.getLanguageVersion() >= Context.VERSION_1_8)
-                        && cx.hasFeature(Context.FEATURE_V8_EXTENSIONS))
-                || (cx.getLanguageVersion() >= Context.VERSION_ES6)) {
+        int languageVersion = config.getLanguageVersion();
+        if (((languageVersion >= Context.VERSION_1_8)
+                        && config.hasFeature(Context.FEATURE_V8_EXTENSIONS))
+                || (languageVersion >= Context.VERSION_ES6)) {
             scope.defineUnboundBuiltin(
                     TopLevel.Builtins.TypedArray, sealed, NativeTypedArrayView::init);
             scope.defineLazyBuiltin(TopLevel.Builtins.ArrayBuffer, sealed, NativeArrayBuffer::init);
@@ -318,7 +325,7 @@ public class ScriptRuntime {
             scope.defineLazyBuiltin(TopLevel.Builtins.DataView, sealed, NativeDataView::init);
         }
 
-        if (cx.getLanguageVersion() >= Context.VERSION_ES6) {
+        if (languageVersion >= Context.VERSION_ES6) {
             scope.defineLazyBuiltin(TopLevel.Builtins.Symbol, sealed, NativeSymbol::init);
             scope.defineLazyBuiltin(TopLevel.Builtins.Map, sealed, NativeMap::init);
             NativeMap.initIterator(scope, sealed);
@@ -342,24 +349,31 @@ public class ScriptRuntime {
         return scope;
     }
 
-    private static void registerRegExp(Context cx, TopLevel scope, boolean sealed) {
-        RegExpProxy regExpProxy = getRegExpProxy(cx);
+    private static void registerRegExp(
+            Context cx, ContextConfig config, TopLevel scope, boolean sealed) {
+        RegExpProxy regExpProxy = config.getRegExpProxyClass() == null ? null : getRegExpProxy(cx);
         if (regExpProxy != null) {
             regExpProxy.register(cx, scope, sealed);
         }
     }
 
     public static TopLevel initStandardObjects(Context cx, TopLevel scope, boolean sealed) {
+        return ContextBuilder.from(cx, false).build().initStandardObjects(cx, scope, sealed);
+    }
+
+    static TopLevel initStandardObjects(
+            Context cx, ContextConfig config, TopLevel scope, boolean sealed) {
         var event = InstrumentEmitter.emitter.startEvent(InstrumentEmitter.Type.OBJECTS_INIT);
         try {
-            return initStandardObjectsInt(cx, scope, sealed);
+            return initStandardObjectsInt(cx, config, scope, sealed);
         } finally {
             InstrumentEmitter.emitter.endEvent(event);
         }
     }
 
-    private static TopLevel initStandardObjectsInt(Context cx, TopLevel scope, boolean sealed) {
-        TopLevel s = initSafeStandardObjects(cx, scope, sealed);
+    private static TopLevel initStandardObjectsInt(
+            Context cx, ContextConfig config, TopLevel scope, boolean sealed) {
+        TopLevel s = initSafeStandardObjects(cx, config, scope, sealed);
         // Mark scopes with direct access to Java classes so that error objects may expose the
         // underlying Java exception; see javaAccessAllowed().
         s.associateValue(JAVA_ACCESS_KEY, Boolean.TRUE);

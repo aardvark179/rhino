@@ -73,6 +73,11 @@ public class StartupBenchmark {
     }
 
     @Benchmark
+    public Object initSafeStandardObjectsSealed(VersionState state) {
+        return state.cx.initSafeStandardObjects(null, true);
+    }
+
+    @Benchmark
     public Object initAndConstructMap(ES6State state) {
         Context cx = state.cx;
         TopLevel scope = cx.initStandardObjects();
