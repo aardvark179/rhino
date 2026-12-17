@@ -1,0 +1,2794 @@
+## global
+global ECW object
+Function -CW function
+Object -CW function
+Error -CW function
+CallSite -CW function
+decodeURI -CW function
+decodeURIComponent -CW function
+encodeURI -CW function
+encodeURIComponent -CW function
+escape -CW function
+isFinite -CW function
+isNaN -CW function
+isXMLName -CW function
+parseFloat -CW function
+parseInt -CW function
+unescape -CW function
+uneval -CW function
+eval -CW function
+NaN --- number NaN
+Infinity --- number Infinity
+undefined --- undefined undefined
+globalThis -CW object
+AggregateError -CW function
+EvalError -CW function
+RangeError -CW function
+ReferenceError -CW function
+SyntaxError -CW function
+TypeError -CW function
+URIError -CW function
+InternalError -CW function
+JavaException -CW function
+Array -CW function
+String -CW function
+Boolean -CW function
+Number -CW function
+Date -CW function
+Math -CW object
+JSON -CW object
+Script -CW function
+Iterator -CW function
+StopIteration -CW object
+RegExp -CW function
+Continuation -CW function
+ArrayBuffer -CW function
+SharedArrayBuffer -CW function
+Int8Array -CW function
+Uint8Array -CW function
+Uint8ClampedArray -CW function
+Int16Array -CW function
+Uint16Array -CW function
+Int32Array -CW function
+Uint32Array -CW function
+BigInt64Array -CW function
+BigUint64Array -CW function
+Float16Array -CW function
+Float32Array -CW function
+Float64Array -CW function
+DataView -CW function
+Symbol -CW function
+Map -CW function
+Promise -CW function
+Set -CW function
+WeakMap -CW function
+WeakSet -CW function
+BigInt -CW function
+Proxy -CW function
+Reflect -CW object
+WeakRef -CW function
+FinalizationRegistry -CW function
+Packages -CW object
+getClass -CW function
+JavaAdapter -CW function
+JavaImporter -CW function
+java -CW object
+javax -CW object
+org -CW object
+com -CW object
+edu -CW object
+net -CW object
+## global.Function
+length -C- number 1
+name -C- string Function
+arity -C- number 1
+prototype --- function
+## global.Function.prototype
+length -C- number 0
+name -C- string 
+arity -C- number 0
+constructor -CW function
+call -CW function
+apply -CW function
+bind -CW function
+toSource -CW function
+toString -CW function
+arguments -C accessor get set
+Symbol(Symbol.hasInstance) --- function
+## global.Function.prototype.call
+length -C- number 1
+name -C- string call
+arity -C- number 1
+## global.Function.prototype.apply
+length -C- number 2
+name -C- string apply
+arity -C- number 2
+## global.Function.prototype.bind
+length -C- number 1
+name -C- string bind
+arity -C- number 1
+## global.Function.prototype.toSource
+length -C- number 1
+name -C- string toSource
+arity -C- number 1
+## global.Function.prototype.toString
+length -C- number 0
+name -C- string toString
+arity -C- number 0
+## global.Function.prototype.Symbol(Symbol.hasInstance)
+length -C- number 1
+name -C- string [Symbol.hasInstance]
+arity -C- number 1
+## global.Object
+length -C- number 1
+name -C- string Object
+arity -C- number 1
+prototype --- object
+getPrototypeOf -CW function
+keys -CW function
+getOwnPropertyNames -CW function
+getOwnPropertySymbols -CW function
+getOwnPropertyDescriptor -CW function
+getOwnPropertyDescriptors -CW function
+defineProperty -CW function
+isExtensible -CW function
+preventExtensions -CW function
+defineProperties -CW function
+create -CW function
+isSealed -CW function
+isFrozen -CW function
+seal -CW function
+freeze -CW function
+assign -CW function
+is -CW function
+groupBy -CW function
+setPrototypeOf -CW function
+entries -CW function
+fromEntries -CW function
+values -CW function
+hasOwn -CW function
+## global.Object.prototype
+constructor -CW function
+toString -CW function
+toLocaleString -CW function
+__lookupGetter__ -CW function
+__lookupSetter__ -CW function
+__defineGetter__ -CW function
+__defineSetter__ -CW function
+hasOwnProperty -CW function
+propertyIsEnumerable -CW function
+valueOf -CW function
+isPrototypeOf -CW function
+toSource -CW function
+__proto__ -C accessor get set
+## global.Object.prototype.toString
+length -C- number 0
+name -C- string toString
+arity -C- number 0
+## global.Object.prototype.toLocaleString
+length -C- number 0
+name -C- string toLocaleString
+arity -C- number 0
+## global.Object.prototype.__lookupGetter__
+length -C- number 1
+name -C- string __lookupGetter__
+arity -C- number 1
+## global.Object.prototype.__lookupSetter__
+length -C- number 1
+name -C- string __lookupSetter__
+arity -C- number 1
+## global.Object.prototype.__defineGetter__
+length -C- number 2
+name -C- string __defineGetter__
+arity -C- number 2
+## global.Object.prototype.__defineSetter__
+length -C- number 2
+name -C- string __defineSetter__
+arity -C- number 2
+## global.Object.prototype.hasOwnProperty
+length -C- number 1
+name -C- string hasOwnProperty
+arity -C- number 1
+## global.Object.prototype.propertyIsEnumerable
+length -C- number 1
+name -C- string propertyIsEnumerable
+arity -C- number 1
+## global.Object.prototype.valueOf
+length -C- number 0
+name -C- string valueOf
+arity -C- number 0
+## global.Object.prototype.isPrototypeOf
+length -C- number 1
+name -C- string isPrototypeOf
+arity -C- number 1
+## global.Object.prototype.toSource
+length -C- number 0
+name -C- string toSource
+arity -C- number 0
+## global.Object.getPrototypeOf
+length -C- number 1
+name -C- string getPrototypeOf
+arity -C- number 1
+## global.Object.keys
+length -C- number 1
+name -C- string keys
+arity -C- number 1
+## global.Object.getOwnPropertyNames
+length -C- number 1
+name -C- string getOwnPropertyNames
+arity -C- number 1
+## global.Object.getOwnPropertySymbols
+length -C- number 1
+name -C- string getOwnPropertySymbols
+arity -C- number 1
+## global.Object.getOwnPropertyDescriptor
+length -C- number 2
+name -C- string getOwnPropertyDescriptor
+arity -C- number 2
+## global.Object.getOwnPropertyDescriptors
+length -C- number 1
+name -C- string getOwnPropertyDescriptors
+arity -C- number 1
+## global.Object.defineProperty
+length -C- number 3
+name -C- string defineProperty
+arity -C- number 3
+## global.Object.isExtensible
+length -C- number 1
+name -C- string isExtensible
+arity -C- number 1
+## global.Object.preventExtensions
+length -C- number 1
+name -C- string preventExtensions
+arity -C- number 1
+## global.Object.defineProperties
+length -C- number 2
+name -C- string defineProperties
+arity -C- number 2
+## global.Object.create
+length -C- number 2
+name -C- string create
+arity -C- number 2
+## global.Object.isSealed
+length -C- number 1
+name -C- string isSealed
+arity -C- number 1
+## global.Object.isFrozen
+length -C- number 1
+name -C- string isFrozen
+arity -C- number 1
+## global.Object.seal
+length -C- number 1
+name -C- string seal
+arity -C- number 1
+## global.Object.freeze
+length -C- number 1
+name -C- string freeze
+arity -C- number 1
+## global.Object.assign
+length -C- number 2
+name -C- string assign
+arity -C- number 2
+## global.Object.is
+length -C- number 2
+name -C- string is
+arity -C- number 2
+## global.Object.groupBy
+length -C- number 2
+name -C- string groupBy
+arity -C- number 2
+## global.Object.setPrototypeOf
+length -C- number 2
+name -C- string setPrototypeOf
+arity -C- number 2
+## global.Object.entries
+length -C- number 1
+name -C- string entries
+arity -C- number 1
+## global.Object.fromEntries
+length -C- number 1
+name -C- string fromEntries
+arity -C- number 1
+## global.Object.values
+length -C- number 1
+name -C- string values
+arity -C- number 1
+## global.Object.hasOwn
+length -C- number 2
+name -C- string hasOwn
+arity -C- number 2
+## global.Error
+length -C- number 1
+name -C- string Error
+arity -C- number 1
+prototype --- object
+captureStackTrace -CW function
+isError -CW function
+stackTraceLimit ECW number Infinity
+prepareStackTrace ECW undefined undefined
+## global.Error.prototype
+constructor -CW function
+toString -CW function
+toSource -CW function
+name -CW string Error
+message -CW string 
+fileName -CW string 
+lineNumber -CW number 0
+## global.Error.prototype.toString
+length -C- number 0
+name -C- string toString
+arity -C- number 0
+## global.Error.prototype.toSource
+length -C- number 0
+name -C- string toSource
+arity -C- number 0
+## global.Error.captureStackTrace
+length -C- number 0
+name -C- string captureStackTrace
+arity -C- number 0
+## global.Error.isError
+length -C- number 1
+name -C- string isError
+arity -C- number 1
+## global.CallSite
+length -C- number 0
+name -C- string CallSite
+arity -C- number 0
+prototype --- object
+## global.CallSite.prototype
+constructor -CW function
+getThis -CW function
+getTypeName -CW function
+getFunction -CW function
+getFunctionName -CW function
+getMethodName -CW function
+getFileName -CW function
+getLineNumber -CW function
+getColumnNumber -CW function
+getEvalOrigin -CW function
+isToplevel -CW function
+isEval -CW function
+isNative -CW function
+isConstructor -CW function
+toString -CW function
+## global.CallSite.prototype.getThis
+length -C- number 0
+name -C- string getThis
+arity -C- number 0
+## global.CallSite.prototype.getTypeName
+length -C- number 0
+name -C- string getTypeName
+arity -C- number 0
+## global.CallSite.prototype.getFunction
+length -C- number 0
+name -C- string getFunction
+arity -C- number 0
+## global.CallSite.prototype.getFunctionName
+length -C- number 0
+name -C- string getFunctionName
+arity -C- number 0
+## global.CallSite.prototype.getMethodName
+length -C- number 0
+name -C- string getMethodName
+arity -C- number 0
+## global.CallSite.prototype.getFileName
+length -C- number 0
+name -C- string getFileName
+arity -C- number 0
+## global.CallSite.prototype.getLineNumber
+length -C- number 0
+name -C- string getLineNumber
+arity -C- number 0
+## global.CallSite.prototype.getColumnNumber
+length -C- number 0
+name -C- string getColumnNumber
+arity -C- number 0
+## global.CallSite.prototype.getEvalOrigin
+length -C- number 0
+name -C- string getEvalOrigin
+arity -C- number 0
+## global.CallSite.prototype.isToplevel
+length -C- number 0
+name -C- string isToplevel
+arity -C- number 0
+## global.CallSite.prototype.isEval
+length -C- number 0
+name -C- string isEval
+arity -C- number 0
+## global.CallSite.prototype.isNative
+length -C- number 0
+name -C- string isNative
+arity -C- number 0
+## global.CallSite.prototype.isConstructor
+length -C- number 0
+name -C- string isConstructor
+arity -C- number 0
+## global.CallSite.prototype.toString
+length -C- number 0
+name -C- string toString
+arity -C- number 0
+## global.decodeURI
+length -C- number 1
+name -C- string decodeURI
+arity -C- number 1
+## global.decodeURIComponent
+length -C- number 1
+name -C- string decodeURIComponent
+arity -C- number 1
+## global.encodeURI
+length -C- number 1
+name -C- string encodeURI
+arity -C- number 1
+## global.encodeURIComponent
+length -C- number 1
+name -C- string encodeURIComponent
+arity -C- number 1
+## global.escape
+length -C- number 1
+name -C- string escape
+arity -C- number 1
+## global.isFinite
+length -C- number 1
+name -C- string isFinite
+arity -C- number 1
+## global.isNaN
+length -C- number 1
+name -C- string isNaN
+arity -C- number 1
+## global.isXMLName
+length -C- number 1
+name -C- string isXMLName
+arity -C- number 1
+## global.parseFloat
+length -C- number 1
+name -C- string parseFloat
+arity -C- number 1
+## global.parseInt
+length -C- number 2
+name -C- string parseInt
+arity -C- number 2
+## global.unescape
+length -C- number 1
+name -C- string unescape
+arity -C- number 1
+## global.uneval
+length -C- number 1
+name -C- string uneval
+arity -C- number 1
+## global.eval
+length -C- number 1
+name -C- string eval
+arity -C- number 1
+## global.AggregateError
+length -C- number 2
+name -C- string AggregateError
+arity -C- number 2
+prototype --- object
+## global.AggregateError.prototype
+constructor -CW function
+name -CW string AggregateError
+message -CW string 
+## global.EvalError
+length -C- number 1
+name -C- string EvalError
+arity -C- number 1
+prototype --- object
+## global.EvalError.prototype
+constructor -CW function
+name -CW string EvalError
+message -CW string 
+## global.RangeError
+length -C- number 1
+name -C- string RangeError
+arity -C- number 1
+prototype --- object
+## global.RangeError.prototype
+constructor -CW function
+name -CW string RangeError
+message -CW string 
+## global.ReferenceError
+length -C- number 1
+name -C- string ReferenceError
+arity -C- number 1
+prototype --- object
+## global.ReferenceError.prototype
+constructor -CW function
+name -CW string ReferenceError
+message -CW string 
+## global.SyntaxError
+length -C- number 1
+name -C- string SyntaxError
+arity -C- number 1
+prototype --- object
+## global.SyntaxError.prototype
+constructor -CW function
+name -CW string SyntaxError
+message -CW string 
+## global.TypeError
+length -C- number 1
+name -C- string TypeError
+arity -C- number 1
+prototype --- object
+## global.TypeError.prototype
+constructor -CW function
+name -CW string TypeError
+message -CW string 
+## global.URIError
+length -C- number 1
+name -C- string URIError
+arity -C- number 1
+prototype --- object
+## global.URIError.prototype
+constructor -CW function
+name -CW string URIError
+message -CW string 
+## global.InternalError
+length -C- number 1
+name -C- string InternalError
+arity -C- number 1
+prototype --- object
+## global.InternalError.prototype
+constructor -CW function
+name -CW string InternalError
+message -CW string 
+## global.JavaException
+length -C- number 1
+name -C- string JavaException
+arity -C- number 1
+prototype --- object
+## global.JavaException.prototype
+constructor -CW function
+name -CW string JavaException
+message -CW string 
+## global.Array
+length -C- number 1
+name -C- string Array
+arity -C- number 1
+prototype --- object
+of -CW function
+from -CW function
+isArray -CW function
+join -CW function
+reverse -CW function
+sort -CW function
+push -CW function
+pop -CW function
+shift -CW function
+unshift -CW function
+splice -CW function
+concat -CW function
+slice -CW function
+indexOf -CW function
+lastIndexOf -CW function
+every -CW function
+filter -CW function
+forEach -CW function
+map -CW function
+some -CW function
+find -CW function
+findIndex -CW function
+findLast -CW function
+findLastIndex -CW function
+reduce -CW function
+reduceRight -CW function
+Symbol(Symbol.species) -C accessor get
+## global.Array.prototype
+length --W number 0
+constructor -CW function
+toString -CW function
+toLocaleString -CW function
+toSource -CW function
+join -CW function
+reverse -CW function
+sort -CW function
+push -CW function
+pop -CW function
+shift -CW function
+unshift -CW function
+splice -CW function
+concat -CW function
+slice -CW function
+indexOf -CW function
+lastIndexOf -CW function
+includes -CW function
+fill -CW function
+copyWithin -CW function
+at -CW function
+flat -CW function
+flatMap -CW function
+every -CW function
+filter -CW function
+forEach -CW function
+map -CW function
+some -CW function
+find -CW function
+findIndex -CW function
+findLast -CW function
+findLastIndex -CW function
+reduce -CW function
+reduceRight -CW function
+keys -CW function
+entries -CW function
+values -CW function
+toReversed -CW function
+toSorted -CW function
+toSpliced -CW function
+with -CW function
+Symbol(Symbol.iterator) -CW function
+Symbol(Symbol.unscopables) -C- object
+## global.Array.prototype.toString
+length -C- number 0
+name -C- string toString
+arity -C- number 0
+## global.Array.prototype.toLocaleString
+length -C- number 0
+name -C- string toLocaleString
+arity -C- number 0
+## global.Array.prototype.toSource
+length -C- number 0
+name -C- string toSource
+arity -C- number 0
+## global.Array.prototype.join
+length -C- number 1
+name -C- string join
+arity -C- number 1
+## global.Array.prototype.reverse
+length -C- number 0
+name -C- string reverse
+arity -C- number 0
+## global.Array.prototype.sort
+length -C- number 1
+name -C- string sort
+arity -C- number 1
+## global.Array.prototype.push
+length -C- number 1
+name -C- string push
+arity -C- number 1
+## global.Array.prototype.pop
+length -C- number 0
+name -C- string pop
+arity -C- number 0
+## global.Array.prototype.shift
+length -C- number 0
+name -C- string shift
+arity -C- number 0
+## global.Array.prototype.unshift
+length -C- number 1
+name -C- string unshift
+arity -C- number 1
+## global.Array.prototype.splice
+length -C- number 2
+name -C- string splice
+arity -C- number 2
+## global.Array.prototype.concat
+length -C- number 1
+name -C- string concat
+arity -C- number 1
+## global.Array.prototype.slice
+length -C- number 2
+name -C- string slice
+arity -C- number 2
+## global.Array.prototype.indexOf
+length -C- number 1
+name -C- string indexOf
+arity -C- number 1
+## global.Array.prototype.lastIndexOf
+length -C- number 1
+name -C- string lastIndexOf
+arity -C- number 1
+## global.Array.prototype.includes
+length -C- number 1
+name -C- string includes
+arity -C- number 1
+## global.Array.prototype.fill
+length -C- number 1
+name -C- string fill
+arity -C- number 1
+## global.Array.prototype.copyWithin
+length -C- number 2
+name -C- string copyWithin
+arity -C- number 2
+## global.Array.prototype.at
+length -C- number 1
+name -C- string at
+arity -C- number 1
+## global.Array.prototype.flat
+length -C- number 0
+name -C- string flat
+arity -C- number 0
+## global.Array.prototype.flatMap
+length -C- number 1
+name -C- string flatMap
+arity -C- number 1
+## global.Array.prototype.every
+length -C- number 1
+name -C- string every
+arity -C- number 1
+## global.Array.prototype.filter
+length -C- number 1
+name -C- string filter
+arity -C- number 1
+## global.Array.prototype.forEach
+length -C- number 1
+name -C- string forEach
+arity -C- number 1
+## global.Array.prototype.map
+length -C- number 1
+name -C- string map
+arity -C- number 1
+## global.Array.prototype.some
+length -C- number 1
+name -C- string some
+arity -C- number 1
+## global.Array.prototype.find
+length -C- number 1
+name -C- string find
+arity -C- number 1
+## global.Array.prototype.findIndex
+length -C- number 1
+name -C- string findIndex
+arity -C- number 1
+## global.Array.prototype.findLast
+length -C- number 1
+name -C- string findLast
+arity -C- number 1
+## global.Array.prototype.findLastIndex
+length -C- number 1
+name -C- string findLastIndex
+arity -C- number 1
+## global.Array.prototype.reduce
+length -C- number 1
+name -C- string reduce
+arity -C- number 1
+## global.Array.prototype.reduceRight
+length -C- number 1
+name -C- string reduceRight
+arity -C- number 1
+## global.Array.prototype.keys
+length -C- number 0
+name -C- string keys
+arity -C- number 0
+## global.Array.prototype.entries
+length -C- number 0
+name -C- string entries
+arity -C- number 0
+## global.Array.prototype.values
+length -C- number 0
+name -C- string values
+arity -C- number 0
+## global.Array.prototype.toReversed
+length -C- number 0
+name -C- string toReversed
+arity -C- number 0
+## global.Array.prototype.toSorted
+length -C- number 1
+name -C- string toSorted
+arity -C- number 1
+## global.Array.prototype.toSpliced
+length -C- number 2
+name -C- string toSpliced
+arity -C- number 2
+## global.Array.prototype.with
+length -C- number 2
+name -C- string with
+arity -C- number 2
+## global.Array.prototype.Symbol(Symbol.unscopables)
+at ECW boolean true
+copyWithin ECW boolean true
+entries ECW boolean true
+fill ECW boolean true
+find ECW boolean true
+findIndex ECW boolean true
+findLast ECW boolean true
+findLastIndex ECW boolean true
+flat ECW boolean true
+flatMap ECW boolean true
+includes ECW boolean true
+keys ECW boolean true
+toReversed ECW boolean true
+toSorted ECW boolean true
+toSpliced ECW boolean true
+values ECW boolean true
+## global.Array.of
+length -C- number 0
+name -C- string of
+arity -C- number 0
+## global.Array.from
+length -C- number 1
+name -C- string from
+arity -C- number 1
+## global.Array.isArray
+length -C- number 1
+name -C- string isArray
+arity -C- number 1
+## global.Array.join
+length -C- number 1
+name -C- string join
+arity -C- number 1
+## global.Array.reverse
+length -C- number 0
+name -C- string reverse
+arity -C- number 0
+## global.Array.sort
+length -C- number 1
+name -C- string sort
+arity -C- number 1
+## global.Array.push
+length -C- number 1
+name -C- string push
+arity -C- number 1
+## global.Array.pop
+length -C- number 0
+name -C- string pop
+arity -C- number 0
+## global.Array.shift
+length -C- number 0
+name -C- string shift
+arity -C- number 0
+## global.Array.unshift
+length -C- number 1
+name -C- string unshift
+arity -C- number 1
+## global.Array.splice
+length -C- number 2
+name -C- string splice
+arity -C- number 2
+## global.Array.concat
+length -C- number 1
+name -C- string concat
+arity -C- number 1
+## global.Array.slice
+length -C- number 2
+name -C- string slice
+arity -C- number 2
+## global.Array.indexOf
+length -C- number 1
+name -C- string indexOf
+arity -C- number 1
+## global.Array.lastIndexOf
+length -C- number 1
+name -C- string lastIndexOf
+arity -C- number 1
+## global.Array.every
+length -C- number 1
+name -C- string every
+arity -C- number 1
+## global.Array.filter
+length -C- number 1
+name -C- string filter
+arity -C- number 1
+## global.Array.forEach
+length -C- number 1
+name -C- string forEach
+arity -C- number 1
+## global.Array.map
+length -C- number 1
+name -C- string map
+arity -C- number 1
+## global.Array.some
+length -C- number 1
+name -C- string some
+arity -C- number 1
+## global.Array.find
+length -C- number 1
+name -C- string find
+arity -C- number 1
+## global.Array.findIndex
+length -C- number 1
+name -C- string findIndex
+arity -C- number 1
+## global.Array.findLast
+length -C- number 1
+name -C- string findLast
+arity -C- number 1
+## global.Array.findLastIndex
+length -C- number 1
+name -C- string findLastIndex
+arity -C- number 1
+## global.Array.reduce
+length -C- number 1
+name -C- string reduce
+arity -C- number 1
+## global.Array.reduceRight
+length -C- number 1
+name -C- string reduceRight
+arity -C- number 1
+## global.String
+length -C- number 1
+name -C- string String
+arity -C- number 1
+prototype --- object
+fromCharCode -CW function
+fromCodePoint -CW function
+raw -CW function
+charAt -CW function
+charCodeAt -CW function
+indexOf -CW function
+lastIndexOf -CW function
+split -CW function
+substring -CW function
+toLowerCase -CW function
+toUpperCase -CW function
+substr -CW function
+concat -CW function
+slice -CW function
+equalsIgnoreCase -CW function
+match -CW function
+search -CW function
+replace -CW function
+replaceAll -CW function
+localeCompare -CW function
+toLocaleLowerCase -CW function
+## global.String.prototype
+length --- number 0
+constructor -CW function
+toString -CW function
+toSource -CW function
+valueOf -CW function
+charAt -CW function
+charCodeAt -CW function
+indexOf -CW function
+lastIndexOf -CW function
+split -CW function
+substring -CW function
+toLowerCase -CW function
+toUpperCase -CW function
+substr -CW function
+concat -CW function
+slice -CW function
+bold -CW function
+italics -CW function
+fixed -CW function
+strike -CW function
+small -CW function
+big -CW function
+blink -CW function
+sup -CW function
+sub -CW function
+fontsize -CW function
+fontcolor -CW function
+link -CW function
+anchor -CW function
+equals -CW function
+equalsIgnoreCase -CW function
+match -CW function
+matchAll -CW function
+search -CW function
+replace -CW function
+replaceAll -CW function
+at -CW function
+localeCompare -CW function
+toLocaleLowerCase -CW function
+toLocaleUpperCase -CW function
+trim -CW function
+trimStart -CW function
+trimEnd -CW function
+includes -CW function
+startsWith -CW function
+endsWith -CW function
+normalize -CW function
+repeat -CW function
+codePointAt -CW function
+padStart -CW function
+padEnd -CW function
+isWellFormed -CW function
+toWellFormed -CW function
+trimLeft -CW function
+trimRight -CW function
+Symbol(Symbol.iterator) -CW function
+## global.String.prototype.toString
+length -C- number 0
+name -C- string toString
+arity -C- number 0
+## global.String.prototype.toSource
+length -C- number 0
+name -C- string toSource
+arity -C- number 0
+## global.String.prototype.valueOf
+length -C- number 0
+name -C- string valueOf
+arity -C- number 0
+## global.String.prototype.charAt
+length -C- number 1
+name -C- string charAt
+arity -C- number 1
+## global.String.prototype.charCodeAt
+length -C- number 1
+name -C- string charCodeAt
+arity -C- number 1
+## global.String.prototype.indexOf
+length -C- number 1
+name -C- string indexOf
+arity -C- number 1
+## global.String.prototype.lastIndexOf
+length -C- number 1
+name -C- string lastIndexOf
+arity -C- number 1
+## global.String.prototype.split
+length -C- number 2
+name -C- string split
+arity -C- number 2
+## global.String.prototype.substring
+length -C- number 2
+name -C- string substring
+arity -C- number 2
+## global.String.prototype.toLowerCase
+length -C- number 0
+name -C- string toLowerCase
+arity -C- number 0
+## global.String.prototype.toUpperCase
+length -C- number 0
+name -C- string toUpperCase
+arity -C- number 0
+## global.String.prototype.substr
+length -C- number 2
+name -C- string substr
+arity -C- number 2
+## global.String.prototype.concat
+length -C- number 1
+name -C- string concat
+arity -C- number 1
+## global.String.prototype.slice
+length -C- number 2
+name -C- string slice
+arity -C- number 2
+## global.String.prototype.bold
+length -C- number 0
+name -C- string bold
+arity -C- number 0
+## global.String.prototype.italics
+length -C- number 0
+name -C- string italics
+arity -C- number 0
+## global.String.prototype.fixed
+length -C- number 0
+name -C- string fixed
+arity -C- number 0
+## global.String.prototype.strike
+length -C- number 0
+name -C- string strike
+arity -C- number 0
+## global.String.prototype.small
+length -C- number 0
+name -C- string small
+arity -C- number 0
+## global.String.prototype.big
+length -C- number 0
+name -C- string big
+arity -C- number 0
+## global.String.prototype.blink
+length -C- number 0
+name -C- string blink
+arity -C- number 0
+## global.String.prototype.sup
+length -C- number 0
+name -C- string sup
+arity -C- number 0
+## global.String.prototype.sub
+length -C- number 0
+name -C- string sub
+arity -C- number 0
+## global.String.prototype.fontsize
+length -C- number 0
+name -C- string fontsize
+arity -C- number 0
+## global.String.prototype.fontcolor
+length -C- number 0
+name -C- string fontcolor
+arity -C- number 0
+## global.String.prototype.link
+length -C- number 0
+name -C- string link
+arity -C- number 0
+## global.String.prototype.anchor
+length -C- number 0
+name -C- string anchor
+arity -C- number 0
+## global.String.prototype.equals
+length -C- number 1
+name -C- string equals
+arity -C- number 1
+## global.String.prototype.equalsIgnoreCase
+length -C- number 1
+name -C- string equalsIgnoreCase
+arity -C- number 1
+## global.String.prototype.match
+length -C- number 1
+name -C- string match
+arity -C- number 1
+## global.String.prototype.matchAll
+length -C- number 1
+name -C- string matchAll
+arity -C- number 1
+## global.String.prototype.search
+length -C- number 1
+name -C- string search
+arity -C- number 1
+## global.String.prototype.replace
+length -C- number 2
+name -C- string replace
+arity -C- number 2
+## global.String.prototype.replaceAll
+length -C- number 2
+name -C- string replaceAll
+arity -C- number 2
+## global.String.prototype.at
+length -C- number 1
+name -C- string at
+arity -C- number 1
+## global.String.prototype.localeCompare
+length -C- number 1
+name -C- string localeCompare
+arity -C- number 1
+## global.String.prototype.toLocaleLowerCase
+length -C- number 0
+name -C- string toLocaleLowerCase
+arity -C- number 0
+## global.String.prototype.toLocaleUpperCase
+length -C- number 0
+name -C- string toLocaleUpperCase
+arity -C- number 0
+## global.String.prototype.trim
+length -C- number 0
+name -C- string trim
+arity -C- number 0
+## global.String.prototype.trimStart
+length -C- number 0
+name -C- string trimStart
+arity -C- number 0
+## global.String.prototype.trimEnd
+length -C- number 0
+name -C- string trimEnd
+arity -C- number 0
+## global.String.prototype.includes
+length -C- number 1
+name -C- string includes
+arity -C- number 1
+## global.String.prototype.startsWith
+length -C- number 1
+name -C- string startsWith
+arity -C- number 1
+## global.String.prototype.endsWith
+length -C- number 1
+name -C- string endsWith
+arity -C- number 1
+## global.String.prototype.normalize
+length -C- number 0
+name -C- string normalize
+arity -C- number 0
+## global.String.prototype.repeat
+length -C- number 1
+name -C- string repeat
+arity -C- number 1
+## global.String.prototype.codePointAt
+length -C- number 1
+name -C- string codePointAt
+arity -C- number 1
+## global.String.prototype.padStart
+length -C- number 1
+name -C- string padStart
+arity -C- number 1
+## global.String.prototype.padEnd
+length -C- number 1
+name -C- string padEnd
+arity -C- number 1
+## global.String.prototype.isWellFormed
+length -C- number 0
+name -C- string isWellFormed
+arity -C- number 0
+## global.String.prototype.toWellFormed
+length -C- number 0
+name -C- string toWellFormed
+arity -C- number 0
+## global.String.prototype.Symbol(Symbol.iterator)
+length -C- number 0
+name -C- string [Symbol.iterator]
+arity -C- number 0
+## global.String.fromCharCode
+length -C- number 1
+name -C- string fromCharCode
+arity -C- number 1
+## global.String.fromCodePoint
+length -C- number 1
+name -C- string fromCodePoint
+arity -C- number 1
+## global.String.raw
+length -C- number 1
+name -C- string raw
+arity -C- number 1
+## global.String.charAt
+length -C- number 1
+name -C- string charAt
+arity -C- number 1
+## global.String.charCodeAt
+length -C- number 1
+name -C- string charCodeAt
+arity -C- number 1
+## global.String.indexOf
+length -C- number 2
+name -C- string indexOf
+arity -C- number 2
+## global.String.lastIndexOf
+length -C- number 2
+name -C- string lastIndexOf
+arity -C- number 2
+## global.String.split
+length -C- number 3
+name -C- string split
+arity -C- number 3
+## global.String.substring
+length -C- number 3
+name -C- string substring
+arity -C- number 3
+## global.String.toLowerCase
+length -C- number 1
+name -C- string toLowerCase
+arity -C- number 1
+## global.String.toUpperCase
+length -C- number 1
+name -C- string toUpperCase
+arity -C- number 1
+## global.String.substr
+length -C- number 3
+name -C- string substr
+arity -C- number 3
+## global.String.concat
+length -C- number 2
+name -C- string concat
+arity -C- number 2
+## global.String.slice
+length -C- number 3
+name -C- string slice
+arity -C- number 3
+## global.String.equalsIgnoreCase
+length -C- number 2
+name -C- string equalsIgnoreCase
+arity -C- number 2
+## global.String.match
+length -C- number 2
+name -C- string match
+arity -C- number 2
+## global.String.search
+length -C- number 2
+name -C- string search
+arity -C- number 2
+## global.String.replace
+length -C- number 2
+name -C- string replace
+arity -C- number 2
+## global.String.replaceAll
+length -C- number 2
+name -C- string replaceAll
+arity -C- number 2
+## global.String.localeCompare
+length -C- number 2
+name -C- string localeCompare
+arity -C- number 2
+## global.String.toLocaleLowerCase
+length -C- number 1
+name -C- string toLocaleLowerCase
+arity -C- number 1
+## global.Boolean
+length -C- number 1
+name -C- string Boolean
+arity -C- number 1
+prototype --- object
+## global.Boolean.prototype
+constructor -CW function
+toString -CW function
+toSource -CW function
+valueOf -CW function
+## global.Boolean.prototype.toString
+length -C- number 0
+name -C- string toString
+arity -C- number 0
+## global.Boolean.prototype.toSource
+length -C- number 0
+name -C- string toSource
+arity -C- number 0
+## global.Boolean.prototype.valueOf
+length -C- number 0
+name -C- string valueOf
+arity -C- number 0
+## global.Number
+length -C- number 1
+name -C- string Number
+arity -C- number 1
+prototype --- object
+isFinite -CW function
+isNaN -CW function
+isInteger -CW function
+isSafeInteger -CW function
+NaN --- number NaN
+POSITIVE_INFINITY --- number Infinity
+NEGATIVE_INFINITY --- number -Infinity
+MAX_VALUE --- number 1.7976931348623157e+308
+MIN_VALUE --- number 5e-324
+MAX_SAFE_INTEGER --- number 9007199254740991
+MIN_SAFE_INTEGER --- number -9007199254740991
+EPSILON --- number 2.220446049250313e-16
+parseFloat -CW function
+parseInt -CW function
+## global.Number.prototype
+constructor -CW function
+toString -CW function
+toLocaleString -CW function
+toSource -CW function
+valueOf -CW function
+toFixed -CW function
+toExponential -CW function
+toPrecision -CW function
+## global.Number.prototype.toString
+length -C- number 1
+name -C- string toString
+arity -C- number 1
+## global.Number.prototype.toLocaleString
+length -C- number 0
+name -C- string toLocaleString
+arity -C- number 0
+## global.Number.prototype.toSource
+length -C- number 0
+name -C- string toSource
+arity -C- number 0
+## global.Number.prototype.valueOf
+length -C- number 0
+name -C- string valueOf
+arity -C- number 0
+## global.Number.prototype.toFixed
+length -C- number 1
+name -C- string toFixed
+arity -C- number 1
+## global.Number.prototype.toExponential
+length -C- number 1
+name -C- string toExponential
+arity -C- number 1
+## global.Number.prototype.toPrecision
+length -C- number 1
+name -C- string toPrecision
+arity -C- number 1
+## global.Number.isFinite
+length -C- number 1
+name -C- string isFinite
+arity -C- number 1
+## global.Number.isNaN
+length -C- number 1
+name -C- string isNaN
+arity -C- number 1
+## global.Number.isInteger
+length -C- number 1
+name -C- string isInteger
+arity -C- number 1
+## global.Number.isSafeInteger
+length -C- number 1
+name -C- string isSafeInteger
+arity -C- number 1
+## global.Date
+length -C- number 7
+name -C- string Date
+arity -C- number 7
+prototype --- object
+now -CW function
+parse -CW function
+UTC -CW function
+## global.Date.prototype
+constructor -CW function
+toString -CW function
+toTimeString -CW function
+toDateString -CW function
+toLocaleString -CW function
+toLocaleTimeString -CW function
+toLocaleDateString -CW function
+toUTCString -CW function
+toSource -CW function
+valueOf -CW function
+getTime -CW function
+getYear -CW function
+getFullYear -CW function
+getUTCFullYear -CW function
+getMonth -CW function
+getUTCMonth -CW function
+getDate -CW function
+getUTCDate -CW function
+getDay -CW function
+getUTCDay -CW function
+getHours -CW function
+getUTCHours -CW function
+getMinutes -CW function
+getUTCMinutes -CW function
+getSeconds -CW function
+getUTCSeconds -CW function
+getMilliseconds -CW function
+getUTCMilliseconds -CW function
+getTimezoneOffset -CW function
+setTime -CW function
+setMilliseconds -CW function
+setUTCMilliseconds -CW function
+setSeconds -CW function
+setUTCSeconds -CW function
+setMinutes -CW function
+setUTCMinutes -CW function
+setHours -CW function
+setUTCHours -CW function
+setDate -CW function
+setUTCDate -CW function
+setMonth -CW function
+setUTCMonth -CW function
+setFullYear -CW function
+setUTCFullYear -CW function
+setYear -CW function
+toISOString -CW function
+toJSON -CW function
+toGMTString -CW function
+Symbol(Symbol.toPrimitive) -CW function
+## global.Date.prototype.toString
+length -C- number 0
+name -C- string toString
+arity -C- number 0
+## global.Date.prototype.toTimeString
+length -C- number 0
+name -C- string toTimeString
+arity -C- number 0
+## global.Date.prototype.toDateString
+length -C- number 0
+name -C- string toDateString
+arity -C- number 0
+## global.Date.prototype.toLocaleString
+length -C- number 0
+name -C- string toLocaleString
+arity -C- number 0
+## global.Date.prototype.toLocaleTimeString
+length -C- number 0
+name -C- string toLocaleTimeString
+arity -C- number 0
+## global.Date.prototype.toLocaleDateString
+length -C- number 0
+name -C- string toLocaleDateString
+arity -C- number 0
+## global.Date.prototype.toUTCString
+length -C- number 0
+name -C- string toUTCString
+arity -C- number 0
+## global.Date.prototype.toSource
+length -C- number 0
+name -C- string toSource
+arity -C- number 0
+## global.Date.prototype.valueOf
+length -C- number 0
+name -C- string valueOf
+arity -C- number 0
+## global.Date.prototype.getTime
+length -C- number 0
+name -C- string getTime
+arity -C- number 0
+## global.Date.prototype.getYear
+length -C- number 0
+name -C- string getYear
+arity -C- number 0
+## global.Date.prototype.getFullYear
+length -C- number 0
+name -C- string getFullYear
+arity -C- number 0
+## global.Date.prototype.getUTCFullYear
+length -C- number 0
+name -C- string getUTCFullYear
+arity -C- number 0
+## global.Date.prototype.getMonth
+length -C- number 0
+name -C- string getMonth
+arity -C- number 0
+## global.Date.prototype.getUTCMonth
+length -C- number 0
+name -C- string getUTCMonth
+arity -C- number 0
+## global.Date.prototype.getDate
+length -C- number 0
+name -C- string getDate
+arity -C- number 0
+## global.Date.prototype.getUTCDate
+length -C- number 0
+name -C- string getUTCDate
+arity -C- number 0
+## global.Date.prototype.getDay
+length -C- number 0
+name -C- string getDay
+arity -C- number 0
+## global.Date.prototype.getUTCDay
+length -C- number 0
+name -C- string getUTCDay
+arity -C- number 0
+## global.Date.prototype.getHours
+length -C- number 0
+name -C- string getHours
+arity -C- number 0
+## global.Date.prototype.getUTCHours
+length -C- number 0
+name -C- string getUTCHours
+arity -C- number 0
+## global.Date.prototype.getMinutes
+length -C- number 0
+name -C- string getMinutes
+arity -C- number 0
+## global.Date.prototype.getUTCMinutes
+length -C- number 0
+name -C- string getUTCMinutes
+arity -C- number 0
+## global.Date.prototype.getSeconds
+length -C- number 0
+name -C- string getSeconds
+arity -C- number 0
+## global.Date.prototype.getUTCSeconds
+length -C- number 0
+name -C- string getUTCSeconds
+arity -C- number 0
+## global.Date.prototype.getMilliseconds
+length -C- number 0
+name -C- string getMilliseconds
+arity -C- number 0
+## global.Date.prototype.getUTCMilliseconds
+length -C- number 0
+name -C- string getUTCMilliseconds
+arity -C- number 0
+## global.Date.prototype.getTimezoneOffset
+length -C- number 0
+name -C- string getTimezoneOffset
+arity -C- number 0
+## global.Date.prototype.setTime
+length -C- number 1
+name -C- string setTime
+arity -C- number 1
+## global.Date.prototype.setMilliseconds
+length -C- number 1
+name -C- string setMilliseconds
+arity -C- number 1
+## global.Date.prototype.setUTCMilliseconds
+length -C- number 1
+name -C- string setUTCMilliseconds
+arity -C- number 1
+## global.Date.prototype.setSeconds
+length -C- number 2
+name -C- string setSeconds
+arity -C- number 2
+## global.Date.prototype.setUTCSeconds
+length -C- number 2
+name -C- string setUTCSeconds
+arity -C- number 2
+## global.Date.prototype.setMinutes
+length -C- number 3
+name -C- string setMinutes
+arity -C- number 3
+## global.Date.prototype.setUTCMinutes
+length -C- number 3
+name -C- string setUTCMinutes
+arity -C- number 3
+## global.Date.prototype.setHours
+length -C- number 4
+name -C- string setHours
+arity -C- number 4
+## global.Date.prototype.setUTCHours
+length -C- number 4
+name -C- string setUTCHours
+arity -C- number 4
+## global.Date.prototype.setDate
+length -C- number 1
+name -C- string setDate
+arity -C- number 1
+## global.Date.prototype.setUTCDate
+length -C- number 1
+name -C- string setUTCDate
+arity -C- number 1
+## global.Date.prototype.setMonth
+length -C- number 2
+name -C- string setMonth
+arity -C- number 2
+## global.Date.prototype.setUTCMonth
+length -C- number 2
+name -C- string setUTCMonth
+arity -C- number 2
+## global.Date.prototype.setFullYear
+length -C- number 3
+name -C- string setFullYear
+arity -C- number 3
+## global.Date.prototype.setUTCFullYear
+length -C- number 3
+name -C- string setUTCFullYear
+arity -C- number 3
+## global.Date.prototype.setYear
+length -C- number 1
+name -C- string setYear
+arity -C- number 1
+## global.Date.prototype.toISOString
+length -C- number 0
+name -C- string toISOString
+arity -C- number 0
+## global.Date.prototype.toJSON
+length -C- number 1
+name -C- string toJSON
+arity -C- number 1
+## global.Date.prototype.Symbol(Symbol.toPrimitive)
+length -C- number 1
+name -C- string [Symbol.toPrimitive]
+arity -C- number 1
+## global.Date.now
+length -C- number 0
+name -C- string now
+arity -C- number 0
+## global.Date.parse
+length -C- number 1
+name -C- string parse
+arity -C- number 1
+## global.Date.UTC
+length -C- number 7
+name -C- string UTC
+arity -C- number 7
+## global.Math
+abs -CW function
+acos -CW function
+acosh -CW function
+asin -CW function
+asinh -CW function
+atan -CW function
+atanh -CW function
+atan2 -CW function
+cbrt -CW function
+ceil -CW function
+clz32 -CW function
+cos -CW function
+cosh -CW function
+exp -CW function
+expm1 -CW function
+f16round -CW function
+floor -CW function
+fround -CW function
+hypot -CW function
+imul -CW function
+log -CW function
+log1p -CW function
+log10 -CW function
+log2 -CW function
+max -CW function
+min -CW function
+pow -CW function
+random -CW function
+round -CW function
+sign -CW function
+sin -CW function
+sinh -CW function
+sqrt -CW function
+tan -CW function
+tanh -CW function
+trunc -CW function
+toSource --- string Math
+E --- number 2.718281828459045
+PI --- number 3.141592653589793
+LN10 --- number 2.302585092994046
+LN2 --- number 0.6931471805599453
+LOG2E --- number 1.4426950408889634
+LOG10E --- number 0.4342944819032518
+SQRT1_2 --- number 0.7071067811865476
+SQRT2 --- number 1.4142135623730951
+Symbol(Symbol.toStringTag) -C- string Math
+## global.Math.abs
+length -C- number 1
+name -C- string abs
+arity -C- number 1
+## global.Math.acos
+length -C- number 1
+name -C- string acos
+arity -C- number 1
+## global.Math.acosh
+length -C- number 1
+name -C- string acosh
+arity -C- number 1
+## global.Math.asin
+length -C- number 1
+name -C- string asin
+arity -C- number 1
+## global.Math.asinh
+length -C- number 1
+name -C- string asinh
+arity -C- number 1
+## global.Math.atan
+length -C- number 1
+name -C- string atan
+arity -C- number 1
+## global.Math.atanh
+length -C- number 1
+name -C- string atanh
+arity -C- number 1
+## global.Math.atan2
+length -C- number 2
+name -C- string atan2
+arity -C- number 2
+## global.Math.cbrt
+length -C- number 1
+name -C- string cbrt
+arity -C- number 1
+## global.Math.ceil
+length -C- number 1
+name -C- string ceil
+arity -C- number 1
+## global.Math.clz32
+length -C- number 1
+name -C- string clz32
+arity -C- number 1
+## global.Math.cos
+length -C- number 1
+name -C- string cos
+arity -C- number 1
+## global.Math.cosh
+length -C- number 1
+name -C- string cosh
+arity -C- number 1
+## global.Math.exp
+length -C- number 1
+name -C- string exp
+arity -C- number 1
+## global.Math.expm1
+length -C- number 1
+name -C- string expm1
+arity -C- number 1
+## global.Math.f16round
+length -C- number 1
+name -C- string f16round
+arity -C- number 1
+## global.Math.floor
+length -C- number 1
+name -C- string floor
+arity -C- number 1
+## global.Math.fround
+length -C- number 1
+name -C- string fround
+arity -C- number 1
+## global.Math.hypot
+length -C- number 2
+name -C- string hypot
+arity -C- number 2
+## global.Math.imul
+length -C- number 2
+name -C- string imul
+arity -C- number 2
+## global.Math.log
+length -C- number 1
+name -C- string log
+arity -C- number 1
+## global.Math.log1p
+length -C- number 1
+name -C- string log1p
+arity -C- number 1
+## global.Math.log10
+length -C- number 1
+name -C- string log10
+arity -C- number 1
+## global.Math.log2
+length -C- number 1
+name -C- string log2
+arity -C- number 1
+## global.Math.max
+length -C- number 2
+name -C- string max
+arity -C- number 2
+## global.Math.min
+length -C- number 2
+name -C- string min
+arity -C- number 2
+## global.Math.pow
+length -C- number 2
+name -C- string pow
+arity -C- number 2
+## global.Math.random
+length -C- number 0
+name -C- string random
+arity -C- number 0
+## global.Math.round
+length -C- number 1
+name -C- string round
+arity -C- number 1
+## global.Math.sign
+length -C- number 1
+name -C- string sign
+arity -C- number 1
+## global.Math.sin
+length -C- number 1
+name -C- string sin
+arity -C- number 1
+## global.Math.sinh
+length -C- number 1
+name -C- string sinh
+arity -C- number 1
+## global.Math.sqrt
+length -C- number 1
+name -C- string sqrt
+arity -C- number 1
+## global.Math.tan
+length -C- number 1
+name -C- string tan
+arity -C- number 1
+## global.Math.tanh
+length -C- number 1
+name -C- string tanh
+arity -C- number 1
+## global.Math.trunc
+length -C- number 1
+name -C- string trunc
+arity -C- number 1
+## global.JSON
+parse -CW function
+stringify -CW function
+toSource --- string JSON
+Symbol(Symbol.toStringTag) -C- string JSON
+## global.JSON.parse
+length -C- number 2
+name -C- string parse
+arity -C- number 2
+## global.JSON.stringify
+length -C- number 3
+name -C- string stringify
+arity -C- number 3
+## global.Script
+length -C- number 1
+name -C- string Script
+arity -C- number 1
+prototype --- function
+## global.Script.prototype
+length -C- number 0
+name -C- string 
+arity -C- number 0
+constructor -CW function
+toString -CW function
+exec -CW function
+compile -CW function
+## global.Script.prototype.toString
+length -C- number 0
+name -C- string toString
+arity -C- number 0
+## global.Script.prototype.exec
+length -C- number 0
+name -C- string exec
+arity -C- number 0
+## global.Script.prototype.compile
+length -C- number 0
+name -C- string compile
+arity -C- number 0
+## global.Iterator
+length -C- number 2
+name -C- string Iterator
+arity -C- number 2
+prototype --- object
+## global.Iterator.prototype
+constructor -CW function
+next -CW function
+__iterator__ -CW function
+## global.Iterator.prototype.next
+length -C- number 0
+name -C- string next
+arity -C- number 0
+## global.Iterator.prototype.__iterator__
+length -C- number 1
+name -C- string __iterator__
+arity -C- number 1
+## global.StopIteration
+## global.RegExp
+length -C- number 2
+name -C- string RegExp
+arity -C- number 2
+prototype --- object
+multiline E- accessor get set
+$* E- accessor get set
+input E- accessor get set
+$_ E- accessor get set
+lastMatch E- accessor get
+$& E- accessor get
+lastParen E- accessor get
+$+ E- accessor get
+leftContext E- accessor get
+$` E- accessor get
+rightContext E- accessor get
+$' E- accessor get
+$1 E- accessor get
+$2 E- accessor get
+$3 E- accessor get
+$4 E- accessor get
+$5 E- accessor get
+$6 E- accessor get
+$7 E- accessor get
+$8 E- accessor get
+$9 E- accessor get
+Symbol(Symbol.species) -C accessor get
+## global.RegExp.prototype
+lastIndex --W number 0
+constructor -CW function
+compile -CW function
+toString -CW function
+toSource -CW function
+exec -CW function
+test -CW function
+prefix -CW function
+source -C accessor get
+flags -C accessor get
+global -C accessor get
+ignoreCase -C accessor get
+multiline -C accessor get
+dotAll -C accessor get
+sticky -C accessor get
+unicode -C accessor get
+Symbol(Symbol.match) -CW function
+Symbol(Symbol.matchAll) -CW function
+Symbol(Symbol.search) -CW function
+Symbol(Symbol.replace) -CW function
+Symbol(Symbol.split) -CW function
+## global.RegExp.prototype.compile
+length -C- number 2
+name -C- string compile
+arity -C- number 2
+## global.RegExp.prototype.toString
+length -C- number 0
+name -C- string toString
+arity -C- number 0
+## global.RegExp.prototype.toSource
+length -C- number 0
+name -C- string toSource
+arity -C- number 0
+## global.RegExp.prototype.exec
+length -C- number 1
+name -C- string exec
+arity -C- number 1
+## global.RegExp.prototype.test
+length -C- number 1
+name -C- string test
+arity -C- number 1
+## global.RegExp.prototype.prefix
+length -C- number 1
+name -C- string prefix
+arity -C- number 1
+## global.RegExp.prototype.Symbol(Symbol.match)
+length -C- number 1
+name -C- string [Symbol.match]
+arity -C- number 1
+## global.RegExp.prototype.Symbol(Symbol.matchAll)
+length -C- number 1
+name -C- string [Symbol.matchAll]
+arity -C- number 1
+## global.RegExp.prototype.Symbol(Symbol.search)
+length -C- number 1
+name -C- string [Symbol.search]
+arity -C- number 1
+## global.RegExp.prototype.Symbol(Symbol.replace)
+length -C- number 2
+name -C- string [Symbol.replace]
+arity -C- number 2
+## global.RegExp.prototype.Symbol(Symbol.split)
+length -C- number 2
+name -C- string [Symbol.split]
+arity -C- number 2
+## global.Continuation
+length -C- number 0
+name -C- string Continuation
+arity -C- number 0
+prototype --- object
+## global.Continuation.prototype
+constructor -CW function
+## global.ArrayBuffer
+length -C- number 1
+name -C- string ArrayBuffer
+arity -C- number 1
+prototype --- object
+isView -CW function
+Symbol(Symbol.species) -C accessor get
+## global.ArrayBuffer.prototype
+constructor -CW function
+slice -CW function
+transfer -CW function
+resize -CW function
+transferToFixedLength -CW function
+byteLength -C accessor get
+detached -C accessor get
+resizable -C accessor get
+maxByteLength -C accessor get
+Symbol(Symbol.toStringTag) -C- string ArrayBuffer
+## global.ArrayBuffer.prototype.slice
+length -C- number 2
+name -C- string slice
+arity -C- number 2
+## global.ArrayBuffer.prototype.transfer
+length -C- number 0
+name -C- string transfer
+arity -C- number 0
+## global.ArrayBuffer.prototype.resize
+length -C- number 1
+name -C- string resize
+arity -C- number 1
+## global.ArrayBuffer.prototype.transferToFixedLength
+length -C- number 0
+name -C- string transferToFixedLength
+arity -C- number 0
+## global.ArrayBuffer.isView
+length -C- number 1
+name -C- string isView
+arity -C- number 1
+## global.SharedArrayBuffer
+length -C- number 1
+name -C- string SharedArrayBuffer
+arity -C- number 1
+prototype --- object
+isView -CW function
+Symbol(Symbol.species) -C accessor get
+## global.SharedArrayBuffer.prototype
+constructor -CW function
+slice -CW function
+grow -CW function
+byteLength -C accessor get
+maxByteLength -C accessor get
+growable -C accessor get
+Symbol(Symbol.toStringTag) -C- string SharedArrayBuffer
+## global.SharedArrayBuffer.prototype.slice
+length -C- number 2
+name -C- string slice
+arity -C- number 2
+## global.SharedArrayBuffer.prototype.grow
+length -C- number 1
+name -C- string grow
+arity -C- number 1
+## global.SharedArrayBuffer.isView
+length -C- number 1
+name -C- string isView
+arity -C- number 1
+## global.Int8Array
+length -C- number 3
+name -C- string Int8Array
+arity -C- number 3
+prototype --- object
+BYTES_PER_ELEMENT --- number 1
+Symbol(Symbol.species) -C accessor get
+## global.Int8Array.prototype
+constructor -CW function
+BYTES_PER_ELEMENT --- number 1
+## global.Uint8Array
+length -C- number 3
+name -C- string Uint8Array
+arity -C- number 3
+prototype --- object
+fromBase64 -CW function
+fromHex -CW function
+BYTES_PER_ELEMENT --- number 1
+Symbol(Symbol.species) -C accessor get
+## global.Uint8Array.prototype
+constructor -CW function
+setFromBase64 -CW function
+setFromHex -CW function
+toBase64 -CW function
+toHex -CW function
+BYTES_PER_ELEMENT --- number 1
+## global.Uint8Array.prototype.setFromBase64
+length -C- number 1
+name -C- string setFromBase64
+arity -C- number 1
+## global.Uint8Array.prototype.setFromHex
+length -C- number 1
+name -C- string setFromHex
+arity -C- number 1
+## global.Uint8Array.prototype.toBase64
+length -C- number 0
+name -C- string toBase64
+arity -C- number 0
+## global.Uint8Array.prototype.toHex
+length -C- number 0
+name -C- string toHex
+arity -C- number 0
+## global.Uint8Array.fromBase64
+length -C- number 1
+name -C- string fromBase64
+arity -C- number 1
+## global.Uint8Array.fromHex
+length -C- number 1
+name -C- string fromHex
+arity -C- number 1
+## global.Uint8ClampedArray
+length -C- number 3
+name -C- string Uint8ClampedArray
+arity -C- number 3
+prototype --- object
+BYTES_PER_ELEMENT --- number 1
+Symbol(Symbol.species) -C accessor get
+## global.Uint8ClampedArray.prototype
+constructor -CW function
+BYTES_PER_ELEMENT --- number 1
+## global.Int16Array
+length -C- number 3
+name -C- string Int16Array
+arity -C- number 3
+prototype --- object
+BYTES_PER_ELEMENT --- number 2
+Symbol(Symbol.species) -C accessor get
+## global.Int16Array.prototype
+constructor -CW function
+BYTES_PER_ELEMENT --- number 2
+## global.Uint16Array
+length -C- number 3
+name -C- string Uint16Array
+arity -C- number 3
+prototype --- object
+BYTES_PER_ELEMENT --- number 2
+Symbol(Symbol.species) -C accessor get
+## global.Uint16Array.prototype
+constructor -CW function
+BYTES_PER_ELEMENT --- number 2
+## global.Int32Array
+length -C- number 3
+name -C- string Int32Array
+arity -C- number 3
+prototype --- object
+BYTES_PER_ELEMENT --- number 4
+Symbol(Symbol.species) -C accessor get
+## global.Int32Array.prototype
+constructor -CW function
+BYTES_PER_ELEMENT --- number 4
+## global.Uint32Array
+length -C- number 3
+name -C- string Uint32Array
+arity -C- number 3
+prototype --- object
+BYTES_PER_ELEMENT --- number 4
+Symbol(Symbol.species) -C accessor get
+## global.Uint32Array.prototype
+constructor -CW function
+BYTES_PER_ELEMENT --- number 4
+## global.BigInt64Array
+length -C- number 3
+name -C- string BigInt64Array
+arity -C- number 3
+prototype --- object
+BYTES_PER_ELEMENT --- number 8
+Symbol(Symbol.species) -C accessor get
+## global.BigInt64Array.prototype
+constructor -CW function
+BYTES_PER_ELEMENT --- number 8
+## global.BigUint64Array
+length -C- number 3
+name -C- string BigUint64Array
+arity -C- number 3
+prototype --- object
+BYTES_PER_ELEMENT --- number 8
+Symbol(Symbol.species) -C accessor get
+## global.BigUint64Array.prototype
+constructor -CW function
+BYTES_PER_ELEMENT --- number 8
+## global.Float16Array
+length -C- number 3
+name -C- string Float16Array
+arity -C- number 3
+prototype --- object
+BYTES_PER_ELEMENT --- number 2
+Symbol(Symbol.species) -C accessor get
+## global.Float16Array.prototype
+constructor -CW function
+BYTES_PER_ELEMENT --- number 2
+## global.Float32Array
+length -C- number 3
+name -C- string Float32Array
+arity -C- number 3
+prototype --- object
+BYTES_PER_ELEMENT --- number 4
+Symbol(Symbol.species) -C accessor get
+## global.Float32Array.prototype
+constructor -CW function
+BYTES_PER_ELEMENT --- number 4
+## global.Float64Array
+length -C- number 3
+name -C- string Float64Array
+arity -C- number 3
+prototype --- object
+BYTES_PER_ELEMENT --- number 8
+Symbol(Symbol.species) -C accessor get
+## global.Float64Array.prototype
+constructor -CW function
+BYTES_PER_ELEMENT --- number 8
+## global.DataView
+length -C- number 1
+name -C- string DataView
+arity -C- number 1
+prototype --- object
+## global.DataView.prototype
+constructor -CW function
+getFloat16 -CW function
+getFloat32 -CW function
+getFloat64 -CW function
+getInt8 -CW function
+getInt16 -CW function
+getInt32 -CW function
+getUint8 -CW function
+getUint16 -CW function
+getUint32 -CW function
+getBigInt64 -CW function
+getBigUint64 -CW function
+setFloat16 -CW function
+setFloat32 -CW function
+setFloat64 -CW function
+setInt8 -CW function
+setInt16 -CW function
+setInt32 -CW function
+setUint8 -CW function
+setUint16 -CW function
+setUint32 -CW function
+setBigInt64 -CW function
+setBigUint64 -CW function
+buffer -C accessor get
+byteLength -C accessor get
+byteOffset -C accessor get
+Symbol(Symbol.toStringTag) -C- string DataView
+## global.DataView.prototype.getFloat16
+length -C- number 1
+name -C- string getFloat16
+arity -C- number 1
+## global.DataView.prototype.getFloat32
+length -C- number 1
+name -C- string getFloat32
+arity -C- number 1
+## global.DataView.prototype.getFloat64
+length -C- number 1
+name -C- string getFloat64
+arity -C- number 1
+## global.DataView.prototype.getInt8
+length -C- number 1
+name -C- string getInt8
+arity -C- number 1
+## global.DataView.prototype.getInt16
+length -C- number 1
+name -C- string getInt16
+arity -C- number 1
+## global.DataView.prototype.getInt32
+length -C- number 1
+name -C- string getInt32
+arity -C- number 1
+## global.DataView.prototype.getUint8
+length -C- number 1
+name -C- string getUint8
+arity -C- number 1
+## global.DataView.prototype.getUint16
+length -C- number 1
+name -C- string getUint16
+arity -C- number 1
+## global.DataView.prototype.getUint32
+length -C- number 1
+name -C- string getUint32
+arity -C- number 1
+## global.DataView.prototype.getBigInt64
+length -C- number 1
+name -C- string getBigInt64
+arity -C- number 1
+## global.DataView.prototype.getBigUint64
+length -C- number 1
+name -C- string getBigUint64
+arity -C- number 1
+## global.DataView.prototype.setFloat16
+length -C- number 2
+name -C- string setFloat16
+arity -C- number 2
+## global.DataView.prototype.setFloat32
+length -C- number 2
+name -C- string setFloat32
+arity -C- number 2
+## global.DataView.prototype.setFloat64
+length -C- number 2
+name -C- string setFloat64
+arity -C- number 2
+## global.DataView.prototype.setInt8
+length -C- number 2
+name -C- string setInt8
+arity -C- number 2
+## global.DataView.prototype.setInt16
+length -C- number 2
+name -C- string setInt16
+arity -C- number 2
+## global.DataView.prototype.setInt32
+length -C- number 2
+name -C- string setInt32
+arity -C- number 2
+## global.DataView.prototype.setUint8
+length -C- number 2
+name -C- string setUint8
+arity -C- number 2
+## global.DataView.prototype.setUint16
+length -C- number 2
+name -C- string setUint16
+arity -C- number 2
+## global.DataView.prototype.setUint32
+length -C- number 2
+name -C- string setUint32
+arity -C- number 2
+## global.DataView.prototype.setBigInt64
+length -C- number 2
+name -C- string setBigInt64
+arity -C- number 2
+## global.DataView.prototype.setBigUint64
+length -C- number 2
+name -C- string setBigUint64
+arity -C- number 2
+## global.Symbol
+length -C- number 0
+name -C- string Symbol
+arity -C- number 0
+prototype --- object
+for -CW function
+keyFor -CW function
+iterator --- symbol Symbol(Symbol.iterator)
+species --- symbol Symbol(Symbol.species)
+toStringTag --- symbol Symbol(Symbol.toStringTag)
+hasInstance --- symbol Symbol(Symbol.hasInstance)
+isConcatSpreadable --- symbol Symbol(Symbol.isConcatSpreadable)
+isRegExp --- symbol Symbol(Symbol.isRegExp)
+toPrimitive --- symbol Symbol(Symbol.toPrimitive)
+match --- symbol Symbol(Symbol.match)
+matchAll --- symbol Symbol(Symbol.matchAll)
+replace --- symbol Symbol(Symbol.replace)
+search --- symbol Symbol(Symbol.search)
+split --- symbol Symbol(Symbol.split)
+unscopables --- symbol Symbol(Symbol.unscopables)
+## global.Symbol.prototype
+constructor -CW function
+toString -CW function
+valueOf -CW function
+description -C accessor get
+Symbol(Symbol.toPrimitive) -C- function
+Symbol(Symbol.toStringTag) -C- string Symbol
+## global.Symbol.prototype.toString
+length -C- number 0
+name -C- string toString
+arity -C- number 0
+## global.Symbol.prototype.valueOf
+length -C- number 0
+name -C- string valueOf
+arity -C- number 0
+## global.Symbol.prototype.Symbol(Symbol.toPrimitive)
+length -C- number 1
+name -C- string [Symbol.toPrimitive]
+arity -C- number 1
+## global.Symbol.for
+length -C- number 1
+name -C- string for
+arity -C- number 1
+## global.Symbol.keyFor
+length -C- number 1
+name -C- string keyFor
+arity -C- number 1
+## global.Map
+length -C- number 0
+name -C- string Map
+arity -C- number 0
+prototype --- object
+groupBy -CW function
+Symbol(Symbol.species) -C accessor get
+## global.Map.prototype
+constructor -CW function
+set -CW function
+delete -CW function
+get -CW function
+has -CW function
+clear -CW function
+keys -CW function
+values -CW function
+forEach -CW function
+entries -CW function
+size -C accessor get
+Symbol(Symbol.iterator) -CW function
+Symbol([Symbol.getSize]) -- accessor get
+Symbol(Symbol.toStringTag) -C- string Map
+## global.Map.prototype.set
+length -C- number 2
+name -C- string set
+arity -C- number 2
+## global.Map.prototype.delete
+length -C- number 1
+name -C- string delete
+arity -C- number 1
+## global.Map.prototype.get
+length -C- number 1
+name -C- string get
+arity -C- number 1
+## global.Map.prototype.has
+length -C- number 1
+name -C- string has
+arity -C- number 1
+## global.Map.prototype.clear
+length -C- number 0
+name -C- string clear
+arity -C- number 0
+## global.Map.prototype.keys
+length -C- number 0
+name -C- string keys
+arity -C- number 0
+## global.Map.prototype.values
+length -C- number 0
+name -C- string values
+arity -C- number 0
+## global.Map.prototype.forEach
+length -C- number 1
+name -C- string forEach
+arity -C- number 1
+## global.Map.prototype.entries
+length -C- number 0
+name -C- string entries
+arity -C- number 0
+## global.Map.groupBy
+length -C- number 2
+name -C- string groupBy
+arity -C- number 2
+## global.Promise
+length -C- number 1
+name -C- string Promise
+arity -C- number 1
+prototype --- object
+resolve -CW function
+reject -CW function
+all -CW function
+allSettled -CW function
+race -CW function
+any -CW function
+withResolvers -CW function
+try -CW function
+Symbol(Symbol.species) -C accessor get
+## global.Promise.prototype
+constructor -CW function
+then -CW function
+catch -CW function
+finally -CW function
+Symbol(Symbol.toStringTag) -C- string Promise
+## global.Promise.prototype.then
+length -C- number 2
+name -C- string then
+arity -C- number 2
+## global.Promise.prototype.catch
+length -C- number 1
+name -C- string catch
+arity -C- number 1
+## global.Promise.prototype.finally
+length -C- number 1
+name -C- string finally
+arity -C- number 1
+## global.Promise.resolve
+length -C- number 1
+name -C- string resolve
+arity -C- number 1
+## global.Promise.reject
+length -C- number 1
+name -C- string reject
+arity -C- number 1
+## global.Promise.all
+length -C- number 1
+name -C- string all
+arity -C- number 1
+## global.Promise.allSettled
+length -C- number 1
+name -C- string allSettled
+arity -C- number 1
+## global.Promise.race
+length -C- number 1
+name -C- string race
+arity -C- number 1
+## global.Promise.any
+length -C- number 1
+name -C- string any
+arity -C- number 1
+## global.Promise.withResolvers
+length -C- number 0
+name -C- string withResolvers
+arity -C- number 0
+## global.Promise.try
+length -C- number 1
+name -C- string try
+arity -C- number 1
+## global.Set
+length -C- number 0
+name -C- string Set
+arity -C- number 0
+prototype --- object
+Symbol(Symbol.species) -C accessor get
+## global.Set.prototype
+constructor -CW function
+add -CW function
+delete -CW function
+has -CW function
+clear -CW function
+values -CW function
+forEach -CW function
+entries -CW function
+intersection -CW function
+union -CW function
+difference -CW function
+symmetricDifference -CW function
+isSubsetOf -CW function
+isSupersetOf -CW function
+isDisjointFrom -CW function
+keys -C- function
+size -C accessor get
+Symbol(Symbol.iterator) -CW function
+Symbol([Symbol.getSize]) -- accessor get
+Symbol(Symbol.toStringTag) -C- string Set
+## global.Set.prototype.add
+length -C- number 1
+name -C- string add
+arity -C- number 1
+## global.Set.prototype.delete
+length -C- number 1
+name -C- string delete
+arity -C- number 1
+## global.Set.prototype.has
+length -C- number 1
+name -C- string has
+arity -C- number 1
+## global.Set.prototype.clear
+length -C- number 0
+name -C- string clear
+arity -C- number 0
+## global.Set.prototype.values
+length -C- number 0
+name -C- string values
+arity -C- number 0
+## global.Set.prototype.forEach
+length -C- number 1
+name -C- string forEach
+arity -C- number 1
+## global.Set.prototype.entries
+length -C- number 0
+name -C- string entries
+arity -C- number 0
+## global.Set.prototype.intersection
+length -C- number 1
+name -C- string intersection
+arity -C- number 1
+## global.Set.prototype.union
+length -C- number 1
+name -C- string union
+arity -C- number 1
+## global.Set.prototype.difference
+length -C- number 1
+name -C- string difference
+arity -C- number 1
+## global.Set.prototype.symmetricDifference
+length -C- number 1
+name -C- string symmetricDifference
+arity -C- number 1
+## global.Set.prototype.isSubsetOf
+length -C- number 1
+name -C- string isSubsetOf
+arity -C- number 1
+## global.Set.prototype.isSupersetOf
+length -C- number 1
+name -C- string isSupersetOf
+arity -C- number 1
+## global.Set.prototype.isDisjointFrom
+length -C- number 1
+name -C- string isDisjointFrom
+arity -C- number 1
+## global.WeakMap
+length -C- number 0
+name -C- string WeakMap
+arity -C- number 0
+prototype --- object
+Symbol(Symbol.species) -C accessor get
+## global.WeakMap.prototype
+constructor -CW function
+set -CW function
+delete -CW function
+get -CW function
+has -CW function
+Symbol(Symbol.toStringTag) -C- string WeakMap
+## global.WeakMap.prototype.set
+length -C- number 2
+name -C- string set
+arity -C- number 2
+## global.WeakMap.prototype.delete
+length -C- number 1
+name -C- string delete
+arity -C- number 1
+## global.WeakMap.prototype.get
+length -C- number 1
+name -C- string get
+arity -C- number 1
+## global.WeakMap.prototype.has
+length -C- number 1
+name -C- string has
+arity -C- number 1
+## global.WeakSet
+length -C- number 0
+name -C- string WeakSet
+arity -C- number 0
+prototype --- object
+Symbol(Symbol.species) -C accessor get
+## global.WeakSet.prototype
+constructor -CW function
+add -CW function
+delete -CW function
+has -CW function
+Symbol(Symbol.toStringTag) -C- string WeakSet
+## global.WeakSet.prototype.add
+length -C- number 1
+name -C- string add
+arity -C- number 1
+## global.WeakSet.prototype.delete
+length -C- number 1
+name -C- string delete
+arity -C- number 1
+## global.WeakSet.prototype.has
+length -C- number 1
+name -C- string has
+arity -C- number 1
+## global.BigInt
+length -C- number 1
+name -C- string BigInt
+arity -C- number 1
+prototype --- object
+asIntN -CW function
+asUintN -CW function
+## global.BigInt.prototype
+constructor -CW function
+toString -CW function
+toLocaleString -CW function
+toSource -CW function
+valueOf -CW function
+Symbol(Symbol.toStringTag) -C- string BigInt
+## global.BigInt.prototype.toString
+length -C- number 0
+name -C- string toString
+arity -C- number 0
+## global.BigInt.prototype.toLocaleString
+length -C- number 0
+name -C- string toLocaleString
+arity -C- number 0
+## global.BigInt.prototype.toSource
+length -C- number 0
+name -C- string toSource
+arity -C- number 0
+## global.BigInt.prototype.valueOf
+length -C- number 0
+name -C- string valueOf
+arity -C- number 0
+## global.BigInt.asIntN
+length -C- number 2
+name -C- string asIntN
+arity -C- number 2
+## global.BigInt.asUintN
+length -C- number 2
+name -C- string asUintN
+arity -C- number 2
+## global.Proxy
+length -C- number 2
+name -C- string Proxy
+arity -C- number 2
+revocable -CW function
+## global.Proxy.revocable
+length -C- number 2
+name -C- string revocable
+arity -C- number 2
+## global.Reflect
+apply -CW function
+construct -CW function
+defineProperty -CW function
+deleteProperty -CW function
+get -CW function
+getOwnPropertyDescriptor -CW function
+getPrototypeOf -CW function
+has -CW function
+isExtensible -CW function
+ownKeys -CW function
+preventExtensions -CW function
+set -CW function
+setPrototypeOf -CW function
+Symbol(Symbol.toStringTag) -C- string Reflect
+## global.Reflect.apply
+length -C- number 3
+name -C- string apply
+arity -C- number 3
+## global.Reflect.construct
+length -C- number 2
+name -C- string construct
+arity -C- number 2
+## global.Reflect.defineProperty
+length -C- number 3
+name -C- string defineProperty
+arity -C- number 3
+## global.Reflect.deleteProperty
+length -C- number 2
+name -C- string deleteProperty
+arity -C- number 2
+## global.Reflect.get
+length -C- number 2
+name -C- string get
+arity -C- number 2
+## global.Reflect.getOwnPropertyDescriptor
+length -C- number 2
+name -C- string getOwnPropertyDescriptor
+arity -C- number 2
+## global.Reflect.getPrototypeOf
+length -C- number 1
+name -C- string getPrototypeOf
+arity -C- number 1
+## global.Reflect.has
+length -C- number 2
+name -C- string has
+arity -C- number 2
+## global.Reflect.isExtensible
+length -C- number 1
+name -C- string isExtensible
+arity -C- number 1
+## global.Reflect.ownKeys
+length -C- number 1
+name -C- string ownKeys
+arity -C- number 1
+## global.Reflect.preventExtensions
+length -C- number 1
+name -C- string preventExtensions
+arity -C- number 1
+## global.Reflect.set
+length -C- number 3
+name -C- string set
+arity -C- number 3
+## global.Reflect.setPrototypeOf
+length -C- number 2
+name -C- string setPrototypeOf
+arity -C- number 2
+## global.WeakRef
+length -C- number 1
+name -C- string WeakRef
+arity -C- number 1
+prototype --- object
+## global.WeakRef.prototype
+constructor -CW function
+deref -CW function
+Symbol(Symbol.toStringTag) -C- string WeakRef
+## global.WeakRef.prototype.deref
+length -C- number 0
+name -C- string deref
+arity -C- number 0
+## global.FinalizationRegistry
+length -C- number 1
+name -C- string FinalizationRegistry
+arity -C- number 1
+prototype --- object
+## global.FinalizationRegistry.prototype
+constructor -CW function
+register -CW function
+unregister -CW function
+Symbol(Symbol.toStringTag) -C- string FinalizationRegistry
+## global.FinalizationRegistry.prototype.register
+length -C- number 2
+name -C- string register
+arity -C- number 2
+## global.FinalizationRegistry.prototype.unregister
+length -C- number 1
+name -C- string unregister
+arity -C- number 1
+## global.Packages
+## global.getClass
+length -C- number 1
+name -C- string getClass
+arity -C- number 1
+## global.JavaAdapter
+length -C- number 1
+name -C- string JavaAdapter
+arity -C- number 1
+prototype --W object
+## global.JavaAdapter.prototype
+constructor -CW function
+## global.JavaImporter
+length -C- number 0
+name -C- string JavaImporter
+arity -C- number 0
+prototype --- object
+## global.JavaImporter.prototype
+constructor -CW function
+importClass -CW function
+importPackage -CW function
+## global.JavaImporter.prototype.importClass
+length -C- number 1
+name -C- string importClass
+arity -C- number 1
+## global.JavaImporter.prototype.importPackage
+length -C- number 1
+name -C- string importPackage
+arity -C- number 1
+## global.java
+## global.javax
+## global.org
+## global.com
+## global.edu
+## global.net
