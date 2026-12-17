@@ -274,6 +274,8 @@ public class ClassDescriptor<T extends ScriptableObject> {
     private final CompactDescriptorMap<Scriptable, JSFunction> ctorMap;
     private final CompactDescriptorMap<Scriptable, T> protoMap;
     private final Layouts ctorLayouts = new Layouts();
+    // The function map a constructor starts from, and that map with its prototype property.
+    private volatile CompactDescriptorMap<?, ?>[] ctorStart;
     private final Layouts protoLayouts = new Layouts();
 
     private ClassDescriptor(
@@ -535,6 +537,33 @@ public class ClassDescriptor<T extends ScriptableObject> {
         }
     }
 
+    @SuppressWarnings("unchecked")
+    private CompactDescriptorMap<Scriptable, BaseFunction> ctorStartingMap(
+            CompactDescriptorMap<Scriptable, BaseFunction> functionMap) {
+        var start = ctorStart;
+        if (start != null && start[0] == functionMap) {
+            return (CompactDescriptorMap<Scriptable, BaseFunction>) start[1];
+        }
+        var map = BaseFunction.withPrototypeProperty(functionMap, protoAttrs);
+        ctorStart = new CompactDescriptorMap<?, ?>[] {functionMap, map};
+        return map;
+    }
+
+    private static final SimpleDescriptor<Scriptable, ScriptableObject> CONSTRUCTOR_DESCRIPTOR =
+            new SimpleDescriptor<>("constructor", 0, (short) DONTENUM);
+
+    /** Defines {@code proto.constructor}, not enumerable, as {@code ctor}. */
+    private static void addConstructorProperty(ScriptableObject proto, JSFunction ctor) {
+        if (proto instanceof IdScriptableObject || proto.getMap().query("constructor", 0) != null) {
+            proto.put("constructor", proto, ctor);
+            proto.setAttributes("constructor", DONTENUM);
+            return;
+        }
+        var slot = CONSTRUCTOR_DESCRIPTOR.createSlot(null, proto, DONTENUM);
+        slot.setRawValue(ctor);
+        proto.getMap().add(proto, slot);
+    }
+
     /** Build a constructor from this descriptor, sealing it if {@code ic} says so. */
     public JSFunction buildConstructor(InitContext ic, VarScope scope, ScriptableObject proto) {
         return buildConstructor(ic, scope, proto, (c, f) -> {}, (c, s) -> {});
@@ -564,18 +593,22 @@ public class ClassDescriptor<T extends ScriptableObject> {
             BiConsumer<Context, JSFunction> customStep) {
         var cx = ic.getContext();
         var template = ic.getTemplate();
+        var functionMap =
+                BaseFunction.standardMaps(DONTENUM | READONLY)[template.functionMapVariant()];
+        if (proto != null) {
+            functionMap = ctorStartingMap(functionMap);
+        }
         var ctor =
-                newFunction(
+                new JSFunction(
                         scope,
                         ctorDesc,
                         ScriptableObject.getFunctionPrototype(scope),
-                        DONTENUM | READONLY,
-                        template);
+                        functionMap,
+                        template.isThreadSafe());
 
         if (proto != null) {
-            ctor.setPrototypeProperty(proto);
-            ctor.setPrototypePropertyAttributes(protoAttrs);
-            proto.put("constructor", proto, ctor);
+            ctor.initPrototypeProperty(proto, protoAttrs);
+            addConstructorProperty(proto, ctor);
         }
         createdStep.accept(cx, ctor);
 
@@ -587,7 +620,6 @@ public class ClassDescriptor<T extends ScriptableObject> {
             if (proto != objProto) {
                 proto.setPrototype(objProto);
             }
-            proto.setAttributes("constructor", DONTENUM);
             addMembers(
                     cx,
                     proto,

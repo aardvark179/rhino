@@ -230,6 +230,21 @@ public class BaseFunction extends ScriptableObject implements Function {
         createProperties();
     }
 
+    /** {@code map} with a {@code prototype} property given {@code protoAttrs}. */
+    static CompactDescriptorMap<Scriptable, BaseFunction> withPrototypeProperty(
+            CompactDescriptorMap<Scriptable, BaseFunction> map, int protoAttrs) {
+        return map.adding(PROTOTYPE_DESCRIPTOR.withAttributes(protoAttrs));
+    }
+
+    /**
+     * Sets the fields behind a {@code prototype} property which is already in this function's map,
+     * from {@link #withPrototypeProperty}.
+     */
+    void initPrototypeProperty(Object prototype, int attributes) {
+        prototypeProperty = prototype;
+        prototypePropertyAttributes = attributes;
+    }
+
     /**
      * For built-in functions made while a scope is initialized: installs {@code map}, one of {@link
      * #standardMaps(int)}, without consulting the current {@link Context}.
