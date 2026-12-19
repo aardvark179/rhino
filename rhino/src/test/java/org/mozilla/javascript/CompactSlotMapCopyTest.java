@@ -13,12 +13,13 @@ class CompactSlotMapCopyTest {
 
     @Test
     public void copyIsIndependentOfOriginal() {
-        assertCopyIsIndependent(CompactSlotMap::new, CompactSlotMap.class);
+        assertCopyIsIndependent(RegularCompactSlotMap::new, RegularCompactSlotMap.class);
     }
 
     @Test
     public void threadSafeCopyIsIndependentOfOriginal() {
-        assertCopyIsIndependent(ThreadSafeCompactSlotMap::new, ThreadSafeCompactSlotMap.class);
+        assertCopyIsIndependent(
+                ThreadSafeRegularCompactSlotMap::new, ThreadSafeRegularCompactSlotMap.class);
     }
 
     @Test

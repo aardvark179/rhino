@@ -20,7 +20,7 @@ class LambdaAccessorDescriptorTest {
                     new CompactDescriptorMap.Builder<Scriptable, TestScriptableObject>()
                             .withDescriptor(desc)
                             .build();
-            var map = new CompactSlotMap<>(scope, descriptors, owner);
+            var map = new RegularCompactSlotMap<>(scope, descriptors, owner);
 
             var slot = (Slot3) map.query("x", 0);
             var getter = assertInstanceOf(LambdaFunction.class, slot.getRawValue2());
@@ -41,7 +41,7 @@ class LambdaAccessorDescriptorTest {
             var newSlot = desc.createSlot(scope, owner, 0);
             var newSlot3 = (Slot3) newSlot;
             var map =
-                    new CompactSlotMap<Scriptable, TestScriptableObject>(owner)
+                    new RegularCompactSlotMap<Scriptable, TestScriptableObject>(owner)
                             .adding(owner, newSlot);
 
             var slot = (Slot3) map.query("x", 0);

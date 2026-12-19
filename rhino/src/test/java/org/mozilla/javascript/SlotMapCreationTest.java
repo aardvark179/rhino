@@ -67,7 +67,7 @@ class SlotMapCreationTest {
     }
 
     private static Class<?> regularClass(boolean threadSafe) {
-        return threadSafe ? ThreadSafeCompactSlotMap.class : CompactSlotMap.class;
+        return threadSafe ? ThreadSafeRegularCompactSlotMap.class : RegularCompactSlotMap.class;
     }
 
     private static SlotMap<?> mapOf(Object obj) {

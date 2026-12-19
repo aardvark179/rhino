@@ -13,17 +13,16 @@ import java.io.ObjectOutputStream;
 final class SingleEntryCompactSlotMap<T extends PropHolder<T>, O extends SlotMapOwner<T>>
         extends CompactSlotMap<T, O> {
 
-    private final DescriptorHolder<T, O> holder;
     private Object v0;
     private Object v1;
     private Object v2;
 
     SingleEntryCompactSlotMap(
             CompactDescriptorMap<T, O> descriptors, O owner, Object v0, Object v1, Object v2) {
-        super(descriptors, owner, null);
+        super(descriptors, owner);
         assert descriptors.size() == 1 && !descriptors.isPrivate();
-        this.holder = descriptors.getFirst();
-        assert holder.getOffset() == 0;
+        assert descriptors.flatDescs[0] == descriptors.getFirst()
+                && descriptors.getFirst().getOffset() == 0;
         this.v0 = v0;
         this.v1 = v1;
         this.v2 = v2;
@@ -71,6 +70,15 @@ final class SingleEntryCompactSlotMap<T extends PropHolder<T>, O extends SlotMap
         return CompactDescriptorMap.getMap((SlotDescriptor) desc);
     }
 
+    private DescriptorHolder<T, O> holder() {
+        return descriptors.flatDescs[0];
+    }
+
+    @Override
+    Object[] getValues() {
+        return null;
+    }
+
     @Override
     public boolean isEmpty() {
         return false;
@@ -83,7 +91,7 @@ final class SingleEntryCompactSlotMap<T extends PropHolder<T>, O extends SlotMap
 
     @Override
     boolean has(Object key, int index) {
-        return match(holder, key, index) != null;
+        return match(holder(), key, index) != null;
     }
 
     @Override
@@ -93,19 +101,19 @@ final class SingleEntryCompactSlotMap<T extends PropHolder<T>, O extends SlotMap
 
     @Override
     Slot<?, T, ?> dirtyQuery(Object key, int index) {
-        var h = match(holder, key, index);
+        var h = match(holder(), key, index);
         return h == null ? null : new EphemeralSlot<>(h, this);
     }
 
     @Override
     public Object queryValue(T start, Object key, int index) {
-        var h = match(holder, key, index);
+        var h = match(holder(), key, index);
         return h == null ? NOT_FOUND : h.getDescriptor().getValue(this, h, start);
     }
 
     @Override
     public Slot<?, T, ?> modify(SlotMapOwner<T> owner, Object key, int index, int attributes) {
-        var h = match(holder, key, index);
+        var h = match(holder(), key, index);
         if (h != null) {
             return new EphemeralSlot<>(h, this);
         }
@@ -168,7 +176,7 @@ final class SingleEntryCompactSlotMap<T extends PropHolder<T>, O extends SlotMap
     Object[] valuesForAdding(CompactDescriptorMap<T, O> newDescs) {
         return valuesArray(
                 Math.max(newDescs.getStorageSize(), INITIAL_VALUES_SIZE),
-                holder.descriptor.requiredStorage(),
+                holder().descriptor.requiredStorage(),
                 v0,
                 v1,
                 v2);
@@ -176,7 +184,7 @@ final class SingleEntryCompactSlotMap<T extends PropHolder<T>, O extends SlotMap
 
     @Override
     Object[] valuesCopy(int size) {
-        return valuesArray(size, holder.descriptor.requiredStorage(), v0, v1, v2);
+        return valuesArray(size, holder().descriptor.requiredStorage(), v0, v1, v2);
     }
 
     @Override
@@ -186,13 +194,12 @@ final class SingleEntryCompactSlotMap<T extends PropHolder<T>, O extends SlotMap
     }
 
     @Override
-    @SuppressWarnings("unchecked")
     CompactSlotMap<T, O> replaceReplacingDesc(
             SlotDescriptor<?, T, O> desc, SlotDescriptor<?, T, O> newDesc) {
         int storage = newDesc.requiredStorage();
         return new SingleEntryCompactSlotMap<>(
                 descriptorsFor(newDesc),
-                (O) getOwner(),
+                getOwner(),
                 storage > 0 ? v0 : null,
                 storage == 3 ? v1 : null,
                 storage == 3 ? v2 : null);
@@ -203,12 +210,12 @@ final class SingleEntryCompactSlotMap<T extends PropHolder<T>, O extends SlotMap
         System.err.println("Single entry compact map:");
         System.err.printf(
                 "    %s, %d : 0 = %s\n",
-                holder.descriptor.getName(), holder.descriptor.getIndexOrHash(), v0);
+                holder().descriptor.getName(), holder().descriptor.getIndexOrHash(), v0);
     }
 
     @Override
     public void writeMap(ObjectOutputStream out) throws IOException {
-        writeSingle(out, holder.descriptor, v0, v1, v2);
+        writeSingle(out, holder().descriptor, v0, v1, v2);
     }
 
     static void writeSingle(
@@ -227,6 +234,6 @@ final class SingleEntryCompactSlotMap<T extends PropHolder<T>, O extends SlotMap
     @Override
     @SuppressWarnings("unchecked")
     public SlotMap<T> copyMap(SlotMapOwner<T> newOwner) {
-        return new SingleEntryCompactSlotMap<>(getDescriptors(), (O) newOwner, v0, v1, v2);
+        return new SingleEntryCompactSlotMap<>(descriptors, (O) newOwner, v0, v1, v2);
     }
 }

@@ -70,9 +70,9 @@ public abstract class SlotMapOwner<T extends PropHolder<T>> implements PropHolde
             var res = (SlotMap<T>) (threadSafe ? THREAD_SAFE_EMPTY_SLOT_MAP : EMPTY_SLOT_MAP);
             return res;
         } else if (threadSafe) {
-            return new ThreadSafeCompactSlotMap<T, O>(owner, capacity);
+            return new ThreadSafeRegularCompactSlotMap<T, O>(owner, capacity);
         } else {
-            return new CompactSlotMap<T, O>(owner, capacity);
+            return new RegularCompactSlotMap<T, O>(owner, capacity);
         }
     }
 

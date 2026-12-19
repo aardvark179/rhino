@@ -53,7 +53,7 @@ class SingleEntryCompactSlotMapTest {
     }
 
     private static Class<?> regularClass(boolean threadSafe) {
-        return threadSafe ? ThreadSafeCompactSlotMap.class : CompactSlotMap.class;
+        return threadSafe ? ThreadSafeRegularCompactSlotMap.class : RegularCompactSlotMap.class;
     }
 
     @SuppressWarnings("unchecked")
@@ -182,7 +182,7 @@ class SingleEntryCompactSlotMapTest {
         if (threadSafe) {
             // Deleting runs as a compound operation, which keeps the lock.
             var map = (ThreadSafeCompactSlotMap<?, ?>) obj.getMap();
-            assertEquals(ThreadSafeCompactSlotMap.class, map.getClass());
+            assertEquals(ThreadSafeRegularCompactSlotMap.class, map.getClass());
             assertSame(((ThreadSafeCompactSlotMap<?, ?>) single).getLock(), map.getLock());
             assertFalse(map.getLock().isWriteLocked());
         } else {

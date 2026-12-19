@@ -4,29 +4,15 @@ import static org.mozilla.javascript.UniqueTag.NOT_FOUND;
 
 import java.util.concurrent.locks.StampedLock;
 
-class ThreadSafeCompactSlotMap<T extends PropHolder<T>, O extends SlotMapOwner<T>>
+/** The base of thread safe compact slot maps, guarding their slots with a lock. */
+abstract class ThreadSafeCompactSlotMap<T extends PropHolder<T>, O extends SlotMapOwner<T>>
         extends CompactSlotMap<T, O> implements LockAwareSlotMap<T> {
 
     private final StampedLock lock;
 
-    public ThreadSafeCompactSlotMap(O owner) {
-        this(owner, 0);
-    }
-
-    public ThreadSafeCompactSlotMap(O owner, int capacity) {
-        super(owner, capacity);
-        this.lock = new StampedLock();
-    }
-
-    public ThreadSafeCompactSlotMap(
-            VarScope scope, CompactDescriptorMap<T, O> descriptors, O owner) {
-        super(scope, descriptors, owner);
-        this.lock = new StampedLock();
-    }
-
     protected ThreadSafeCompactSlotMap(
-            CompactDescriptorMap<T, O> descriptors, O owner, Object[] values, StampedLock lock) {
-        super(descriptors, owner, values);
+            CompactDescriptorMap<T, O> descriptors, O owner, StampedLock lock) {
+        super(descriptors, owner);
         this.lock = lock;
     }
 
@@ -71,6 +57,11 @@ class ThreadSafeCompactSlotMap<T extends PropHolder<T>, O extends SlotMapOwner<T
     @Override
     public Slot<?, T, ?> modify(SlotMapOwner<T> owner, Object key, int index, int attributes) {
         final long stamp = lock.writeLock();
+        var current = owner.getMap();
+        if (current != this) {
+            lock.unlockWrite(stamp);
+            return current.modify(owner, key, index, attributes);
+        }
         try {
             return super.modify(owner, key, index, attributes);
         } finally {
@@ -86,6 +77,11 @@ class ThreadSafeCompactSlotMap<T extends PropHolder<T>, O extends SlotMapOwner<T
             int index,
             SlotComputer<S, T> c) {
         final long stamp = lock.writeLock();
+        var current = owner.getMap();
+        if (current != this) {
+            lock.unlockWrite(stamp);
+            return current.compute(owner, mutableMap, key, index, c);
+        }
         try {
             return super.compute(owner, mutableMap, key, index, c);
         } finally {
@@ -96,7 +92,7 @@ class ThreadSafeCompactSlotMap<T extends PropHolder<T>, O extends SlotMapOwner<T
     @Override
     public Slot<?, T, ?> query(Object key, int index) {
         // A private descriptor map is modified in place, so can't be read optimistically.
-        if (!getDescriptors().isPrivate()) {
+        if (!descriptors.isPrivate()) {
             long stamp = lock.tryOptimisticRead();
             var s = super.query(key, index);
             if (lock.validate(stamp)) {
@@ -114,7 +110,7 @@ class ThreadSafeCompactSlotMap<T extends PropHolder<T>, O extends SlotMapOwner<T
 
     @Override
     public Object queryValue(T start, Object key, int index) {
-        if (!getDescriptors().isPrivate()) {
+        if (!descriptors.isPrivate()) {
             return super.queryValue(start, key, index);
         }
         DescriptorHolder<T, O> holder;
@@ -130,7 +126,7 @@ class ThreadSafeCompactSlotMap<T extends PropHolder<T>, O extends SlotMapOwner<T
 
     @Override
     boolean has(Object key, int index) {
-        if (!getDescriptors().isPrivate()) {
+        if (!descriptors.isPrivate()) {
             return super.has(key, index);
         }
         long stamp = lock.readLock();
@@ -160,6 +156,12 @@ class ThreadSafeCompactSlotMap<T extends PropHolder<T>, O extends SlotMapOwner<T
     @Override
     public void putAtOffset(T start, T owner, int offset, String name, Object value) {
         final long stamp = lock.writeLock();
+        var current = currentMap();
+        if (current != this) {
+            lock.unlockWrite(stamp);
+            current.putAtOffset(start, owner, offset, name, value);
+            return;
+        }
         try {
             super.putAtOffset(start, owner, offset, name, value);
         } finally {
@@ -170,6 +172,12 @@ class ThreadSafeCompactSlotMap<T extends PropHolder<T>, O extends SlotMapOwner<T
     @Override
     public void add(SlotMapOwner<T> owner, Slot<?, T, ?> newSlot) {
         final long stamp = lock.writeLock();
+        var current = owner.getMap();
+        if (current != this) {
+            lock.unlockWrite(stamp);
+            current.add(owner, newSlot);
+            return;
+        }
         try {
             super.add(owner, newSlot);
         } finally {
@@ -180,11 +188,56 @@ class ThreadSafeCompactSlotMap<T extends PropHolder<T>, O extends SlotMapOwner<T
     @Override
     public void insert(SlotMapOwner<T> owner, Object key, int index, int attributes, Object value) {
         final long stamp = lock.writeLock();
+        var current = owner.getMap();
+        if (current != this) {
+            lock.unlockWrite(stamp);
+            current.insert(owner, key, index, attributes, value);
+            return;
+        }
         try {
             super.insert(owner, key, index, attributes, value);
         } finally {
             lock.unlockWrite(stamp);
         }
+    }
+
+    /**
+     * The slot is found or inserted, and plain values set, while holding the lock. Other
+     * descriptors may run arbitrary code, so their values are set without it.
+     */
+    @Override
+    @SuppressWarnings("unchecked")
+    public boolean insertOrSet(
+            T start,
+            T owner,
+            Object key,
+            int index,
+            Object value,
+            boolean create,
+            boolean isThrow) {
+        final long stamp = lock.writeLock();
+        var current = currentMap();
+        if (current != this) {
+            lock.unlockWrite(stamp);
+            return current.insertOrSet(start, owner, key, index, value, create, isThrow);
+        }
+        DescriptorHolder<T, O> holder;
+        try {
+            holder = queryHolder(key, index);
+            if (holder == null) {
+                if (!create) {
+                    return owner == start;
+                }
+                super.insert((SlotMapOwner<T>) owner, key, index, 0, value);
+                return true;
+            }
+            if (holder.getDescriptor().isPlainValue()) {
+                return holder.getDescriptor().setValue(this, holder, value, owner, start, isThrow);
+            }
+        } finally {
+            lock.unlockWrite(stamp);
+        }
+        return holder.getDescriptor().setValue(this, holder, value, owner, start, isThrow);
     }
 
     @Override
@@ -223,6 +276,21 @@ class ThreadSafeCompactSlotMap<T extends PropHolder<T>, O extends SlotMapOwner<T
         return super.size();
     }
 
+    /**
+     * Another thread may replace this map while this one waits for its lock, so the operation goes
+     * to the owner's current map instead, which may not share the lock.
+     */
+    @Override
+    public CompoundOperationMap<T> startCompoundOp(SlotMapOwner<T> owner, boolean forWriting) {
+        long stamp = forWriting ? lock.writeLock() : lock.readLock();
+        var current = owner.getMap();
+        if (current != this) {
+            lock.unlock(stamp);
+            return current.startCompoundOp(owner, forWriting);
+        }
+        return new ThreadSafeCompoundOperationMap<T>(owner, this, stamp);
+    }
+
     StampedLock getLock() {
         return lock;
     }
@@ -243,20 +311,8 @@ class ThreadSafeCompactSlotMap<T extends PropHolder<T>, O extends SlotMapOwner<T
     }
 
     @Override
-    @SuppressWarnings("unchecked")
-    public SlotMap<T> copyMap(SlotMapOwner<T> newOwner) {
-        long stamp = lock.readLock();
-        try {
-            return new ThreadSafeCompactSlotMap<>(
-                    copyDescriptors(), (O) newOwner, getValues().clone(), new StampedLock());
-        } finally {
-            lock.unlockRead(stamp);
-        }
-    }
-
-    @Override
     protected ThreadSafeCompactSlotMap<T, O> copyMap(
             CompactDescriptorMap<T, O> descriptors, O owner, Object[] values) {
-        return new ThreadSafeCompactSlotMap<>(descriptors, owner, values, lock);
+        return new ThreadSafeRegularCompactSlotMap<>(descriptors, owner, values, lock);
     }
 }

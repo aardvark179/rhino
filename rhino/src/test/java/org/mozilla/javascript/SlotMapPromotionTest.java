@@ -12,7 +12,8 @@ class SlotMapPromotionTest {
     @SuppressWarnings("unchecked")
     public void promotionFromEmptyToCompact() {
         assertPromotes(
-                () -> (SlotMap<Scriptable>) SlotMapOwner.EMPTY_SLOT_MAP, CompactSlotMap.class);
+                () -> (SlotMap<Scriptable>) SlotMapOwner.EMPTY_SLOT_MAP,
+                RegularCompactSlotMap.class);
     }
 
     @Test
@@ -20,7 +21,7 @@ class SlotMapPromotionTest {
     public void promotionFromThreadSafeEmptyToCompact() {
         assertPromotes(
                 () -> (SlotMap<Scriptable>) SlotMapOwner.THREAD_SAFE_EMPTY_SLOT_MAP,
-                ThreadSafeCompactSlotMap.class);
+                ThreadSafeRegularCompactSlotMap.class);
     }
 
     @Test
@@ -29,7 +30,7 @@ class SlotMapPromotionTest {
         assertPromotesThroughSingleEntry(
                 (SlotMap<Scriptable>) SlotMapOwner.EMPTY_SLOT_MAP,
                 SingleEntryCompactSlotMap.class,
-                CompactSlotMap.class);
+                RegularCompactSlotMap.class);
     }
 
     @Test
@@ -38,13 +39,14 @@ class SlotMapPromotionTest {
         assertPromotesThroughSingleEntry(
                 (SlotMap<Scriptable>) SlotMapOwner.THREAD_SAFE_EMPTY_SLOT_MAP,
                 ThreadSafeSingleEntryCompactSlotMap.class,
-                ThreadSafeCompactSlotMap.class);
+                ThreadSafeRegularCompactSlotMap.class);
     }
 
     @Test
     @SuppressWarnings("unchecked")
     public void largeMapStaysCompact() {
-        assertStaysCompact((SlotMap<Scriptable>) SlotMapOwner.EMPTY_SLOT_MAP, CompactSlotMap.class);
+        assertStaysCompact(
+                (SlotMap<Scriptable>) SlotMapOwner.EMPTY_SLOT_MAP, RegularCompactSlotMap.class);
     }
 
     @Test
@@ -52,7 +54,7 @@ class SlotMapPromotionTest {
     public void largeThreadSafeMapStaysCompact() {
         assertStaysCompact(
                 (SlotMap<Scriptable>) SlotMapOwner.THREAD_SAFE_EMPTY_SLOT_MAP,
-                ThreadSafeCompactSlotMap.class);
+                ThreadSafeRegularCompactSlotMap.class);
     }
 
     private void assertStaysCompact(SlotMap<Scriptable> initialMap, Class<?> expectedClass) {

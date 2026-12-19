@@ -14,7 +14,6 @@ import java.util.concurrent.locks.StampedLock;
 final class ThreadSafeSingleEntryCompactSlotMap<T extends PropHolder<T>, O extends SlotMapOwner<T>>
         extends ThreadSafeCompactSlotMap<T, O> {
 
-    private final DescriptorHolder<T, O> holder;
     private Object v0;
     private Object v1;
     private Object v2;
@@ -26,13 +25,22 @@ final class ThreadSafeSingleEntryCompactSlotMap<T extends PropHolder<T>, O exten
             Object v1,
             Object v2,
             StampedLock lock) {
-        super(descriptors, owner, null, lock);
+        super(descriptors, owner, lock);
         assert descriptors.size() == 1 && !descriptors.isPrivate();
-        this.holder = descriptors.getFirst();
-        assert holder.getOffset() == 0;
+        assert descriptors.flatDescs[0] == descriptors.getFirst()
+                && descriptors.getFirst().getOffset() == 0;
         this.v0 = v0;
         this.v1 = v1;
         this.v2 = v2;
+    }
+
+    private DescriptorHolder<T, O> holder() {
+        return descriptors.flatDescs[0];
+    }
+
+    @Override
+    Object[] getValues() {
+        return null;
     }
 
     @Override
@@ -62,7 +70,7 @@ final class ThreadSafeSingleEntryCompactSlotMap<T extends PropHolder<T>, O exten
 
     @Override
     boolean has(Object key, int index) {
-        return SingleEntryCompactSlotMap.match(holder, key, index) != null;
+        return SingleEntryCompactSlotMap.match(holder(), key, index) != null;
     }
 
     @Override
@@ -77,13 +85,13 @@ final class ThreadSafeSingleEntryCompactSlotMap<T extends PropHolder<T>, O exten
 
     @Override
     Slot<?, T, ?> dirtyQuery(Object key, int index) {
-        var h = SingleEntryCompactSlotMap.match(holder, key, index);
+        var h = SingleEntryCompactSlotMap.match(holder(), key, index);
         return h == null ? null : new EphemeralSlot<>(h, this);
     }
 
     @Override
     public Object queryValue(T start, Object key, int index) {
-        var h = SingleEntryCompactSlotMap.match(holder, key, index);
+        var h = SingleEntryCompactSlotMap.match(holder(), key, index);
         return h == null ? NOT_FOUND : h.getDescriptor().getValue(this, h, start);
     }
 
@@ -108,6 +116,12 @@ final class ThreadSafeSingleEntryCompactSlotMap<T extends PropHolder<T>, O exten
     public void putAtOffset(T start, T owner, int offset, String name, Object value) {
         var lock = getLock();
         final long stamp = lock.writeLock();
+        var current = currentMap();
+        if (current != this) {
+            lock.unlockWrite(stamp);
+            current.putAtOffset(start, owner, offset, name, value);
+            return;
+        }
         try {
             switch (offset) {
                 case 0:
@@ -161,7 +175,7 @@ final class ThreadSafeSingleEntryCompactSlotMap<T extends PropHolder<T>, O exten
     Object[] valuesForAdding(CompactDescriptorMap<T, O> newDescs) {
         return SingleEntryCompactSlotMap.valuesArray(
                 Math.max(newDescs.getStorageSize(), INITIAL_VALUES_SIZE),
-                holder.descriptor.requiredStorage(),
+                holder().descriptor.requiredStorage(),
                 v0,
                 v1,
                 v2);
@@ -170,7 +184,7 @@ final class ThreadSafeSingleEntryCompactSlotMap<T extends PropHolder<T>, O exten
     @Override
     Object[] valuesCopy(int size) {
         return SingleEntryCompactSlotMap.valuesArray(
-                size, holder.descriptor.requiredStorage(), v0, v1, v2);
+                size, holder().descriptor.requiredStorage(), v0, v1, v2);
     }
 
     /**
@@ -183,29 +197,26 @@ final class ThreadSafeSingleEntryCompactSlotMap<T extends PropHolder<T>, O exten
         if (compoundOp instanceof ThreadSafeCompoundOperationMap) {
             removeSlot(s);
         } else {
-            ((SlotMapOwner<T>) getOwner())
-                    .setMap((SlotMap<T>) SlotMapOwner.THREAD_SAFE_EMPTY_SLOT_MAP);
+            getOwner().setMap((SlotMap<T>) SlotMapOwner.THREAD_SAFE_EMPTY_SLOT_MAP);
         }
     }
 
     @Override
-    @SuppressWarnings("unchecked")
     CompactSlotMap<T, O> replaceRemovingDesc(SlotDescriptor<?, T, O> desc) {
-        return new ThreadSafeCompactSlotMap<>(
+        return new ThreadSafeRegularCompactSlotMap<>(
                 new CompactDescriptorMap.Builder<T, O>().build(),
-                (O) getOwner(),
+                getOwner(),
                 new Object[0],
                 getLock());
     }
 
     @Override
-    @SuppressWarnings("unchecked")
     CompactSlotMap<T, O> replaceReplacingDesc(
             SlotDescriptor<?, T, O> desc, SlotDescriptor<?, T, O> newDesc) {
         int storage = newDesc.requiredStorage();
         return new ThreadSafeSingleEntryCompactSlotMap<>(
                 SingleEntryCompactSlotMap.descriptorsFor(newDesc),
-                (O) getOwner(),
+                getOwner(),
                 storage > 0 ? v0 : null,
                 storage == 3 ? v1 : null,
                 storage == 3 ? v2 : null,
@@ -217,12 +228,12 @@ final class ThreadSafeSingleEntryCompactSlotMap<T extends PropHolder<T>, O exten
         System.err.println("Single entry thread safe compact map:");
         System.err.printf(
                 "    %s, %d : 0 = %s\n",
-                holder.descriptor.getName(), holder.descriptor.getIndexOrHash(), v0);
+                holder().descriptor.getName(), holder().descriptor.getIndexOrHash(), v0);
     }
 
     @Override
     public void writeMap(ObjectOutputStream out) throws IOException {
-        SingleEntryCompactSlotMap.writeSingle(out, holder.descriptor, v0, v1, v2);
+        SingleEntryCompactSlotMap.writeSingle(out, holder().descriptor, v0, v1, v2);
     }
 
     @Override
@@ -232,7 +243,7 @@ final class ThreadSafeSingleEntryCompactSlotMap<T extends PropHolder<T>, O exten
         long stamp = lock.readLock();
         try {
             return new ThreadSafeSingleEntryCompactSlotMap<>(
-                    getDescriptors(), (O) newOwner, v0, v1, v2, new StampedLock());
+                    descriptors, (O) newOwner, v0, v1, v2, new StampedLock());
         } finally {
             lock.unlockRead(stamp);
         }

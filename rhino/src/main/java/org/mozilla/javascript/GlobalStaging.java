@@ -226,6 +226,18 @@ final class GlobalStaging implements SlotMap<Scriptable> {
     }
 
     @Override
+    public boolean insertOrSet(
+            Scriptable start,
+            Scriptable owner,
+            Object key,
+            int index,
+            Object value,
+            boolean create,
+            boolean isThrow) {
+        return real().insertOrSet(start, owner, key, index, value, create, isThrow);
+    }
+
+    @Override
     public <S extends Slot<?, Scriptable, ?>> S compute(
             SlotMapOwner<Scriptable> owner,
             Object key,

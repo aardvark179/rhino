@@ -2858,38 +2858,22 @@ public abstract class ScriptableObject extends SlotMapOwner<Scriptable>
         // This method is very hot (basically called on each assignment),
         // so we inline the extensible/sealed checks below.
         var map = getMap();
-        if (map instanceof CompactSlotMap && !(map instanceof LockAwareSlotMap)) {
+        if (map instanceof CompactSlotMap) {
             return putImplCompact(
                     (CompactSlotMap<Scriptable, ?>) map, key, index, start, value, isThrow);
         }
-        Slot<?, Scriptable, ?> slot;
-        if (this != start) {
-            slot = getMap().query(key, index);
-            if (!isExtensible
-                    && (slot == null
-                            || (!isAccessor(slot) && (slot.getAttributes() & READONLY) != 0))
-                    && isThrow) {
-                throw ScriptRuntime.typeErrorById("msg.not.extensible");
+        if (!isExtensible) {
+            if (isThrow) {
+                var slot = map.query(key, index);
+                if (slot == null || (!isAccessor(slot) && (slot.getAttributes() & READONLY) != 0)) {
+                    throw ScriptRuntime.typeErrorById("msg.not.extensible");
+                }
             }
-            if (slot == null) {
-                return false;
-            }
-        } else if (!isExtensible) {
-            slot = getMap().query(key, index);
-            if ((slot == null || (!isAccessor(slot) && (slot.getAttributes() & READONLY) != 0))
-                    && isThrow) {
-                throw ScriptRuntime.typeErrorById("msg.not.extensible");
-            }
-            if (slot == null) {
-                return true;
-            }
-        } else {
-            if (isSealed) {
-                checkNotSealed(key, index);
-            }
-            slot = getMap().modify(this, key, index, 0);
+        } else if (this == start && isSealed) {
+            checkNotSealed(key, index);
         }
-        return slot.setValue(value, this, start, isThrow);
+        return map.insertOrSet(
+                start, this, key, index, value, this == start && isExtensible, isThrow);
     }
 
     /** A version of {@link #putImpl} which works on descriptors to avoid creating slots. */
@@ -2900,43 +2884,20 @@ public abstract class ScriptableObject extends SlotMapOwner<Scriptable>
             Scriptable start,
             Object value,
             boolean isThrow) {
-        var holder = map.queryHolder(key, index);
-        if (this != start || !isExtensible) {
-            if (!isExtensible
-                    && (holder == null
-                            || (!(holder.getDescriptor() instanceof AccessorDescriptor)
-                                    && (holder.getDescriptor().getAttributes() & READONLY) != 0))
-                    && isThrow) {
-                throw ScriptRuntime.typeErrorById("msg.not.extensible");
+        if (!isExtensible) {
+            if (isThrow) {
+                var holder = map.queryHolder(key, index);                var slot = map.query(key, index);
+                if (holder == null
+                    || (!(holder.getDescriptor() instanceof AccessorDescriptor)
+                        && (holder.getDescriptor().getAttributes() & READONLY) != 0)) {
+                    throw ScriptRuntime.typeErrorById("msg.not.extensible");
+                }
             }
-            if (holder == null) {
-                return this == start;
-            }
-        } else {
-            if (isSealed) {
-                checkNotSealed(key, index);
-            }
-            if (holder == null) {
-                insertCompact(map, key, index, value);
-                return true;
-            }
+        } else if (this == start && isSealed) {
+            checkNotSealed(key, index);
         }
-        return holder.getDescriptor().setValue(map, holder, value, this, start, isThrow);
-    }
-
-    /**
-     * Inserts through a separate call site for each kind of map, so that each stays monomorphic and
-     * can be inlined, letting the new descriptor be scalar replaced.
-     */
-    private void insertCompact(
-            CompactSlotMap<Scriptable, ?> map, Object key, int index, Object value) {
-        if (map instanceof EmptyCompactSlotMap) {
-            ((EmptyCompactSlotMap<Scriptable, ?>) map).insert(this, key, index, 0, value);
-        } else if (map instanceof SingleEntryCompactSlotMap) {
-            ((SingleEntryCompactSlotMap<Scriptable, ?>) map).insert(this, key, index, 0, value);
-        } else {
-            map.insert(this, key, index, 0, value);
-        }
+        return map.insertOrSet(
+                start, this, key, index, value, this == start && isExtensible, isThrow);
     }
 
     /**

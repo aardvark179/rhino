@@ -11,7 +11,11 @@ import java.util.Iterator;
 import java.util.Objects;
 import java.util.concurrent.locks.StampedLock;
 
-public class CompactSlotMap<T extends PropHolder<T>, O extends SlotMapOwner<T>>
+/**
+ * The base of slot maps whose slots are described by a {@link CompactDescriptorMap}. Subclasses
+ * hold the values, which {@link RegularCompactSlotMap} keeps in an array.
+ */
+public abstract class CompactSlotMap<T extends PropHolder<T>, O extends SlotMapOwner<T>>
         implements SlotMap<T> {
 
     /**
@@ -22,35 +26,21 @@ public class CompactSlotMap<T extends PropHolder<T>, O extends SlotMapOwner<T>>
 
     static final int INITIAL_VALUES_SIZE = 4;
 
-    private final CompactDescriptorMap<T, O> descriptors;
-    private final Object[] values;
-    private final O owner;
+    protected final CompactDescriptorMap<T, O> descriptors;
+    protected final O owner;
 
-    public CompactSlotMap(O owner) {
-        this(owner, 0);
-    }
-
-    public CompactSlotMap(O owner, int capacity) {
-        this.descriptors = new CompactDescriptorMap.Builder<T, O>().build();
-        this.values = new Object[capacity];
-        this.owner = owner;
-    }
-
-    public CompactSlotMap(VarScope scope, CompactDescriptorMap<T, O> descriptors, O owner) {
+    protected CompactSlotMap(CompactDescriptorMap<T, O> descriptors, O owner) {
         this.descriptors = descriptors;
-        this.values = new Object[descriptors.getStorageSize()];
         this.owner = owner;
+    }
+
+    /** Populate this map's values from its descriptors. */
+    final void populateValues(VarScope scope) {
         var holders = descriptors.holders();
         while (holders.hasNext()) {
             var holder = holders.next();
             holder.getDescriptor().populateValues(scope, holder, this);
         }
-    }
-
-    protected CompactSlotMap(CompactDescriptorMap<T, O> descriptors, O owner, Object[] values) {
-        this.descriptors = descriptors;
-        this.values = values;
-        this.owner = owner;
     }
 
     @Override
@@ -217,6 +207,27 @@ public class CompactSlotMap<T extends PropHolder<T>, O extends SlotMapOwner<T>>
         owner.setMap(inserting(owner, key, index, attributes, value));
     }
 
+    @Override
+    @SuppressWarnings("unchecked")
+    public boolean insertOrSet(
+            T start,
+            T owner,
+            Object key,
+            int index,
+            Object value,
+            boolean create,
+            boolean isThrow) {
+        var holder = descriptors.query(key, index);
+        if (holder == null) {
+            if (!create) {
+                return owner == start;
+            }
+            insert((SlotMapOwner<T>) owner, key, index, 0, value);
+            return true;
+        }
+        return holder.getDescriptor().setValue(this, holder, value, owner, start, isThrow);
+    }
+
     private CompactSlotMap<T, O> inserting(
             SlotMapOwner<T> owner, Object key, int index, int attributes, Object value) {
         var newDesc = new SimpleDescriptor<T, O>(key, index, (short) attributes);
@@ -266,6 +277,7 @@ public class CompactSlotMap<T extends PropHolder<T>, O extends SlotMapOwner<T>>
     @SuppressWarnings("unchecked")
     CompactSlotMap<T, O> addingFirst(
             SlotMapOwner<T> owner, CompactDescriptorMap<T, O> newDescs, int offset, Object value) {
+        var values = getValues();
         var newValues =
                 values.length >= newDescs.getStorageSize() ? values : initialValues(newDescs);
         newValues[offset] = value;
@@ -282,6 +294,7 @@ public class CompactSlotMap<T extends PropHolder<T>, O extends SlotMapOwner<T>>
      * sharing this map's values array if it is large enough.
      */
     Object[] valuesForAdding(CompactDescriptorMap<T, O> newDescs) {
+        var values = getValues();
         if (values.length >= newDescs.getStorageSize()) {
             return values;
         }
@@ -291,6 +304,7 @@ public class CompactSlotMap<T extends PropHolder<T>, O extends SlotMapOwner<T>>
     }
 
     CompactSlotMap<T, O> replaceRemovingDesc(SlotDescriptor<?, T, O> desc) {
+        var values = getValues();
         var holder = descriptors.query(desc.getName(), desc.getIndexOrHash());
         CompactDescriptorMap<T, O> newDescs;
         if (descriptors.isPrivate()) {
@@ -322,6 +336,7 @@ public class CompactSlotMap<T extends PropHolder<T>, O extends SlotMapOwner<T>>
 
     CompactSlotMap<T, O> replaceReplacingDesc(
             SlotDescriptor<?, T, O> desc, SlotDescriptor<?, T, O> newDesc) {
+        var values = getValues();
         var holder = descriptors.query(desc.getName(), desc.getIndexOrHash());
         CompactDescriptorMap<T, O> newDescs;
         if (descriptors.isPrivate()) {
@@ -406,9 +421,10 @@ public class CompactSlotMap<T extends PropHolder<T>, O extends SlotMapOwner<T>>
             }
         }
         if (threadSafe) {
-            return new ThreadSafeCompactSlotMap<>(descriptors, owner, values, new StampedLock());
+            return new ThreadSafeRegularCompactSlotMap<>(
+                    descriptors, owner, values, new StampedLock());
         }
-        return new CompactSlotMap<>(descriptors, owner, values);
+        return new RegularCompactSlotMap<>(descriptors, owner, values);
     }
 
     /**
@@ -426,9 +442,9 @@ public class CompactSlotMap<T extends PropHolder<T>, O extends SlotMapOwner<T>>
             return map;
         }
         if (threadSafe) {
-            return new ThreadSafeCompactSlotMap<>(scope, descriptors, owner);
+            return new ThreadSafeRegularCompactSlotMap<>(scope, descriptors, owner);
         }
-        return new CompactSlotMap<>(scope, descriptors, owner);
+        return new RegularCompactSlotMap<>(scope, descriptors, owner);
     }
 
     /** Create a map for owner holding only newDesc, using the cached single entry descriptors. */
@@ -436,6 +452,7 @@ public class CompactSlotMap<T extends PropHolder<T>, O extends SlotMapOwner<T>>
     protected CompactSlotMap<T, O> singleEntryMap(
             SlotMapOwner<T> owner, SlotDescriptor<?, T, O> newDesc) {
         CompactDescriptorMap<T, O> newDescs = CompactDescriptorMap.getMap((SlotDescriptor) newDesc);
+        var values = getValues();
         var newValues =
                 values.length >= newDescs.getStorageSize() ? values : initialValues(newDescs);
         return copyMap(newDescs, (O) owner, newValues);
@@ -470,12 +487,12 @@ public class CompactSlotMap<T extends PropHolder<T>, O extends SlotMapOwner<T>>
 
     @Override
     public Object getAtOffset(T start, int offset, String name) {
-        return values[offset];
+        return getValues()[offset];
     }
 
     @Override
     public void putAtOffset(T start, T owner, int offset, String name, Object value) {
-        values[offset] = value;
+        getValues()[offset] = value;
     }
 
     @Override
@@ -489,48 +506,49 @@ public class CompactSlotMap<T extends PropHolder<T>, O extends SlotMapOwner<T>>
     }
 
     Object getInValues(DescriptorHolder<T, O> holder) {
-        return values[holder.getOffset()];
+        return getValues()[holder.getOffset()];
     }
 
     void setInValues(DescriptorHolder<T, O> holder, Object value) {
-        values[holder.getOffset()] = value;
+        getValues()[holder.getOffset()] = value;
     }
 
     Object getInValues2(DescriptorHolder<T, O> holder) {
-        return values[holder.getOffset() + 1];
+        return getValues()[holder.getOffset() + 1];
     }
 
     void setInValues2(DescriptorHolder<T, O> holder, Object value) {
-        values[holder.getOffset() + 1] = value;
+        getValues()[holder.getOffset() + 1] = value;
     }
 
     Object getInValues3(DescriptorHolder<T, O> holder) {
-        return values[holder.getOffset() + 2];
+        return getValues()[holder.getOffset() + 2];
     }
 
     void setInValues3(DescriptorHolder<T, O> holder, Object value) {
-        values[holder.getOffset() + 2] = value;
+        getValues()[holder.getOffset() + 2] = value;
     }
 
-    Object getOwner() {
+    final O getOwner() {
         return owner;
     }
 
-    CompactDescriptorMap<T, O> getDescriptors() {
+    final CompactDescriptorMap<T, O> getDescriptors() {
         return descriptors;
     }
 
-    Object[] getValues() {
-        return values;
-    }
+    /** This map's values array, or null if it keeps its values in fields. */
+    abstract Object[] getValues();
 
     /** The value at offset, read directly from the values array where this map has one. */
     final Object valueAt(int offset) {
+        var values = getValues();
         return values != null ? values[offset] : getAtOffset(null, offset, null);
     }
 
     /** Set the value at offset, written directly to the values array where this map has one. */
     final void setValueAt(int offset, Object value) {
+        var values = getValues();
         if (values != null) {
             values[offset] = value;
         } else {
@@ -540,7 +558,7 @@ public class CompactSlotMap<T extends PropHolder<T>, O extends SlotMapOwner<T>>
 
     /** A copy of this map's values, of length size, laid out by this map's descriptors. */
     Object[] valuesCopy(int size) {
-        return Arrays.copyOf(values, size);
+        return Arrays.copyOf(getValues(), size);
     }
 
     /**
@@ -549,13 +567,13 @@ public class CompactSlotMap<T extends PropHolder<T>, O extends SlotMapOwner<T>>
      */
     static boolean isPlain(SlotMap<?> map) {
         var c = map.getClass();
-        return c == CompactSlotMap.class || c == SingleEntryCompactSlotMap.class;
+        return c == RegularCompactSlotMap.class || c == SingleEntryCompactSlotMap.class;
     }
 
     /** Whether map is a plain compact map, as {@link #isPlain}, or the shared empty map. */
     static boolean isPlainOrEmpty(SlotMap<?> map) {
         var c = map.getClass();
-        return c == CompactSlotMap.class
+        return c == RegularCompactSlotMap.class
                 || c == SingleEntryCompactSlotMap.class
                 || c == EmptyCompactSlotMap.class;
     }
@@ -580,6 +598,7 @@ public class CompactSlotMap<T extends PropHolder<T>, O extends SlotMapOwner<T>>
     }
 
     public void debugPrint() {
+        var values = getValues();
         var holders = descriptors.holders();
         System.err.println("Compact map:");
         while (holders.hasNext()) {
@@ -595,6 +614,7 @@ public class CompactSlotMap<T extends PropHolder<T>, O extends SlotMapOwner<T>>
 
     @Override
     public void writeMap(ObjectOutputStream out) throws IOException {
+        var values = getValues();
         out.writeBoolean(true);
         out.writeInt(descriptors.size());
         var holders = descriptors.holders();
@@ -638,12 +658,6 @@ public class CompactSlotMap<T extends PropHolder<T>, O extends SlotMapOwner<T>>
         return create(descriptors, owner, values, threadSafe);
     }
 
-    @Override
-    @SuppressWarnings("unchecked")
-    public SlotMap<T> copyMap(SlotMapOwner<T> newOwner) {
-        return new CompactSlotMap<>(copyDescriptors(), (O) newOwner, values.clone());
-    }
-
     /** The descriptors for a copy of this map, which may not share a private descriptor map. */
     CompactDescriptorMap<T, O> copyDescriptors() {
         return descriptors.isPrivate() ? descriptors.privateCopy() : descriptors;
@@ -651,6 +665,6 @@ public class CompactSlotMap<T extends PropHolder<T>, O extends SlotMapOwner<T>>
 
     protected CompactSlotMap<T, O> copyMap(
             CompactDescriptorMap<T, O> descriptors, O owner, Object[] values) {
-        return new CompactSlotMap<>(descriptors, owner, values);
+        return new RegularCompactSlotMap<>(descriptors, owner, values);
     }
 }

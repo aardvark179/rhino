@@ -60,10 +60,11 @@ public class SlotMapBenchmark {
         final NativeObject size10Onwer = new NativeObject();
         final NativeObject size100Onwer = new NativeObject();
         final CompactSlotMap<Scriptable, ScriptableObject> emptyMap =
-                new CompactSlotMap<>(emptyOnwer);
-        CompactSlotMap<Scriptable, ScriptableObject> size10Map = new CompactSlotMap<>(size10Onwer);
+                new RegularCompactSlotMap<>(emptyOnwer);
+        CompactSlotMap<Scriptable, ScriptableObject> size10Map =
+                new RegularCompactSlotMap<>(size10Onwer);
         CompactSlotMap<Scriptable, ScriptableObject> size100Map =
-                new CompactSlotMap<>(size100Onwer);
+                new RegularCompactSlotMap<>(size100Onwer);
 
         final String[] randomKeys = new String[100];
         String size100LastKey;
@@ -98,7 +99,7 @@ public class SlotMapBenchmark {
     @OperationsPerInvocation(100)
     public Object compactInsert1Key(CompactState state) {
         var obj = new NativeObject();
-        obj.setMap(new CompactSlotMap<Scriptable, ScriptableObject>(null, EMPTY_DESCS, obj));
+        obj.setMap(new RegularCompactSlotMap<Scriptable, ScriptableObject>(null, EMPTY_DESCS, obj));
         Slot<?, Scriptable, ?> newSlot = null;
         for (int i = 0; i < 100; i++) {
             newSlot = obj.getMap().modify(obj, state.randomKeys[i], 0, 0);

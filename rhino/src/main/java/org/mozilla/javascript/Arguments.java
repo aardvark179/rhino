@@ -121,9 +121,11 @@ class Arguments extends ScriptableObject {
         values[LENGTH_OFFSET] = lengthObj;
 
         if (cx.hasFeature(Context.FEATURE_THREAD_SAFE_OBJECTS)) {
-            setMap(new ThreadSafeCompactSlotMap<>(descriptors, this, values, new StampedLock()));
+            setMap(
+                    new ThreadSafeRegularCompactSlotMap<>(
+                            descriptors, this, values, new StampedLock()));
         } else {
-            setMap(new CompactSlotMap<>(descriptors, this, values));
+            setMap(new RegularCompactSlotMap<>(descriptors, this, values));
         }
     }
 

@@ -16,7 +16,12 @@ final class EmptyCompactSlotMap<T extends PropHolder<T>, O extends SlotMapOwner<
         extends CompactSlotMap<T, O> {
 
     EmptyCompactSlotMap() {
-        super(new CompactDescriptorMap.Builder<T, O>().build(), null, null);
+        super(new CompactDescriptorMap.Builder<T, O>().build(), null);
+    }
+
+    @Override
+    Object[] getValues() {
+        return null;
     }
 
     @Override
@@ -32,7 +37,7 @@ final class EmptyCompactSlotMap<T extends PropHolder<T>, O extends SlotMapOwner<
         CompactDescriptorMap<T, O> newDescs = CompactDescriptorMap.getMap((SlotDescriptor) newDesc);
         if (newDesc.requiredStorage() == 0) {
             // Smaller than a single entry map, as the values array is shared.
-            return new CompactSlotMap<>(newDescs, (O) owner, ScriptRuntime.emptyArgs);
+            return new RegularCompactSlotMap<>(newDescs, (O) owner, ScriptRuntime.emptyArgs);
         }
         return new SingleEntryCompactSlotMap<>(newDescs, (O) owner, null, null, null);
     }

@@ -125,9 +125,41 @@ public interface SlotMap<T extends PropHolder<T>> extends Iterable<Slot<?, T, ?>
      * @return either the value that matched the key and index, or NOT_FOUND.
      */
     default boolean setValueOrCreate(T start, T owner, Object key, int index, Object value) {
-        @SuppressWarnings("unchecked")
-        var slot = modify((SlotMapOwner<T>) owner, key, index, 0);
-        return slot.setValue(value, (T) owner, start);
+        return insertOrSet(start, owner, key, index, value, true, Context.isCurrentContextStrict());
+    }
+
+    /**
+     * Sets the value at EITHER key or index, as {@link Slot#setValue(Object, Object, Object,
+     * boolean)}. If no slot exists and create is true then a data property with no attributes is
+     * inserted holding value.
+     *
+     * @param start The object this property operation started at
+     * @param owner The owner of this slot map
+     * @param key The key for the slot, which should be a String or a Symbol.
+     * @param index if key is zero, then this will be used as the key instead.
+     * @param value The value being set
+     * @param create whether a slot may be created if none exists
+     * @param isThrow whether a failure to set the value should throw
+     * @return the result of setting the value, true if a slot was created, or whether owner is
+     *     start if there was no slot and none was created.
+     */
+    @SuppressWarnings("unchecked")
+    default boolean insertOrSet(
+            T start,
+            T owner,
+            Object key,
+            int index,
+            Object value,
+            boolean create,
+            boolean isThrow) {
+        var slot = query(key, index);
+        if (slot == null) {
+            if (!create) {
+                return owner == start;
+            }
+            slot = modify((SlotMapOwner<T>) owner, key, index, 0);
+        }
+        return slot.setValue(value, owner, start, isThrow);
     }
 
     /**

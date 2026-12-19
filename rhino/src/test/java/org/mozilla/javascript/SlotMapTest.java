@@ -54,7 +54,7 @@ public class SlotMapTest {
         List<MapSupplier> suppliers =
                 List.of(
                         (obj) -> (SlotMap<Scriptable>) SlotMapOwner.EMPTY_SLOT_MAP,
-                        (obj) -> new CompactSlotMap<>(obj, 16),
+                        (obj) -> new RegularCompactSlotMap<>(obj, 16),
                         (obj) -> {
                             var descs =
                                     CompactDescriptorMap.Builder.startingWith(
@@ -62,11 +62,11 @@ public class SlotMapTest {
                                                             Scriptable, ScriptableObject>(
                                                             new Object(), 0, (short) 0))
                                             .build();
-                            return new CompactSlotMap<>(null, descs, obj);
+                            return new RegularCompactSlotMap<>(null, descs, obj);
                         },
                         (obj) -> CompactSlotMap.create(oneEntry(), obj, new Object[1], false),
                         (obj) -> (SlotMap<Scriptable>) SlotMapOwner.THREAD_SAFE_EMPTY_SLOT_MAP,
-                        (obj) -> new ThreadSafeCompactSlotMap<>(obj, 16),
+                        (obj) -> new ThreadSafeRegularCompactSlotMap<>(obj, 16),
                         (obj) -> {
                             var descs =
                                     CompactDescriptorMap.Builder.startingWith(
@@ -74,7 +74,7 @@ public class SlotMapTest {
                                                             Scriptable, ScriptableObject>(
                                                             new Object(), 0, (short) 0))
                                             .build();
-                            return new ThreadSafeCompactSlotMap<>(null, descs, obj);
+                            return new ThreadSafeRegularCompactSlotMap<>(null, descs, obj);
                         },
                         (obj) -> CompactSlotMap.create(oneEntry(), obj, new Object[1], true));
         return suppliers.stream().map(i -> new Object[] {i}).collect(Collectors.toList());

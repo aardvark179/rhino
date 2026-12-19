@@ -18,7 +18,12 @@ final class ThreadSafeEmptyCompactSlotMap<T extends PropHolder<T>, O extends Slo
         extends ThreadSafeCompactSlotMap<T, O> {
 
     ThreadSafeEmptyCompactSlotMap() {
-        super(new CompactDescriptorMap.Builder<T, O>().build(), null, null, new StampedLock());
+        super(new CompactDescriptorMap.Builder<T, O>().build(), null, new StampedLock());
+    }
+
+    @Override
+    Object[] getValues() {
+        return null;
     }
 
     @Override
@@ -43,6 +48,23 @@ final class ThreadSafeEmptyCompactSlotMap<T extends PropHolder<T>, O extends Slo
         if (currentMap != this) {
             currentMap.insert(owner, key, index, attributes, value);
         }
+    }
+
+    @Override
+    @SuppressWarnings("unchecked")
+    public boolean insertOrSet(
+            T start,
+            T owner,
+            Object key,
+            int index,
+            Object value,
+            boolean create,
+            boolean isThrow) {
+        if (!create) {
+            return owner == start;
+        }
+        insert((SlotMapOwner<T>) owner, key, index, 0, value);
+        return true;
     }
 
     @Override
@@ -97,7 +119,7 @@ final class ThreadSafeEmptyCompactSlotMap<T extends PropHolder<T>, O extends Slo
             SlotMapOwner<T> owner, SlotDescriptor<?, T, O> newDesc) {
         CompactDescriptorMap<T, O> newDescs = CompactDescriptorMap.getMap((SlotDescriptor) newDesc);
         if (newDesc.requiredStorage() == 0) {
-            return new ThreadSafeCompactSlotMap<>(
+            return new ThreadSafeRegularCompactSlotMap<>(
                     newDescs, (O) owner, ScriptRuntime.emptyArgs, new StampedLock());
         }
         return new ThreadSafeSingleEntryCompactSlotMap<>(
@@ -202,7 +224,7 @@ final class ThreadSafeEmptyCompactSlotMap<T extends PropHolder<T>, O extends Slo
     @Override
     protected ThreadSafeCompactSlotMap<T, O> copyMap(
             CompactDescriptorMap<T, O> descriptors, O owner, Object[] values) {
-        return new ThreadSafeCompactSlotMap<>(descriptors, owner, values, new StampedLock());
+        return new ThreadSafeRegularCompactSlotMap<>(descriptors, owner, values, new StampedLock());
     }
 
     /**
@@ -211,7 +233,7 @@ final class ThreadSafeEmptyCompactSlotMap<T extends PropHolder<T>, O extends Slo
      * emptied by removal are never of this class.
      */
     static final class Unpopulated<T extends PropHolder<T>, O extends SlotMapOwner<T>>
-            extends ThreadSafeCompactSlotMap<T, O> {
+            extends ThreadSafeRegularCompactSlotMap<T, O> {
 
         Unpopulated(O owner) {
             super(owner);
