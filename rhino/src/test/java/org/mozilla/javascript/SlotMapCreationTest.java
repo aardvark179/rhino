@@ -162,6 +162,24 @@ class SlotMapCreationTest {
 
     @ParameterizedTest
     @MethodSource("modes")
+    void inlineCachesSeeSecondPropertyAdded(boolean threadSafe, boolean interpreted) {
+        enter(threadSafe, interpreted);
+        assertEquals(
+                "1,2,3,4,5,6|11,12,13,14,15,16|1,1,1",
+                eval(
+                        "function get(o) { return o.a; }\n"
+                                + "function set(o, v) { o.a = v; }\n"
+                                + "function add(o) { o.b = 1; }\n"
+                                + "var os = [];\n"
+                                + "for (var i = 1; i <= 6; i++) { var o = {}; o.a = i; os.push(o); }\n"
+                                + "var got = os.map(get);\n"
+                                + "for (var i = 0; i < 3; i++) add(os[i * 2]);\n"
+                                + "os.forEach(function(o) { set(o, get(o) + 10); });\n"
+                                + "got + '|' + os.map(get) + '|' + [os[0].b, os[2].b, os[4].b]"));
+    }
+
+    @ParameterizedTest
+    @MethodSource("modes")
     void forLetLoopWithOneBinding(boolean threadSafe, boolean interpreted) {
         enter(threadSafe, interpreted);
         var fns =

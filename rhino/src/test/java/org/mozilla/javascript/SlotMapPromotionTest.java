@@ -25,6 +25,24 @@ class SlotMapPromotionTest {
 
     @Test
     @SuppressWarnings("unchecked")
+    public void promotionFromSingleEntryToCompact() {
+        assertPromotesThroughSingleEntry(
+                (SlotMap<Scriptable>) SlotMapOwner.EMPTY_SLOT_MAP,
+                SingleEntryCompactSlotMap.class,
+                CompactSlotMap.class);
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    public void promotionFromThreadSafeSingleEntryToCompact() {
+        assertPromotesThroughSingleEntry(
+                (SlotMap<Scriptable>) SlotMapOwner.THREAD_SAFE_EMPTY_SLOT_MAP,
+                ThreadSafeSingleEntryCompactSlotMap.class,
+                ThreadSafeCompactSlotMap.class);
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
     public void largeMapStaysCompact() {
         assertStaysCompact((SlotMap<Scriptable>) SlotMapOwner.EMPTY_SLOT_MAP, CompactSlotMap.class);
     }
@@ -57,6 +75,24 @@ class SlotMapPromotionTest {
         obj.put("xxx", obj, "one more property");
         obj.put("yyy", obj, "another property");
 
+        assertEquals(expectedClass, obj.getMap().getClass());
+    }
+
+    private void assertPromotesThroughSingleEntry(
+            SlotMap<Scriptable> initialMap, Class<?> singleClass, Class<?> expectedClass) {
+        ScriptableObject obj = new TestScriptableObject();
+        obj.setMap(initialMap);
+        obj.put("xxx", obj, "one more property");
+        assertEquals(singleClass, obj.getMap().getClass());
+        obj.put("yyy", obj, "another property");
+        assertEquals(expectedClass, obj.getMap().getClass());
+        assertEquals("one more property", obj.get("xxx", obj));
+        assertEquals("another property", obj.get("yyy", obj));
+
+        // Removing back down to one entry does not demote the map.
+        obj.delete("yyy");
+        assertEquals(expectedClass, obj.getMap().getClass());
+        obj.delete("xxx");
         assertEquals(expectedClass, obj.getMap().getClass());
     }
 

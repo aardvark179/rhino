@@ -155,6 +155,23 @@ class SingleEntryCompactSlotMapTest {
 
     @ParameterizedTest
     @ValueSource(booleans = {false, true})
+    void slotHeldAcrossGrowth(boolean threadSafe) {
+        enter(threadSafe);
+        var obj = withX(1);
+        var slot = obj.getMap().query("x", 0);
+        slot.setValue(2, obj, obj);
+        obj.put("y", obj, 3);
+        assertEquals(regularClass(threadSafe), obj.getMap().getClass());
+        assertEquals(2, slot.getValue(obj));
+        assertEquals(2, obj.get("x", obj));
+        var current = obj.getMap().query("x", 0);
+        current.setValue(4, obj, obj);
+        assertEquals(4, obj.get("x", obj));
+        assertEquals(3, obj.get("y", obj));
+    }
+
+    @ParameterizedTest
+    @ValueSource(booleans = {false, true})
     void removingTheSlot(boolean threadSafe) {
         enter(threadSafe);
         var obj = withX(1);

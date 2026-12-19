@@ -21,6 +21,46 @@ class CompactSlotMapCopyTest {
         assertCopyIsIndependent(ThreadSafeCompactSlotMap::new, ThreadSafeCompactSlotMap.class);
     }
 
+    @Test
+    @SuppressWarnings("unchecked")
+    public void singleEntryCopyIsIndependentOfOriginal() {
+        assertSingleEntryCopyIsIndependent(
+                (SlotMap<Scriptable>) SlotMapOwner.EMPTY_SLOT_MAP, SingleEntryCompactSlotMap.class);
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    public void threadSafeSingleEntryCopyIsIndependentOfOriginal() {
+        assertSingleEntryCopyIsIndependent(
+                (SlotMap<Scriptable>) SlotMapOwner.THREAD_SAFE_EMPTY_SLOT_MAP,
+                ThreadSafeSingleEntryCompactSlotMap.class);
+    }
+
+    private static void assertSingleEntryCopyIsIndependent(
+            SlotMap<Scriptable> empty, Class<?> expectedClass) {
+        var original = new TestScriptableObject();
+        original.setMap(empty);
+        original.put("a", original, 1);
+        assertEquals(expectedClass, original.getMap().getClass());
+
+        var copy = new TestScriptableObject();
+        copy.setMap(original.getMap().copyMap(copy));
+        assertEquals(expectedClass, copy.getMap().getClass());
+
+        var originalMap = original.getMap();
+        copy.put("a", copy, 10);
+        assertEquals(1, original.get("a", original));
+        assertEquals(10, copy.get("a", copy));
+
+        copy.put("b", copy, 2);
+        copy.delete("a");
+        assertSame(originalMap, original.getMap());
+        assertEquals(1, original.get("a", original));
+        assertFalse(original.has("b", original));
+        assertFalse(copy.has("a", copy));
+        assertEquals(2, copy.get("b", copy));
+    }
+
     private static void assertCopyIsIndependent(
             Function<ScriptableObject, SlotMap<Scriptable>> mapFactory, Class<?> expectedClass) {
         var original = new TestScriptableObject();

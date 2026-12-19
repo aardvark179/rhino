@@ -42,6 +42,13 @@ public class SlotMapTest {
         startingSize = this.obj.getMap().size();
     }
 
+    private static CompactDescriptorMap<Scriptable, ScriptableObject> oneEntry() {
+        return CompactDescriptorMap.Builder.startingWith(
+                        new SimpleDescriptor<Scriptable, ScriptableObject>(
+                                new Object(), 0, (short) 0))
+                .build();
+    }
+
     public static Collection<Object[]> mapTypes() {
         @SuppressWarnings("unchecked")
         List<MapSupplier> suppliers =
@@ -57,6 +64,7 @@ public class SlotMapTest {
                                             .build();
                             return new CompactSlotMap<>(null, descs, obj);
                         },
+                        (obj) -> CompactSlotMap.create(oneEntry(), obj, new Object[1], false),
                         (obj) -> (SlotMap<Scriptable>) SlotMapOwner.THREAD_SAFE_EMPTY_SLOT_MAP,
                         (obj) -> new ThreadSafeCompactSlotMap<>(obj, 16),
                         (obj) -> {
@@ -67,7 +75,8 @@ public class SlotMapTest {
                                                             new Object(), 0, (short) 0))
                                             .build();
                             return new ThreadSafeCompactSlotMap<>(null, descs, obj);
-                        });
+                        },
+                        (obj) -> CompactSlotMap.create(oneEntry(), obj, new Object[1], true));
         return suppliers.stream().map(i -> new Object[] {i}).collect(Collectors.toList());
     }
 
