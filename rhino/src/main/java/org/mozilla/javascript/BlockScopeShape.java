@@ -51,6 +51,16 @@ public final class BlockScopeShape {
         var scope = new LocalScope(parent);
         var shape = blockShape.shape;
         if (shape != null) {
+            if (shape.offsets.length == 1) {
+                scope.setMap(
+                        new SingleEntryCompactSlotMap<>(
+                                (CompactDescriptorMap) shape.descriptors,
+                                scope,
+                                VarScope.UNINITIALIZED,
+                                null,
+                                null));
+                return scope;
+            }
             var values = new Object[shape.descriptors.getStorageSize()];
             for (int offset : shape.offsets) {
                 values[offset] = VarScope.UNINITIALIZED;

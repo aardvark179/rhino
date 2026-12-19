@@ -49,6 +49,16 @@ public final class ObjectLiteralShape {
             var so = (NativeObject) obj;
             var map = so.getMap();
             if (CompactSlotMap.isPlainOrEmpty(map) && map.isEmpty()) {
+                if (shape.offsets.length == 1) {
+                    so.setMap(
+                            new SingleEntryCompactSlotMap<>(
+                                    (CompactDescriptorMap) shape.descriptors,
+                                    so,
+                                    values[0],
+                                    null,
+                                    null));
+                    return;
+                }
                 var newValues = new Object[shape.descriptors.getStorageSize()];
                 for (int i = 0; i < shape.offsets.length; i++) {
                     newValues[shape.offsets[i]] = values[i];

@@ -256,6 +256,21 @@ class SlotMapCreationTest {
     }
 
     @ParameterizedTest
+    @MethodSource("modes")
+    void firstPropertyWithoutStorageSharesEmptyValues(boolean threadSafe, boolean interpreted) {
+        enter(threadSafe, interpreted);
+        var arrays = eval("[[1, 2], [3]]");
+        var first = mapOf(element(arrays, 0));
+        var second = mapOf(element(arrays, 1));
+        assertEquals(regularClass(threadSafe), first.getClass());
+        assertEquals(0, ((CompactSlotMap<?, ?>) first).getValues().length);
+        assertSame(
+                ((CompactSlotMap<?, ?>) first).getValues(),
+                ((CompactSlotMap<?, ?>) second).getValues());
+        assertEquals("2,x", eval("var a = [1, 2]; a.p = 'x'; a.length + ',' + a.p"));
+    }
+
+    @ParameterizedTest
     @ValueSource(booleans = {false, true})
     void definingFirstPropertyGivesSingleEntryMap(boolean threadSafe) {
         enter(threadSafe, true);

@@ -96,6 +96,10 @@ final class ThreadSafeEmptyCompactSlotMap<T extends PropHolder<T>, O extends Slo
     protected CompactSlotMap<T, O> singleEntryMap(
             SlotMapOwner<T> owner, SlotDescriptor<?, T, O> newDesc) {
         CompactDescriptorMap<T, O> newDescs = CompactDescriptorMap.getMap((SlotDescriptor) newDesc);
+        if (newDesc.requiredStorage() == 0) {
+            return new ThreadSafeCompactSlotMap<>(
+                    newDescs, (O) owner, ScriptRuntime.emptyArgs, new StampedLock());
+        }
         return new ThreadSafeSingleEntryCompactSlotMap<>(
                 newDescs, (O) owner, null, null, null, new StampedLock());
     }
