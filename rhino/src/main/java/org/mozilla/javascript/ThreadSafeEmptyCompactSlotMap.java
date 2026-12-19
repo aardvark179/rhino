@@ -96,16 +96,17 @@ final class ThreadSafeEmptyCompactSlotMap<T extends PropHolder<T>, O extends Slo
     protected CompactSlotMap<T, O> singleEntryMap(
             SlotMapOwner<T> owner, SlotDescriptor<?, T, O> newDesc) {
         CompactDescriptorMap<T, O> newDescs = CompactDescriptorMap.getMap((SlotDescriptor) newDesc);
-        return copyMap(newDescs, (O) owner, initialValues(newDescs));
+        return new ThreadSafeSingleEntryCompactSlotMap<>(
+                newDescs, (O) owner, null, null, null, new StampedLock());
     }
 
     @Override
     @SuppressWarnings("unchecked")
     CompactSlotMap<T, O> addingFirst(
             SlotMapOwner<T> owner, CompactDescriptorMap<T, O> newDescs, int offset, Object value) {
-        var newValues = initialValues(newDescs);
-        newValues[offset] = value;
-        return copyMap(newDescs, (O) owner, newValues);
+        assert offset == 0;
+        return new ThreadSafeSingleEntryCompactSlotMap<>(
+                newDescs, (O) owner, value, null, null, new StampedLock());
     }
 
     @Override

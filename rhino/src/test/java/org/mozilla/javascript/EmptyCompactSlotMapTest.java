@@ -63,11 +63,11 @@ class EmptyCompactSlotMapTest {
         var mapB = (CompactSlotMap<?, ?>) b.getMap();
         assertEquals(
                 map instanceof LockAwareSlotMap
-                        ? ThreadSafeCompactSlotMap.class
-                        : CompactSlotMap.class,
+                        ? ThreadSafeSingleEntryCompactSlotMap.class
+                        : SingleEntryCompactSlotMap.class,
                 mapA.getClass());
         assertSame(mapA.getDescriptors(), mapB.getDescriptors());
-        assertNotSame(mapA.getValues(), mapB.getValues());
+        assertNotSame(mapA, mapB);
         assertSame(a, mapA.getOwner());
         assertEquals(1, a.get("x", a));
         assertEquals(2, b.get("x", b));

@@ -30,16 +30,15 @@ final class EmptyCompactSlotMap<T extends PropHolder<T>, O extends SlotMapOwner<
     protected CompactSlotMap<T, O> singleEntryMap(
             SlotMapOwner<T> owner, SlotDescriptor<?, T, O> newDesc) {
         CompactDescriptorMap<T, O> newDescs = CompactDescriptorMap.getMap((SlotDescriptor) newDesc);
-        return copyMap(newDescs, (O) owner, initialValues(newDescs));
+        return new SingleEntryCompactSlotMap<>(newDescs, (O) owner, null, null, null);
     }
 
     @Override
     @SuppressWarnings("unchecked")
     CompactSlotMap<T, O> addingFirst(
             SlotMapOwner<T> owner, CompactDescriptorMap<T, O> newDescs, int offset, Object value) {
-        var newValues = initialValues(newDescs);
-        newValues[offset] = value;
-        return copyMap(newDescs, (O) owner, newValues);
+        assert offset == 0;
+        return new SingleEntryCompactSlotMap<>(newDescs, (O) owner, value, null, null);
     }
 
     @Override

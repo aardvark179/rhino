@@ -24,6 +24,14 @@ class EphemeralSlot<
         return desc;
     }
 
+    CompactSlotMap<U, O> getMap() {
+        return map;
+    }
+
+    DescriptorHolder<U, O> getHolder() {
+        return holder;
+    }
+
     boolean isBoundTo(SlotMap<?> slotMap) {
         return map == slotMap;
     }

@@ -53,8 +53,9 @@ class SlotMapPromotionTest {
         ScriptableObject obj = new TestScriptableObject();
         obj.setMap(slotMapSupplier.get());
 
-        // Add one more slot to ensure the promotion
+        // Add two slots to ensure the promotion past a single entry map
         obj.put("xxx", obj, "one more property");
+        obj.put("yyy", obj, "another property");
 
         assertEquals(expectedClass, obj.getMap().getClass());
     }

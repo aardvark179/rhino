@@ -20,7 +20,7 @@ public class CompactSlotMap<T extends PropHolder<T>, O extends SlotMapOwner<T>>
      */
     static final int PRIVATE_DESCRIPTORS_SIZE = (1 << 10) + (1 << 9);
 
-    private static final int INITIAL_VALUES_SIZE = 4;
+    static final int INITIAL_VALUES_SIZE = 4;
 
     private final CompactDescriptorMap<T, O> descriptors;
     private final Object[] values;
@@ -95,7 +95,7 @@ public class CompactSlotMap<T extends PropHolder<T>, O extends SlotMapOwner<T>>
         if (!compoundOp.touched) {
             if (newSlot == null) {
                 // Need to delete this slot actually
-                removeSlot(slot);
+                removeSlot(slot, compoundOp);
             } else if (newSlot instanceof EphemeralSlot
                     && ((EphemeralSlot<?, T, ?>) newSlot).isBoundTo(owner.getMap())) {
                 // The computation has already installed its change in the current map.
@@ -135,6 +135,11 @@ public class CompactSlotMap<T extends PropHolder<T>, O extends SlotMapOwner<T>>
     public void removeSlot(EphemeralSlot<?, T, O> s) {
         var newMap = replaceRemovingDesc(s.getDescriptor());
         owner.setMap(newMap);
+    }
+
+    /** Remove s as part of compoundOp, which may hold this map's lock. */
+    void removeSlot(EphemeralSlot<?, T, O> s, CompoundOperationMap<T> compoundOp) {
+        removeSlot(s);
     }
 
     public <S extends Slot<?, T, ?>> S replaceSlot(EphemeralSlot<?, T, O> s, S newSlot) {
@@ -266,7 +271,11 @@ public class CompactSlotMap<T extends PropHolder<T>, O extends SlotMapOwner<T>>
         return new Object[Math.max(newDescs.getStorageSize(), INITIAL_VALUES_SIZE)];
     }
 
-    private Object[] valuesForAdding(CompactDescriptorMap<T, O> newDescs) {
+    /**
+     * The values for a map with newDescs, which must be this map's descriptors with one more added,
+     * sharing this map's values array if it is large enough.
+     */
+    Object[] valuesForAdding(CompactDescriptorMap<T, O> newDescs) {
         if (values.length >= newDescs.getStorageSize()) {
             return values;
         }
@@ -275,7 +284,7 @@ public class CompactSlotMap<T extends PropHolder<T>, O extends SlotMapOwner<T>>
         return newValues;
     }
 
-    private CompactSlotMap<T, O> replaceRemovingDesc(SlotDescriptor<?, T, O> desc) {
+    CompactSlotMap<T, O> replaceRemovingDesc(SlotDescriptor<?, T, O> desc) {
         var holder = descriptors.query(desc.getName(), desc.getIndexOrHash());
         CompactDescriptorMap<T, O> newDescs;
         if (descriptors.isPrivate()) {
@@ -305,7 +314,7 @@ public class CompactSlotMap<T extends PropHolder<T>, O extends SlotMapOwner<T>>
         return compactIfFragmented(newDescs, newValues);
     }
 
-    private CompactSlotMap<T, O> replaceReplacingDesc(
+    CompactSlotMap<T, O> replaceReplacingDesc(
             SlotDescriptor<?, T, O> desc, SlotDescriptor<?, T, O> newDesc) {
         var holder = descriptors.query(desc.getName(), desc.getIndexOrHash());
         CompactDescriptorMap<T, O> newDescs;
@@ -479,17 +488,20 @@ public class CompactSlotMap<T extends PropHolder<T>, O extends SlotMapOwner<T>>
     }
 
     /**
-     * Whether map is a plain, non thread safe, compact map whose values may be accessed directly by
-     * inline caches.
+     * Whether map is a plain, non thread safe, compact map, or single entry map, whose values may
+     * be accessed by inline caches without locking.
      */
     static boolean isPlain(SlotMap<?> map) {
-        return map.getClass() == CompactSlotMap.class;
+        var c = map.getClass();
+        return c == CompactSlotMap.class || c == SingleEntryCompactSlotMap.class;
     }
 
     /** Whether map is a plain compact map, as {@link #isPlain}, or the shared empty map. */
     static boolean isPlainOrEmpty(SlotMap<?> map) {
-        return map.getClass() == CompactSlotMap.class
-                || map.getClass() == EmptyCompactSlotMap.class;
+        var c = map.getClass();
+        return c == CompactSlotMap.class
+                || c == SingleEntryCompactSlotMap.class
+                || c == EmptyCompactSlotMap.class;
     }
 
     private static class Iter<T extends PropHolder<T>, O extends SlotMapOwner<T>>
@@ -556,6 +568,18 @@ public class CompactSlotMap<T extends PropHolder<T>, O extends SlotMapOwner<T>>
         }
         var descriptors =
                 size >= PRIVATE_DESCRIPTORS_SIZE ? builder.buildPrivate() : builder.build();
+        Context cx = Context.getCurrentContext();
+        boolean threadSafe = (cx != null) && cx.hasFeature(Context.FEATURE_THREAD_SAFE_OBJECTS);
+        if (size == 1) {
+            var v = descValues.toArray();
+            Object v0 = v.length > 0 ? v[0] : null;
+            Object v1 = v.length > 1 ? v[1] : null;
+            Object v2 = v.length > 2 ? v[2] : null;
+            return threadSafe
+                    ? new ThreadSafeSingleEntryCompactSlotMap<>(
+                            descriptors, owner, v0, v1, v2, new StampedLock())
+                    : new SingleEntryCompactSlotMap<>(descriptors, owner, v0, v1, v2);
+        }
         var values = new Object[descriptors.getStorageSize()];
         int pos = 0;
         var holders = descriptors.holders();
@@ -565,8 +589,7 @@ public class CompactSlotMap<T extends PropHolder<T>, O extends SlotMapOwner<T>>
                 values[holder.getOffset() + j] = descValues.get(pos++);
             }
         }
-        Context cx = Context.getCurrentContext();
-        if ((cx != null) && cx.hasFeature(Context.FEATURE_THREAD_SAFE_OBJECTS)) {
+        if (threadSafe) {
             return new ThreadSafeCompactSlotMap<>(descriptors, owner, values, new StampedLock());
         }
         return new CompactSlotMap<>(descriptors, owner, values);

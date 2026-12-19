@@ -11,11 +11,14 @@ import java.util.Iterator;
 class ThreadSafeCompoundOperationMap<T extends PropHolder<T>> extends CompoundOperationMap<T> {
     private boolean closed = false;
     private long lockStamp = 0;
+    // The map whose lock is held, which successors normally share but need not.
+    private final LockAwareSlotMap<T> lockedMap;
 
     public ThreadSafeCompoundOperationMap(
             SlotMapOwner<T> owner, LockAwareSlotMap<T> map, long lockStamp) {
         super(owner);
         this.map = map;
+        this.lockedMap = map;
         this.lockStamp = lockStamp;
     }
 
@@ -85,7 +88,7 @@ class ThreadSafeCompoundOperationMap<T extends PropHolder<T>> extends CompoundOp
     @Override
     public void close() {
         if (!closed) {
-            ((LockAwareSlotMap<T>) owner.getMap()).releaseLock(lockStamp);
+            lockedMap.releaseLock(lockStamp);
             closed = true;
         }
     }

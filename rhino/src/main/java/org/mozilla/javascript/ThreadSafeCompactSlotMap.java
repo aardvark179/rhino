@@ -223,6 +223,10 @@ class ThreadSafeCompactSlotMap<T extends PropHolder<T>, O extends SlotMapOwner<T
         return super.size();
     }
 
+    StampedLock getLock() {
+        return lock;
+    }
+
     @Override
     public long getReadLock() {
         return lock.readLock();

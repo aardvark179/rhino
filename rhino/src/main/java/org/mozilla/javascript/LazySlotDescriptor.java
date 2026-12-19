@@ -41,6 +41,10 @@ class LazySlotDescriptor<U extends PropHolder<U>, O extends SlotMapOwner<U>>
 
     @Override
     public Object getValue(Slot<LazySlotDescriptor<U, O>, U, O> slot, U start) {
+        if (slot instanceof EphemeralSlot) {
+            var e = (EphemeralSlot<LazySlotDescriptor<U, O>, U, O>) slot;
+            return getValue(e.getMap(), e.getHolder(), start);
+        }
         Object val = slot.getRawValue();
         if (val instanceof LazilyLoadedCtor) {
             LazilyLoadedCtor<?> initializer = (LazilyLoadedCtor<?>) val;
@@ -63,10 +67,31 @@ class LazySlotDescriptor<U extends PropHolder<U>, O extends SlotMapOwner<U>>
                 initializer.init();
             } finally {
                 val = initializer.getValue();
-                map.setInValues(holder, val);
+                storeInitialized(map, holder, val);
             }
         }
         return val;
+    }
+
+    /**
+     * Store the initialized value. Initialization may add properties to the owner, and a single
+     * entry map does not share its storage with the map replacing it, so the value is stored in the
+     * owner's current map instead.
+     */
+    private void storeInitialized(
+            CompactSlotMap<U, O> map, DescriptorHolder<U, O> holder, Object val) {
+        var current = map.currentMap();
+        if (current == map
+                || !(current instanceof CompactSlotMap)
+                || !(map instanceof SingleEntryCompactSlotMap
+                        || map instanceof ThreadSafeSingleEntryCompactSlotMap)) {
+            map.setInValues(holder, val);
+            return;
+        }
+        var slot = current.query(getName(), getIndexOrHash());
+        if (isLazy(slot)) {
+            slot.setRawValue(val);
+        }
     }
 
     @Override
