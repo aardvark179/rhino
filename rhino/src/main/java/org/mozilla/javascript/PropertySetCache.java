@@ -206,7 +206,7 @@ public final class PropertySetCache {
         var map = (CompactSlotMap) so.getMap();
         var newShape = (CompactDescriptorMap) cache.newShape;
         so.setMap(
-                map.isEmpty()
+                map.getDescriptors().isEmpty()
                         ? map.addingFirst(so, newShape, cache.offset, value)
                         : map.addingAt(newShape, cache.offset, value));
         return value;

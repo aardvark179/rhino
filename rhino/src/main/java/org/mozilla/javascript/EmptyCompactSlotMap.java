@@ -71,11 +71,6 @@ final class EmptyCompactSlotMap<T extends PropHolder<T>, O extends SlotMapOwner<
     }
 
     @Override
-    DescriptorHolder<T, O> queryHolder(Object key, int index) {
-        return null;
-    }
-
-    @Override
     public Object queryValue(T start, Object key, int index) {
         return NOT_FOUND;
     }

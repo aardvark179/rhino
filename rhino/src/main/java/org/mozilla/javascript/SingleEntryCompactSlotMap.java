@@ -87,11 +87,6 @@ final class SingleEntryCompactSlotMap<T extends PropHolder<T>, O extends SlotMap
     }
 
     @Override
-    DescriptorHolder<T, O> queryHolder(Object key, int index) {
-        return match(holder, key, index);
-    }
-
-    @Override
     public Slot<?, T, ?> query(Object key, int index) {
         return dirtyQuery(key, index);
     }

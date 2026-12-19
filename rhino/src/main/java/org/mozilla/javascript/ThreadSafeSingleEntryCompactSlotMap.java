@@ -66,11 +66,6 @@ final class ThreadSafeSingleEntryCompactSlotMap<T extends PropHolder<T>, O exten
     }
 
     @Override
-    DescriptorHolder<T, O> queryHolder(Object key, int index) {
-        return SingleEntryCompactSlotMap.match(holder, key, index);
-    }
-
-    @Override
     public Slot<?, T, ?> query(Object key, int index) {
         return dirtyQuery(key, index);
     }

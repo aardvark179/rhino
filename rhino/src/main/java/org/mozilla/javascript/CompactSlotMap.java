@@ -213,13 +213,19 @@ public class CompactSlotMap<T extends PropHolder<T>, O extends SlotMapOwner<T>>
 
     @Override
     public void insert(SlotMapOwner<T> owner, Object key, int index, int attributes, Object value) {
+        // Kept small so that it is inlined even where a call site for one kind of map is rare.
+        owner.setMap(inserting(owner, key, index, attributes, value));
+    }
+
+    private CompactSlotMap<T, O> inserting(
+            SlotMapOwner<T> owner, Object key, int index, int attributes, Object value) {
         var newDesc = new SimpleDescriptor<T, O>(key, index, (short) attributes);
         var newMap = replaceAddingDesc(owner, newDesc);
         newMap.setInValues(newMap.descriptors.query(key, index), value);
-        owner.setMap(newMap);
+        return newMap;
     }
 
-    DescriptorHolder<T, O> queryHolder(Object key, int index) {
+    final DescriptorHolder<T, O> queryHolder(Object key, int index) {
         return descriptors.query(key, index);
     }
 

@@ -2917,11 +2917,26 @@ public abstract class ScriptableObject extends SlotMapOwner<Scriptable>
                 checkNotSealed(key, index);
             }
             if (holder == null) {
-                map.insert(this, key, index, 0, value);
+                insertCompact(map, key, index, value);
                 return true;
             }
         }
         return holder.getDescriptor().setValue(map, holder, value, this, start, isThrow);
+    }
+
+    /**
+     * Inserts through a separate call site for each kind of map, so that each stays monomorphic and
+     * can be inlined, letting the new descriptor be scalar replaced.
+     */
+    private void insertCompact(
+            CompactSlotMap<Scriptable, ?> map, Object key, int index, Object value) {
+        if (map instanceof EmptyCompactSlotMap) {
+            ((EmptyCompactSlotMap<Scriptable, ?>) map).insert(this, key, index, 0, value);
+        } else if (map instanceof SingleEntryCompactSlotMap) {
+            ((SingleEntryCompactSlotMap<Scriptable, ?>) map).insert(this, key, index, 0, value);
+        } else {
+            map.insert(this, key, index, 0, value);
+        }
     }
 
     /**

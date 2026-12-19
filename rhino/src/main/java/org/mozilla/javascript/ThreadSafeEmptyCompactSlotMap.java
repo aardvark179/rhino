@@ -159,11 +159,6 @@ final class ThreadSafeEmptyCompactSlotMap<T extends PropHolder<T>, O extends Slo
     }
 
     @Override
-    DescriptorHolder<T, O> queryHolder(Object key, int index) {
-        return null;
-    }
-
-    @Override
     public Object queryValue(T start, Object key, int index) {
         return NOT_FOUND;
     }
