@@ -55,7 +55,9 @@ public final class BlockScopeShape {
             for (int offset : shape.offsets) {
                 values[offset] = VarScope.UNINITIALIZED;
             }
-            scope.setMap(new CompactSlotMap(shape.descriptors, scope, values));
+            scope.setMap(
+                    CompactSlotMap.create(
+                            (CompactDescriptorMap) shape.descriptors, scope, values, false));
             return scope;
         }
         for (int i = 0; i < blockShape.names.length; i++) {

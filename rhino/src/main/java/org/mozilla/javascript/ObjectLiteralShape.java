@@ -53,7 +53,9 @@ public final class ObjectLiteralShape {
                 for (int i = 0; i < shape.offsets.length; i++) {
                     newValues[shape.offsets[i]] = values[i];
                 }
-                so.setMap(new CompactSlotMap(shape.descriptors, so, newValues));
+                so.setMap(
+                        CompactSlotMap.create(
+                                (CompactDescriptorMap) shape.descriptors, so, newValues, false));
                 return;
             }
         }

@@ -375,6 +375,56 @@ public class CompactSlotMap<T extends PropHolder<T>, O extends SlotMapOwner<T>>
         return copyMap(compacted, this.owner, compactedValues);
     }
 
+    /**
+     * A new map for owner with descriptors and values, which must be sized to the descriptors'
+     * storage. Descriptors with no entries give the shared empty map and those with one give a
+     * single entry map. Only for building maps afresh, never for replacing a regular map.
+     */
+    @SuppressWarnings("unchecked")
+    static <T extends PropHolder<T>, O extends SlotMapOwner<T>> CompactSlotMap<T, O> create(
+            CompactDescriptorMap<T, O> descriptors, O owner, Object[] values, boolean threadSafe) {
+        if (!descriptors.isPrivate()) {
+            if (descriptors.isEmpty()) {
+                return (CompactSlotMap<T, O>)
+                        (threadSafe
+                                ? SlotMapOwner.THREAD_SAFE_EMPTY_SLOT_MAP
+                                : SlotMapOwner.EMPTY_SLOT_MAP);
+            } else if (descriptors.size() == 1) {
+                Object v0 = values.length > 0 ? values[0] : null;
+                Object v1 = values.length > 1 ? values[1] : null;
+                Object v2 = values.length > 2 ? values[2] : null;
+                return threadSafe
+                        ? new ThreadSafeSingleEntryCompactSlotMap<>(
+                                descriptors, owner, v0, v1, v2, new StampedLock())
+                        : new SingleEntryCompactSlotMap<>(descriptors, owner, v0, v1, v2);
+            }
+        }
+        if (threadSafe) {
+            return new ThreadSafeCompactSlotMap<>(descriptors, owner, values, new StampedLock());
+        }
+        return new CompactSlotMap<>(descriptors, owner, values);
+    }
+
+    /**
+     * A new map for owner with descriptors, whose values are populated by the descriptors, chosen
+     * as {@link #create(CompactDescriptorMap, Object, Object[], boolean)}.
+     */
+    static <T extends PropHolder<T>, O extends SlotMapOwner<T>> CompactSlotMap<T, O> create(
+            VarScope scope, CompactDescriptorMap<T, O> descriptors, O owner, boolean threadSafe) {
+        if (!descriptors.isPrivate() && descriptors.size() <= 1) {
+            var map = create(descriptors, owner, ScriptRuntime.emptyArgs, threadSafe);
+            if (!descriptors.isEmpty()) {
+                var holder = descriptors.getFirst();
+                holder.getDescriptor().populateValues(scope, holder, map);
+            }
+            return map;
+        }
+        if (threadSafe) {
+            return new ThreadSafeCompactSlotMap<>(scope, descriptors, owner);
+        }
+        return new CompactSlotMap<>(scope, descriptors, owner);
+    }
+
     /** Create a map for owner holding only newDesc, using the cached single entry descriptors. */
     @SuppressWarnings({"unchecked", "rawtypes"})
     protected CompactSlotMap<T, O> singleEntryMap(
@@ -568,18 +618,6 @@ public class CompactSlotMap<T extends PropHolder<T>, O extends SlotMapOwner<T>>
         }
         var descriptors =
                 size >= PRIVATE_DESCRIPTORS_SIZE ? builder.buildPrivate() : builder.build();
-        Context cx = Context.getCurrentContext();
-        boolean threadSafe = (cx != null) && cx.hasFeature(Context.FEATURE_THREAD_SAFE_OBJECTS);
-        if (size == 1) {
-            var v = descValues.toArray();
-            Object v0 = v.length > 0 ? v[0] : null;
-            Object v1 = v.length > 1 ? v[1] : null;
-            Object v2 = v.length > 2 ? v[2] : null;
-            return threadSafe
-                    ? new ThreadSafeSingleEntryCompactSlotMap<>(
-                            descriptors, owner, v0, v1, v2, new StampedLock())
-                    : new SingleEntryCompactSlotMap<>(descriptors, owner, v0, v1, v2);
-        }
         var values = new Object[descriptors.getStorageSize()];
         int pos = 0;
         var holders = descriptors.holders();
@@ -589,10 +627,9 @@ public class CompactSlotMap<T extends PropHolder<T>, O extends SlotMapOwner<T>>
                 values[holder.getOffset() + j] = descValues.get(pos++);
             }
         }
-        if (threadSafe) {
-            return new ThreadSafeCompactSlotMap<>(descriptors, owner, values, new StampedLock());
-        }
-        return new CompactSlotMap<>(descriptors, owner, values);
+        Context cx = Context.getCurrentContext();
+        boolean threadSafe = (cx != null) && cx.hasFeature(Context.FEATURE_THREAD_SAFE_OBJECTS);
+        return create(descriptors, owner, values, threadSafe);
     }
 
     @Override

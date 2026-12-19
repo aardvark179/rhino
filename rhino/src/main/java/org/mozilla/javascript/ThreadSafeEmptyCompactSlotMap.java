@@ -80,7 +80,7 @@ final class ThreadSafeEmptyCompactSlotMap<T extends PropHolder<T>, O extends Slo
     @Override
     public CompoundOperationMap<T> startCompoundOp(SlotMapOwner<T> owner, boolean forWriting) {
         @SuppressWarnings("unchecked")
-        var newMap = new ThreadSafeCompactSlotMap<T, O>((O) owner);
+        var newMap = new Unpopulated<T, O>((O) owner);
         var currentMap = SlotMapOwner.ThreadedAccess.checkAndReplaceMap(owner, this, newMap);
         return (currentMap == this ? newMap : currentMap).startCompoundOp(owner, forWriting);
     }
@@ -204,5 +204,31 @@ final class ThreadSafeEmptyCompactSlotMap<T extends PropHolder<T>, O extends Slo
     protected ThreadSafeCompactSlotMap<T, O> copyMap(
             CompactDescriptorMap<T, O> descriptors, O owner, Object[] values) {
         return new ThreadSafeCompactSlotMap<>(descriptors, owner, values, new StampedLock());
+    }
+
+    /**
+     * The map a compound operation on the shared empty map installs, so it can take a lock. Its
+     * first slot gives a single entry map sharing the lock, which the operation may hold. Maps
+     * emptied by removal are never of this class.
+     */
+    static final class Unpopulated<T extends PropHolder<T>, O extends SlotMapOwner<T>>
+            extends ThreadSafeCompactSlotMap<T, O> {
+
+        Unpopulated(O owner) {
+            super(owner);
+        }
+
+        @Override
+        @SuppressWarnings("unchecked")
+        protected CompactSlotMap<T, O> singleEntryMap(
+                SlotMapOwner<T> owner, SlotDescriptor<?, T, O> newDesc) {
+            return new ThreadSafeSingleEntryCompactSlotMap<>(
+                    SingleEntryCompactSlotMap.descriptorsFor(newDesc),
+                    (O) owner,
+                    null,
+                    null,
+                    null,
+                    getLock());
+        }
     }
 }

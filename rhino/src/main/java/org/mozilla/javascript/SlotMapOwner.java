@@ -10,7 +10,6 @@ import java.lang.invoke.VarHandle;
 import java.util.Arrays;
 import java.util.HashMap;
 import java.util.Map;
-import java.util.concurrent.locks.StampedLock;
 
 public abstract class SlotMapOwner<T extends PropHolder<T>> implements PropHolder<T> {
 
@@ -86,11 +85,7 @@ public abstract class SlotMapOwner<T extends PropHolder<T>> implements PropHolde
 
     static <T extends PropHolder<T>, O extends SlotMapOwner<T>> SlotMap<T> createSlotMap(
             VarScope scope, CompactDescriptorMap<T, O> descriptors, O owner, boolean threadSafe) {
-        if (threadSafe) {
-            return new ThreadSafeCompactSlotMap<>(scope, descriptors, owner);
-        } else {
-            return new CompactSlotMap<>(scope, descriptors, owner);
-        }
+        return CompactSlotMap.create(scope, descriptors, owner, threadSafe);
     }
 
     /**
@@ -99,11 +94,7 @@ public abstract class SlotMapOwner<T extends PropHolder<T>> implements PropHolde
      */
     static <T extends PropHolder<T>, O extends SlotMapOwner<T>> CompactSlotMap<T, O> createSlotMap(
             CompactDescriptorMap<T, O> descriptors, O owner, Object[] values, boolean threadSafe) {
-        if (threadSafe) {
-            return new ThreadSafeCompactSlotMap<>(descriptors, owner, values, new StampedLock());
-        } else {
-            return new CompactSlotMap<>(descriptors, owner, values);
-        }
+        return CompactSlotMap.create(descriptors, owner, values, threadSafe);
     }
 
     public SlotMap<T> getMap() {

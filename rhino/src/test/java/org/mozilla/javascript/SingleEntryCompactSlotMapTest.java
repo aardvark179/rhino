@@ -7,7 +7,6 @@ import java.io.ByteArrayOutputStream;
 import java.io.ObjectInputStream;
 import java.io.ObjectOutputStream;
 import org.junit.jupiter.api.AfterEach;
-import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.mozilla.javascript.testutils.Utils;
@@ -281,11 +280,10 @@ class SingleEntryCompactSlotMapTest {
         assertEquals(regularClass(threadSafe), read.getMap().getClass());
     }
 
-    /** Compound operations on the thread safe empty map install a regular map, so not tested. */
-    @Test
+    @ParameterizedTest
+    @ValueSource(booleans = {false, true})
     @SuppressWarnings("unchecked")
-    void lazyValueAddingPropertiesIsStored() {
-        boolean threadSafe = false;
+    void lazyValueAddingPropertiesIsStored(boolean threadSafe) {
         enter(threadSafe);
         var scope = new ScopeObject(top);
         new LazilyLoadedCtor<>(

@@ -12,7 +12,6 @@ import static org.mozilla.javascript.ScriptableObject.PERMANENT;
 
 import java.io.Serial;
 import java.util.Arrays;
-import java.util.concurrent.locks.StampedLock;
 import org.mozilla.javascript.ast.FunctionNode;
 
 /**
@@ -91,14 +90,16 @@ public final class NativeCall extends DeclarationScope {
             }
         }
 
-        if (cx.hasFeature(Context.FEATURE_THREAD_SAFE_OBJECTS)) {
-            setMap(new ThreadSafeCompactSlotMap<>(descriptors, this, values, new StampedLock()));
-        } else {
-            setMap(new CompactSlotMap<>(descriptors, this, values));
-        }
+        var map =
+                CompactSlotMap.create(
+                        descriptors,
+                        this,
+                        values,
+                        cx.hasFeature(Context.FEATURE_THREAD_SAFE_OBJECTS));
+        setMap(map);
 
         if (desc.activationHasArgumentsObject()) {
-            values[descriptors.query("arguments", 0).getOffset()] = new Arguments(this, cx);
+            map.setValueAt(descriptors.query("arguments", 0).getOffset(), new Arguments(this, cx));
         }
     }
 
