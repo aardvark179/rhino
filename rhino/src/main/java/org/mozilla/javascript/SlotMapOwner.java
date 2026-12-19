@@ -14,9 +14,9 @@ import java.util.concurrent.locks.StampedLock;
 
 public abstract class SlotMapOwner<T extends PropHolder<T>> implements PropHolder<T> {
 
-    static final SlotMap<?> EMPTY_SLOT_MAP = new CompactSlotMap.Empty<>();
+    static final SlotMap<?> EMPTY_SLOT_MAP = new EmptyCompactSlotMap<>();
 
-    static final SlotMap<?> THREAD_SAFE_EMPTY_SLOT_MAP = new ThreadSafeCompactSlotMap.Empty<>();
+    static final SlotMap<?> THREAD_SAFE_EMPTY_SLOT_MAP = new ThreadSafeEmptyCompactSlotMap<>();
 
     @SuppressWarnings("AndroidJdkLibsChecker")
     // https://developer.android.com/reference/java/lang/invoke/VarHandle added in API level 33

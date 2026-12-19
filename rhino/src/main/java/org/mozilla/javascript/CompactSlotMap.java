@@ -256,11 +256,14 @@ public class CompactSlotMap<T extends PropHolder<T>, O extends SlotMapOwner<T>>
     CompactSlotMap<T, O> addingFirst(
             SlotMapOwner<T> owner, CompactDescriptorMap<T, O> newDescs, int offset, Object value) {
         var newValues =
-                values.length >= newDescs.getStorageSize()
-                        ? values
-                        : new Object[Math.max(newDescs.getStorageSize(), INITIAL_VALUES_SIZE)];
+                values.length >= newDescs.getStorageSize() ? values : initialValues(newDescs);
         newValues[offset] = value;
         return copyMap(newDescs, (O) owner, newValues);
+    }
+
+    /** A new values array for a map with the single entry descriptors newDescs. */
+    static Object[] initialValues(CompactDescriptorMap<?, ?> newDescs) {
+        return new Object[Math.max(newDescs.getStorageSize(), INITIAL_VALUES_SIZE)];
     }
 
     private Object[] valuesForAdding(CompactDescriptorMap<T, O> newDescs) {
@@ -369,9 +372,7 @@ public class CompactSlotMap<T extends PropHolder<T>, O extends SlotMapOwner<T>>
             SlotMapOwner<T> owner, SlotDescriptor<?, T, O> newDesc) {
         CompactDescriptorMap<T, O> newDescs = CompactDescriptorMap.getMap((SlotDescriptor) newDesc);
         var newValues =
-                values.length >= newDescs.getStorageSize()
-                        ? values
-                        : new Object[Math.max(newDescs.getStorageSize(), INITIAL_VALUES_SIZE)];
+                values.length >= newDescs.getStorageSize() ? values : initialValues(newDescs);
         return copyMap(newDescs, (O) owner, newValues);
     }
 
@@ -487,7 +488,8 @@ public class CompactSlotMap<T extends PropHolder<T>, O extends SlotMapOwner<T>>
 
     /** Whether map is a plain compact map, as {@link #isPlain}, or the shared empty map. */
     static boolean isPlainOrEmpty(SlotMap<?> map) {
-        return map.getClass() == CompactSlotMap.class || map.getClass() == Empty.class;
+        return map.getClass() == CompactSlotMap.class
+                || map.getClass() == EmptyCompactSlotMap.class;
     }
 
     private static class Iter<T extends PropHolder<T>, O extends SlotMapOwner<T>>
@@ -584,28 +586,5 @@ public class CompactSlotMap<T extends PropHolder<T>, O extends SlotMapOwner<T>>
     protected CompactSlotMap<T, O> copyMap(
             CompactDescriptorMap<T, O> descriptors, O owner, Object[] values) {
         return new CompactSlotMap<>(descriptors, owner, values);
-    }
-
-    /**
-     * A map with no slots which may be shared between owners. Adding a slot installs a new map,
-     * using a cached single entry descriptor map, on the owner passed to the operation.
-     */
-    static class Empty<T extends PropHolder<T>, O extends SlotMapOwner<T>>
-            extends CompactSlotMap<T, O> {
-
-        Empty() {
-            super(new CompactDescriptorMap.Builder<T, O>().build(), null, new Object[0]);
-        }
-
-        @Override
-        protected CompactSlotMap<T, O> replaceAddingDesc(
-                SlotMapOwner<T> owner, SlotDescriptor<?, T, O> newDesc) {
-            return singleEntryMap(owner, newDesc);
-        }
-
-        @Override
-        public SlotMap<T> copyMap(SlotMapOwner<T> newOwner) {
-            return this;
-        }
     }
 }
