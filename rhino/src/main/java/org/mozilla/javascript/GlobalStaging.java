@@ -9,7 +9,6 @@ package org.mozilla.javascript;
 import java.io.IOException;
 import java.io.ObjectOutputStream;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.HashMap;
 import java.util.Iterator;
 import java.util.List;
@@ -156,7 +155,7 @@ final class GlobalStaging implements SlotMap<Scriptable> {
             staged = values.toArray();
         }
         var target = layout.target;
-        var newValues = Arrays.copyOf(base.getValues(), target.getStorageSize());
+        var newValues = base.valuesCopy(target.getStorageSize());
         var offsets = layout.offsets;
         for (int i = 0; i < offsets.length; i++) {
             newValues[offsets[i]] = staged[i];

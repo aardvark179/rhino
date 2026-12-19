@@ -478,7 +478,7 @@ public class ClassDescriptor<T extends ScriptableObject> {
             }
             layouts.add(layout);
         }
-        var values = Arrays.copyOf(map.getValues(), layout.target.getStorageSize());
+        var values = map.valuesCopy(layout.target.getStorageSize());
         for (int i = 0; i < layout.funcOffsets.length; i++) {
             values[layout.funcOffsets[i]] = funcs.get(i).create(scope, functionPrototype, template);
         }

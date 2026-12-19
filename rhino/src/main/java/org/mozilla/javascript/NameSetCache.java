@@ -194,11 +194,11 @@ public final class NameSetCache {
     public static Object setOwn(
             NameSetCache cache, VarScope bound, Object value, Context cx, VarScope scope) {
         var owner = (SlotMapOwner<?>) bound;
-        var values = ((CompactSlotMap<?, ?>) owner.getMap()).getValues();
-        if (owner.isSealed() || values[cache.offset] == VarScope.UNINITIALIZED) {
+        var map = (CompactSlotMap<?, ?>) owner.getMap();
+        if (owner.isSealed() || map.valueAt(cache.offset) == VarScope.UNINITIALIZED) {
             return fallback(cache, bound, value, cx, scope);
         }
-        values[cache.offset] = value;
+        map.setValueAt(cache.offset, value);
         return value;
     }
 
@@ -220,11 +220,11 @@ public final class NameSetCache {
     public static Object setGlobal(
             NameSetCache cache, VarScope bound, Object value, Context cx, VarScope scope) {
         var global = ((TopLevel) bound).getGlobalThis();
-        var values = ((CompactSlotMap<?, ?>) global.getMap()).getValues();
-        if (global.isSealed() || values[cache.offset] == VarScope.UNINITIALIZED) {
+        var map = (CompactSlotMap<?, ?>) global.getMap();
+        if (global.isSealed() || map.valueAt(cache.offset) == VarScope.UNINITIALIZED) {
             return fallback(cache, bound, value, cx, scope);
         }
-        values[cache.offset] = value;
+        map.setValueAt(cache.offset, value);
         return value;
     }
 
@@ -301,8 +301,7 @@ public final class NameSetCache {
      * locked to be modified.
      */
     private static CompactDescriptorMap<?, ?> writableShapeOf(Object obj) {
-        if (obj instanceof SlotMapOwner<?> owner
-                && owner.getMap().getClass() == CompactSlotMap.class) {
+        if (obj instanceof SlotMapOwner<?> owner && CompactSlotMap.isPlain(owner.getMap())) {
             var descriptors = ((CompactSlotMap<?, ?>) owner.getMap()).getDescriptors();
             return descriptors.isPrivate() ? null : descriptors;
         }

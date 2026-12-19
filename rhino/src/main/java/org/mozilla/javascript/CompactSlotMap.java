@@ -458,6 +458,38 @@ public class CompactSlotMap<T extends PropHolder<T>, O extends SlotMapOwner<T>>
         return values;
     }
 
+    /** The value at offset, read directly from the values array where this map has one. */
+    final Object valueAt(int offset) {
+        return values != null ? values[offset] : getAtOffset(null, offset, null);
+    }
+
+    /** Set the value at offset, written directly to the values array where this map has one. */
+    final void setValueAt(int offset, Object value) {
+        if (values != null) {
+            values[offset] = value;
+        } else {
+            putAtOffset(null, null, offset, null, value);
+        }
+    }
+
+    /** A copy of this map's values, of length size, laid out by this map's descriptors. */
+    Object[] valuesCopy(int size) {
+        return Arrays.copyOf(values, size);
+    }
+
+    /**
+     * Whether map is a plain, non thread safe, compact map whose values may be accessed directly by
+     * inline caches.
+     */
+    static boolean isPlain(SlotMap<?> map) {
+        return map.getClass() == CompactSlotMap.class;
+    }
+
+    /** Whether map is a plain compact map, as {@link #isPlain}, or the shared empty map. */
+    static boolean isPlainOrEmpty(SlotMap<?> map) {
+        return map.getClass() == CompactSlotMap.class || map.getClass() == Empty.class;
+    }
+
     private static class Iter<T extends PropHolder<T>, O extends SlotMapOwner<T>>
             implements Iterator<Slot<?, T, ?>> {
         Iterator<DescriptorHolder<T, O>> holders;

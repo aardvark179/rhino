@@ -171,7 +171,7 @@ public final class PropertySetCache {
         if (so.isSealed()) {
             return ScriptRuntime.setObjectProp(obj, cache.name, value, cx, scope);
         }
-        ((CompactSlotMap<?, ?>) so.getMap()).getValues()[cache.offset] = value;
+        ((CompactSlotMap<?, ?>) so.getMap()).setValueAt(cache.offset, value);
         return value;
     }
 
@@ -233,8 +233,7 @@ public final class PropertySetCache {
     private static CompactDescriptorMap<?, ?> writableShapeOf(Object obj) {
         if (obj instanceof SlotMapOwner<?> owner) {
             var map = owner.getMap();
-            if (map.getClass() == CompactSlotMap.class
-                    || map.getClass() == CompactSlotMap.Empty.class) {
+            if (CompactSlotMap.isPlainOrEmpty(map)) {
                 var descriptors = ((CompactSlotMap<?, ?>) map).getDescriptors();
                 return descriptors.isPrivate() ? null : descriptors;
             }

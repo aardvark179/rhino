@@ -48,8 +48,7 @@ public final class ObjectLiteralShape {
         if (shape != null && obj.getClass() == NativeObject.class) {
             var so = (NativeObject) obj;
             var map = so.getMap();
-            if (map.getClass() == CompactSlotMap.Empty.class
-                    || (map.getClass() == CompactSlotMap.class && map.isEmpty())) {
+            if (CompactSlotMap.isPlainOrEmpty(map) && map.isEmpty()) {
                 var newValues = new Object[shape.descriptors.getStorageSize()];
                 for (int i = 0; i < shape.offsets.length; i++) {
                     newValues[shape.offsets[i]] = values[i];
@@ -67,7 +66,7 @@ public final class ObjectLiteralShape {
     /** The shape of an object holding only the literal's properties, or null if not shareable. */
     private static Shape shapeOf(NativeObject obj, Object[] names) {
         var map = obj.getMap();
-        if (map.getClass() != CompactSlotMap.class) {
+        if (!CompactSlotMap.isPlain(map)) {
             return null;
         }
         var descriptors = ((CompactSlotMap<?, ?>) map).getDescriptors();

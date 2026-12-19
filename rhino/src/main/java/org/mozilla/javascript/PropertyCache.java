@@ -200,7 +200,7 @@ public final class PropertyCache {
         for (int i = cache.shapes.length - 1; i > 0; i--) {
             o = (ScriptableObject) o.getPrototype();
         }
-        var value = ((CompactSlotMap<?, ?>) o.getMap()).getValues()[cache.offset];
+        var value = ((CompactSlotMap<?, ?>) o.getMap()).valueAt(cache.offset);
         if (cache.lazy && value instanceof LazilyLoadedCtor) {
             return Scriptable.NOT_FOUND;
         }

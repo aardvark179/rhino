@@ -240,7 +240,7 @@ public final class NameCache {
             }
             owner = obj;
         }
-        var value = ((CompactSlotMap<?, ?>) owner.getMap()).getValues()[cache.offset];
+        var value = ((CompactSlotMap<?, ?>) owner.getMap()).valueAt(cache.offset);
         if (value == VarScope.UNINITIALIZED
                 || (cache.lazy && value instanceof LazilyLoadedCtor)
                 || cx.useDynamicScope) {

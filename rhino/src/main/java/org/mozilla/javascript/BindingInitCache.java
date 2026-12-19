@@ -60,16 +60,15 @@ public final class BindingInitCache {
      * ScopeObject#initializeBinding} does: a const which is already initialized keeps its value.
      */
     public static Object init(BindingInitCache cache, VarScope bound, Object value, Context cx) {
-        var values = ((CompactSlotMap<?, ?>) ((ScopeObject) bound).getMap()).getValues();
-        if (!cache.readOnly || values[cache.offset] == VarScope.UNINITIALIZED) {
-            values[cache.offset] = value;
+        var map = (CompactSlotMap<?, ?>) ((ScopeObject) bound).getMap();
+        if (!cache.readOnly || map.valueAt(cache.offset) == VarScope.UNINITIALIZED) {
+            map.setValueAt(cache.offset, value);
         }
         return value;
     }
 
     private static CompactDescriptorMap<?, ?> writableShapeOf(Object obj) {
-        if (obj instanceof SlotMapOwner<?> owner
-                && owner.getMap().getClass() == CompactSlotMap.class) {
+        if (obj instanceof SlotMapOwner<?> owner && CompactSlotMap.isPlain(owner.getMap())) {
             var descriptors = ((CompactSlotMap<?, ?>) owner.getMap()).getDescriptors();
             return descriptors.isPrivate() ? null : descriptors;
         }

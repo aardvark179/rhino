@@ -81,7 +81,7 @@ public final class BlockScopeShape {
      */
     private static Shape shapeOf(LocalScope scope, String[] names) {
         var map = scope.getMap();
-        if (map.getClass() != CompactSlotMap.class) {
+        if (!CompactSlotMap.isPlain(map)) {
             return null;
         }
         var descriptors = ((CompactSlotMap<?, ?>) map).getDescriptors();
