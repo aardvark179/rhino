@@ -41,6 +41,7 @@ import org.mozilla.javascript.interpreterv2.instruction.ClosureStatement;
 import org.mozilla.javascript.interpreterv2.instruction.Comparison;
 import org.mozilla.javascript.interpreterv2.instruction.DebuggerInstruction;
 import org.mozilla.javascript.interpreterv2.instruction.DefConst;
+import org.mozilla.javascript.interpreterv2.instruction.DefLet;
 import org.mozilla.javascript.interpreterv2.instruction.DefaultNamespace;
 import org.mozilla.javascript.interpreterv2.instruction.DelName;
 import org.mozilla.javascript.interpreterv2.instruction.DelProp;
@@ -82,6 +83,7 @@ import org.mozilla.javascript.interpreterv2.instruction.IfNotNullUndefined;
 import org.mozilla.javascript.interpreterv2.instruction.IfNullUndefined;
 import org.mozilla.javascript.interpreterv2.instruction.In;
 import org.mozilla.javascript.interpreterv2.instruction.InitConstVar;
+import org.mozilla.javascript.interpreterv2.instruction.InitLet;
 import org.mozilla.javascript.interpreterv2.instruction.Instanceof;
 import org.mozilla.javascript.interpreterv2.instruction.Instruction;
 import org.mozilla.javascript.interpreterv2.instruction.Int;
@@ -157,6 +159,7 @@ import org.mozilla.javascript.interpreterv2.instruction.StrictSetName;
 import org.mozilla.javascript.interpreterv2.instruction.StringConcat;
 import org.mozilla.javascript.interpreterv2.instruction.Subtract;
 import org.mozilla.javascript.interpreterv2.instruction.Super;
+import org.mozilla.javascript.interpreterv2.instruction.TdzCheck;
 import org.mozilla.javascript.interpreterv2.instruction.TemplateLiteralCallsite;
 import org.mozilla.javascript.interpreterv2.instruction.ThawFrame;
 import org.mozilla.javascript.interpreterv2.instruction.This;
@@ -742,10 +745,13 @@ public class Compiler<T extends ScriptOrFn<T>> {
         addInstruction(EnterScope.instance);
         Object[] names = (Object[]) node.getProp(Node.OBJECT_IDS_PROP);
         boolean[] consts = (boolean[]) node.getProp(Node.CONST_IDS_PROP);
+        boolean[] lets = (boolean[]) node.getProp(Node.LET_IDS_PROP);
         int i = 0;
         while (child != null) {
             if (consts != null && consts[i]) {
                 addInstruction(new DefConst((String) names[i]));
+            } else if (lets != null && lets[i]) {
+                addInstruction(new DefLet((String) names[i]));
             } else {
                 visitExpression(child, 0);
                 addInstruction(
@@ -906,6 +912,9 @@ public class Compiler<T extends ScriptOrFn<T>> {
             case Token.SETCONST:
                 visitSetConst(child);
                 return;
+            case Token.INIT_LET:
+                visitInitLet(child);
+                return;
             case Token.TYPEOFNAME:
                 visitTypeofName(node);
                 return;
@@ -929,7 +938,7 @@ public class Compiler<T extends ScriptOrFn<T>> {
                 visitGetVar(node);
                 return;
             case Token.SETVAR:
-                visitSetVar(child);
+                visitSetVar(node, child);
                 return;
             case Token.SETCONSTVAR:
                 visitSetConstVar(child);
@@ -1188,6 +1197,11 @@ public class Compiler<T extends ScriptOrFn<T>> {
         visitBinaryOperation(child, (l, r) -> new SetConst(l, name, r));
     }
 
+    private void visitInitLet(Node child) {
+        String name = child.getString();
+        visitBinaryOperation(child, (l, r) -> new InitLet(l, name, r));
+    }
+
     private void visitTypeofName(Node node) {
         int index = -1;
         // use typeofname if an activation frame exists
@@ -1197,6 +1211,7 @@ public class Compiler<T extends ScriptOrFn<T>> {
         if (index == -1) {
             addInstruction(new TypeofName(node.getString()));
         } else {
+            addTdzCheck(node, index);
             addInstruction(new Typeof(GetVarOperand.createOperand(index)));
         }
     }
@@ -1235,16 +1250,24 @@ public class Compiler<T extends ScriptOrFn<T>> {
             Kit.codeBug();
         }
         int index = scriptOrFn.getIndexForNameNode(node);
+        addTdzCheck(node, index);
         addInstruction(new GetVar(index));
     }
 
-    private void visitSetVar(Node child) {
+    private void addTdzCheck(Node node, int index) {
+        if (node.getIntProp(Node.TDZ_CHECK_PROP, 0) != 0) {
+            addInstruction(new TdzCheck(index));
+        }
+    }
+
+    private void visitSetVar(Node setVarNode, Node child) {
         if (descBuilder.requiresActivationFrame) {
             Kit.codeBug();
         }
         int index = scriptOrFn.getIndexForNameNode(child);
         child = child.getNext();
         var value = getOperand(child, 0);
+        addTdzCheck(setVarNode, index);
         addInstruction(new SetVar(index, value));
     }
 
@@ -1759,8 +1782,9 @@ public class Compiler<T extends ScriptOrFn<T>> {
             case Token.THIS:
             case Token.SUPER:
             case Token.NEW_TARGET:
-            case Token.GETVAR:
                 return true;
+            case Token.GETVAR:
+                return node.getIntProp(Node.TDZ_CHECK_PROP, 0) == 0;
             default:
                 return false;
         }
@@ -2424,6 +2448,7 @@ public class Compiler<T extends ScriptOrFn<T>> {
                 {
                     if (descBuilder.requiresActivationFrame) Kit.codeBug();
                     int i = scriptOrFn.getIndexForNameNode(child);
+                    addTdzCheck(child, i);
                     addInstruction(new VarIncDec(i, incrDecrMask));
                     break;
                 }
